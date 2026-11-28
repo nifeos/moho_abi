@@ -17,9 +17,11 @@ pub const MAP: u64 = 0;
 /// and delete every capability to it, the caller's own included. Needs `GRANT`: a holder trusted to lend the frame may
 /// take it back. It does **not** reclaim the page; a region's `DESTROY` does.
 ///
-/// **On a device capability it means take-back** (a device is revoked by taking it back): every `DeviceFrame` capability to the page goes and it is unmapped
-/// everywhere **except the caller's own**, so only the asker still reaches the registers. A device
-/// capability is minted once, at boot, so a symmetric revoke would strand the device.
+/// **On a device capability it means take-back** (a device is revoked by taking it back): every other
+/// holder's `DeviceFrame` capability that overlaps the run is deleted, and every page of the run is
+/// unmapped from every address space **except the caller's own**, so only the asker still reaches the
+/// registers. A device capability is minted once, at boot, so a symmetric revoke would strand the
+/// device.
 pub const REVOKE: u64 = 1;
 
 /// `invoke(capability, SLICE, first, count, _)` -> the slot of a new capability in x0, or a negative
