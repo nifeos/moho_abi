@@ -430,7 +430,7 @@ pub enum Error {
 
     /// **One process's table is full**: the capability table of the caller or of the process it
     /// builds, or a process's thread limit. Freeing an entry of that process lets the call
-    /// succeed. The pair with [`Error::SystemTableFull`] is POSIX's `EMFILE` and `ENFILE`.
+    /// succeed. The pair with [`Error::SystemTableFull`] is the Portable Operating System Interface (POSIX) pair `EMFILE` and `ENFILE`.
     /// *(Name provisional.)*
     TableFull = -18,
 

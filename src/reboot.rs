@@ -1,7 +1,7 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
 /// `invoke(capability, REBOOT, _, _, _)`. **On success it does not return**: the kernel asks the firmware
-/// for a cold reset (PSCI `SYSTEM_RESET` on aarch64, the SBI's system reset (SRST) extension,
+/// for a cold reset (the Power State Coordination Interface (PSCI) `SYSTEM_RESET` on aarch64, the Supervisor Binary Interface (SBI) system reset (SRST) extension,
 /// type 1, on riscv64, and on `x86_64` the reset register that the firmware's Advanced
 /// Configuration and Power Interface (ACPI) tables describe, then port `0xCF9`, then the 8042).
 ///
@@ -19,8 +19,8 @@ pub const REBOOT: u64 = 0x0D00;
 /// [`REBOOT`]'s word 1: **no route exists to ask for a reset**, such as an aarch64 device tree with
 /// no usable `/psci`. *(Name provisional.)*
 pub const NO_RESET_MECHANISM: u64 = 1;
-/// **The firmware does not offer a reset**: `NOT_SUPPORTED` from the Power State Coordination
-/// Interface (PSCI) or the Supervisor Binary Interface (SBI). *(Name provisional.)*
+/// **The firmware does not offer a reset**: `NOT_SUPPORTED` from PSCI or the SBI.
+/// *(Name provisional.)*
 pub const RESET_NOT_SUPPORTED: u64 = 2;
 /// **The firmware refused this caller** (PSCI or SBI `DENIED`). *(Name provisional.)*
 pub const RESET_DENIED: u64 = 3;

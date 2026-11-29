@@ -29,8 +29,8 @@ sides of the system call boundary.
   or a value outside an enumerated word's list, faults the caller with `fault::EVENT_ARGUMENT`.
   `system_call` lists the defined bits and values of each word. On a refusal, the words after the
   error are zero.
-- `Error` is `#[repr(i64)]`, from `NoSuchSlot` (-1) to `SlotOccupied` (-20). `BadMethod` (-5)
-  and `BadSystemCall` (-6) are reserved and never answered, and -12 to -15 are retired. Each variant says
+- `Error` is `#[repr(i64)]`, from `NoSuchSlot` (-1) to `SlotOccupied` (-20). No kernel
+  answers `BadMethod` (-5) or `BadSystemCall` (-6), and no code ever takes -12 to -15 again. Each variant says
   when the kernel answers it. `NoSuchSlot` (nothing there) and `Gone` (it was there and is gone) are
   different facts on purpose. `NotSupervised` deliberately does not tell "gone" from "not yours".
 - Rights are five bits (`READ`, `WRITE`, `GRANT`, `ENUMERATE`, `BIND`) that only ever narrow on

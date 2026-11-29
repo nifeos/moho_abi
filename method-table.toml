@@ -1091,7 +1091,7 @@ arguments = []
 answers = ["reset", "reason"]
 doc = '''
 `invoke(capability, REBOOT, _, _, _)`. **On success it does not return**: the kernel asks the firmware
-for a cold reset (PSCI `SYSTEM_RESET` on aarch64, the SBI's system reset (SRST) extension,
+for a cold reset (the Power State Coordination Interface (PSCI) `SYSTEM_RESET` on aarch64, the Supervisor Binary Interface (SBI) system reset (SRST) extension,
 type 1, on riscv64, and on `x86_64` the reset register that the firmware's Advanced
 Configuration and Power Interface (ACPI) tables describe, then port `0xCF9`, then the 8042).
 
@@ -1141,8 +1141,8 @@ name = "RESET_NOT_SUPPORTED"
 number = 2
 blank_line_before = false
 doc = '''
-**The firmware does not offer a reset**: `NOT_SUPPORTED` from the Power State Coordination
-Interface (PSCI) or the Supervisor Binary Interface (SBI). *(Name provisional.)*
+**The firmware does not offer a reset**: `NOT_SUPPORTED` from PSCI or the SBI.
+*(Name provisional.)*
 '''
 
 [[value]]
