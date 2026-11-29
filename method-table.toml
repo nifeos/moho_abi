@@ -623,7 +623,7 @@ at `va`, and no other holder is touched.** Needs `WRITE`, the authority [`MAP_IN
 
 [[method]]
 object = "address_space"
-name = "WAIT"
+name = "ADDRESS_WAIT"
 number = 3
 rights = ["READ"]
 refusals = ["BadMethod", "WrongObject", "BadPointer", "Gone"]
@@ -634,10 +634,10 @@ arguments = [
 ]
 answers = ["mismatched"]
 doc = '''
-`invoke(capability, WAIT, va, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
+`invoke(capability, ADDRESS_WAIT, va, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
 **Address wait: park the calling
 thread on the word at `va` in its own space if it still holds `expected`**, checked and parked
-as one step against [`WAKE`]. Semantics follow the thread system calls as built.
+as one step against [`ADDRESS_WAKE`]. Semantics follow the thread system calls as built.
 
 - `flags` is [`super::address_wait::PRIVATE`] `|` [`super::address_wait::WIDTH_32_BITS`], or else `BadMethod`.
 - The capability must name the caller's own space (`WrongObject`) with `READ` (`NotPermitted`).
@@ -648,7 +648,7 @@ as one step against [`WAKE`]. Semantics follow the thread system calls as built.
 
 [[method]]
 object = "address_space"
-name = "WAKE"
+name = "ADDRESS_WAKE"
 number = 4
 rights = ["READ"]
 refusals = ["BadMethod", "WrongObject", "BadPointer"]
@@ -659,9 +659,9 @@ arguments = [
 ]
 answers = ["woken"]
 doc = '''
-`invoke(capability, WAKE, va, flags, count)` -> the number of threads woken. **Address wait wake: release up to `count` threads parked
-by [`WAIT`] on the word at `va` in the caller's own space**, oldest first. `u64::MAX` wakes all.
-Refuses what [`WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
+`invoke(capability, ADDRESS_WAKE, va, flags, count)` -> the number of threads woken. **Address wake: release up to `count` threads parked
+by [`ADDRESS_WAIT`] on the word at `va` in the caller's own space**, oldest first. `u64::MAX` wakes all.
+Refuses what [`ADDRESS_WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
 *(Name and number provisional.)*
 '''
 

@@ -44,21 +44,21 @@ pub const LIST: u64 = 1;
 /// - It reaches a running space: the capability keeps naming a space after a thread runs in it.
 pub const UNMAP: u64 = 2;
 
-/// `invoke(capability, WAIT, va, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
+/// `invoke(capability, ADDRESS_WAIT, va, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
 /// **Address wait: park the calling
 /// thread on the word at `va` in its own space if it still holds `expected`**, checked and parked
-/// as one step against [`WAKE`]. Semantics follow the thread system calls as built.
+/// as one step against [`ADDRESS_WAKE`]. Semantics follow the thread system calls as built.
 ///
 /// - `flags` is [`super::address_wait::PRIVATE`] `|` [`super::address_wait::WIDTH_32_BITS`], or else `BadMethod`.
 /// - The capability must name the caller's own space (`WrongObject`) with `READ` (`NotPermitted`).
 /// - `va` must be 4-aligned, in the user half and mapped readable, else `BadPointer`.
 /// - `Gone` if ended without a wake. A `0` may be spurious, so a caller re-checks its word. No
 ///   timeout yet. *(Name and number provisional.)*
-pub const WAIT: u64 = 3;
+pub const ADDRESS_WAIT: u64 = 3;
 
-/// `invoke(capability, WAKE, va, flags, count)` -> the number of threads woken. **Address wait wake: release up to `count` threads parked
-/// by [`WAIT`] on the word at `va` in the caller's own space**, oldest first. `u64::MAX` wakes all.
-/// Refuses what [`WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
+/// `invoke(capability, ADDRESS_WAKE, va, flags, count)` -> the number of threads woken. **Address wake: release up to `count` threads parked
+/// by [`ADDRESS_WAIT`] on the word at `va` in the caller's own space**, oldest first. `u64::MAX` wakes all.
+/// Refuses what [`ADDRESS_WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
 /// *(Name and number provisional.)*
-pub const WAKE: u64 = 4;
+pub const ADDRESS_WAKE: u64 = 4;
 // End of the part generated from method-table.toml.

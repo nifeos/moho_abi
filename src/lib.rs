@@ -184,7 +184,7 @@ pub mod thread_control_block;
 /// that thread is reaped or the space's region is destroyed.
 pub mod address_space;
 
-/// **The `flags` word of [`address_space::WAIT`] and [`address_space::WAKE`]**. The bit layout is Linux futex2's (`FUTEX2_SIZE_*` in bits 0 and 1,
+/// **The `flags` word of [`address_space::ADDRESS_WAIT`] and [`address_space::ADDRESS_WAKE`]**. The bit layout is Linux futex2's (`FUTEX2_SIZE_*` in bits 0 and 1,
 /// `FUTEX2_PRIVATE` at bit 7), so a reader who knows that ABI knows this one, and the two forms
 /// reserved for later are spellable now and refused rather than undefined. Linux calls the idea a
 /// fast user-space mutex ("futex"), and keeps that word for its own system call.
