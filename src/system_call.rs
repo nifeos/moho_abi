@@ -553,11 +553,11 @@ pub mod address_space {
         }
     }
 
-    /// The bits [`WAIT`](crate::address_space::WAIT) defines in argument words 2 to 5, word 2 first. A bit outside them has no
+    /// The bits [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) defines in argument words 2 to 5, word 2 first. A bit outside them has no
     /// meaning yet.
-    pub const WAIT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_MASK, 0xFFFF_FFFF, 0];
+    pub const ADDRESS_WAIT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_MASK, 0xFFFF_FFFF, 0];
 
-    /// The call [`WAIT`](crate::address_space::WAIT) makes, and how its answer reads.
+    /// The call [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) makes, and how its answer reads.
     ///
     /// It answers `mismatched` (word 0).
     ///
@@ -567,19 +567,19 @@ pub mod address_space {
     ///
     /// Its own refusals: [`BadMethod`](crate::Error::BadMethod), [`WrongObject`](crate::Error::WrongObject), [`BadPointer`](crate::Error::BadPointer), [`Gone`](crate::Error::Gone).
     #[inline]
-    pub fn wait(capability: u64, virtual_address: u64, flags: u64, expected: u64) -> super::Call<Result<u64, i64>> {
+    pub fn address_wait(capability: u64, virtual_address: u64, flags: u64, expected: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::WAIT, virtual_address, flags, expected, 0],
+            words: [capability, super::super::address_space::ADDRESS_WAIT, virtual_address, flags, expected, 0],
             answer: |words| super::refusal(words).map(|words| words[0]),
         }
     }
 
-    /// The bits [`WAKE`](crate::address_space::WAKE) defines in argument words 2 to 5, word 2 first. A bit outside them has no
+    /// The bits [`ADDRESS_WAKE`](crate::address_space::ADDRESS_WAKE) defines in argument words 2 to 5, word 2 first. A bit outside them has no
     /// meaning yet.
-    pub const WAKE_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_MASK, u64::MAX, 0];
+    pub const ADDRESS_WAKE_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_MASK, u64::MAX, 0];
 
-    /// The call [`WAKE`](crate::address_space::WAKE) makes, and how its answer reads.
+    /// The call [`ADDRESS_WAKE`](crate::address_space::ADDRESS_WAKE) makes, and how its answer reads.
     ///
     /// It answers `woken` (word 0).
     ///
@@ -589,10 +589,10 @@ pub mod address_space {
     ///
     /// Its own refusals: [`BadMethod`](crate::Error::BadMethod), [`WrongObject`](crate::Error::WrongObject), [`BadPointer`](crate::Error::BadPointer).
     #[inline]
-    pub fn wake(capability: u64, virtual_address: u64, flags: u64, count: u64) -> super::Call<Result<u64, i64>> {
+    pub fn address_wake(capability: u64, virtual_address: u64, flags: u64, count: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::WAKE, virtual_address, flags, count, 0],
+            words: [capability, super::super::address_space::ADDRESS_WAKE, virtual_address, flags, count, 0],
             answer: |words| super::refusal(words).map(|words| words[0]),
         }
     }

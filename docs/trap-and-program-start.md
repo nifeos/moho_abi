@@ -57,7 +57,7 @@ first program, the progenitor, gets its words from the kernel:
 |---|---|
 | 0 | the console's register shape, read with [`uart::RegisterShape`] |
 | 1 | the length in bytes of the initial ramdisk archive, mapped read-only before it starts |
-| 2 | the rights on the file service endpoint, or 0 when the machine has no file service |
+| 2 | the rights on the file service rendezvous, or 0 when the machine has no file service |
 | 3 | the version pair of the kernel's interface |
 
 The version pair is one `u32` in the low half of the word: the breaking part in bits 31 to 16

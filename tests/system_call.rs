@@ -252,19 +252,19 @@ fn address_space_unmap() {
 }
 
 #[test]
-fn address_space_wait() {
-    let call = system_call::address_space::wait(100, 101, 102, 103);
+fn address_space_address_wait() {
+    let call = system_call::address_space::address_wait(100, 101, 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
-    assert_eq!(call.words, [100, moho_abi::address_space::WAIT, 101, 102, 103, 0]);
+    assert_eq!(call.words, [100, moho_abi::address_space::ADDRESS_WAIT, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(201));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 
 #[test]
-fn address_space_wake() {
-    let call = system_call::address_space::wake(100, 101, 102, 103);
+fn address_space_address_wake() {
+    let call = system_call::address_space::address_wake(100, 101, 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
-    assert_eq!(call.words, [100, moho_abi::address_space::WAKE, 101, 102, 103, 0]);
+    assert_eq!(call.words, [100, moho_abi::address_space::ADDRESS_WAKE, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(201));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }

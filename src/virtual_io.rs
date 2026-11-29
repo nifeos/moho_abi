@@ -1,15 +1,15 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, READ_REGISTER, off, _, _)` -> register value. Reads are DMA-safe, so any register
+/// `invoke(capability, READ_REGISTER, offset, _, _)` -> register value. Reads are DMA-safe, so any register
 /// in the device's own slot; an offset outside the slot, or not word-aligned, is `WrongObject`. The
 /// kernel offers only modern (version 2) devices on either bus, so the `Version` register always
 /// reads 2 here.
 pub const READ_REGISTER: u64 = 0;
-/// `invoke(capability, WRITE_REGISTER, off, val, _)` -> 0. Only DMA-*safe* registers (status, features,
+/// `invoke(capability, WRITE_REGISTER, offset, value, _)` -> 0. Only DMA-*safe* registers (status, features,
 /// interrupt-ack); the queue-address and notify registers are refused (they go through the
 /// validated paths below).
 pub const WRITE_REGISTER: u64 = 1;
-/// `invoke(capability, SETUP_QUEUE, num, queue, _)` -> 0. The kernel programs the given queue's ring
+/// `invoke(capability, SETUP_QUEUE, entries, queue, _)` -> 0. The kernel programs the given queue's ring
 /// addresses to the fixed offsets of that queue's ring block in the driver's DMA region, so the
 /// driver never chooses them. `queue` selects the virtqueue (a virtio-net device uses receive =
 /// 0, transmit = 1; the disk uses only queue 0, and passing 0 keeps its ABI byte-identical).

@@ -2,7 +2,7 @@
 pub const RENDEZVOUS: u64 = 1;
 
 /// An address space: the retyped page **is the L0 root table**, and the
-/// untyped it came from becomes the space's backing region, paying for every intermediate
+/// memory region it came from becomes the space's backing region, paying for every intermediate
 /// page table and revocation record the space ever needs, exactly as an exec-built space's
 /// region does. One budget model, decided on challenge: the seL4
 /// principle (the user pays, the kernel allocates nothing) in this kernel's idiom, rather
@@ -10,10 +10,10 @@ pub const RENDEZVOUS: u64 = 1;
 /// project deliberately did not copy.
 pub const ADDRESS_SPACE: u64 = 2;
 
-/// A thread: the retyped page holds the thread control block (TCB), and the object is born an
+/// A thread: the retyped page holds the thread control block, and the object is born an
 /// **embryo**, in no queue and not runnable. It becomes a running thread only through
 /// [`crate::thread_control_block::CONFIGURE`] (bind an address space, set entry and stack) and [`crate::thread_control_block::START`], with
-/// [`crate::thread_control_block::CAPABILITY_INSERT`] granting its initial authority in between. A half-built TCB can never
+/// [`crate::thread_control_block::CAPABILITY_INSERT`] granting its initial authority in between. A half-built thread control block can never
 /// run: `START` refuses one with no bound space or no entry.
 pub const THREAD_CONTROL_BLOCK: u64 = 3;
 

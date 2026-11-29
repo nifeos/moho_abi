@@ -1,10 +1,10 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(reply_capability, REPLY, r0, r1, _)` -> 0. Deliver `{r0, r1}` to the caller, wake it, and
+/// `invoke(capability, REPLY, reply_0, reply_1, _)` -> 0. Deliver `{reply_0, reply_1}` to the caller, wake it, and
 /// consume this capability (a second use is [`crate::Error::NoSuchSlot`]).
 pub const REPLY: u64 = 0;
 
-/// `invoke(reply, REPLY_CAPABILITY, r0, r1, capability_slot)` -> 0, or 1 when the copy did not
+/// `invoke(capability, REPLY_CAPABILITY, reply_0, reply_1, capability_slot)` -> 0, or 1 when the copy did not
 /// reach the caller: [`REPLY`], carrying one capability (each socket is its own capability; number provisional); its `CALL` returns the copy's slot in `x2`.
 ///
 /// - **The carried capability needs `GRANT`** and keeps its rights; there is no rights mask, so a

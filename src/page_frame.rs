@@ -1,16 +1,16 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, MAP, va, writable, memory_region_slot)` -> 0. Map this frame at `va` in the
+/// `invoke(capability, MAP, virtual_address, writable, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
 /// caller's own address space. `writable` != 0 maps it read/write (needs `WRITE` on the frame); `0`
-/// maps it read-only (needs `READ`). Page tables to reach `va` come from the untyped named by
+/// maps it read-only (needs `READ`). Page tables to reach `virtual_address` come from the memory region named by
 /// `memory_region_slot`, so the kernel allocates nothing. `BadPointer` for a misaligned or high
-/// `va`, `OutOfMemory` when that untyped is exhausted, and `NotPermitted` for a writable mapping of
+/// `virtual_address`, `OutOfMemory` when that memory region is exhausted, and `NotPermitted` for a writable mapping of
 /// a page this space already maps as code (W^X: no page is writable through one mapping and
 /// executable through another in one address space).
 ///
-/// The tables belong to that untyped, so its `DESTROY` cuts them out of this address space,
+/// The tables belong to that memory region, so its `DESTROY` cuts them out of this address space,
 /// and every page mapped beneath them stops translating, this frame's included. A mapping
-/// meant to outlive the untyped needs its tables from a region that lives as long.
+/// meant to outlive the memory region needs its tables from a region that lives as long.
 pub const MAP: u64 = 0;
 
 /// `invoke(capability, REVOKE, _, _, _)` -> 0. **Un-share this page**: unmap it from every address space
@@ -28,7 +28,7 @@ pub const REVOKE: u64 = 1;
 /// [`crate::Error`]. **Derive a capability naming a sub-run of this one**: `count` pages starting `first` pages in, with this capability's rights, so a
 /// pool's holder hands a client exactly its window, as a run-naming Frame foresaw.
 ///
-/// - Needs `GRANT`: a revoke is scoped to the exact run (what `PageFrame::REVOKE` owes an
+/// - Needs `GRANT`: a revoke is scoped to the exact run (what `page_frame::REVOKE` owes an
 ///   overlapping run), so a slice escapes its source's revoke, a delegation-class power.
 /// - [`crate::Error::BadPointer`] for `count` of 0 or a range past the run's end.
 pub const SLICE: u64 = 2;

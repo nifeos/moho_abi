@@ -2,7 +2,7 @@
 //! to the application binary interface (ABI) fails to compile on both sides at once.
 //!
 //! The surface is five calls <!--count:system_calls-->. `exit`, `exit_thread`, `yield` and
-//! `capability_delete` act on the caller itself, and `invoke(capability, method, a0, a1, a2)` acts on everything
+//! `capability_delete` act on the caller itself, and `invoke(capability, method, argument_0, argument_1, argument_2)` acts on everything
 //! else. The trap moves six words in each direction, and the table below names the register that
 //! holds each one. On `invoke`, word 0 is the slot, word 1 the method and words 2 to 4 the
 //! arguments (word 5 only where a method says so); on return word 0 is the result, or a negative
@@ -59,7 +59,7 @@ pub const INTERFACE_ID: u64 = 1;
 pub const SYSTEM_CALL_EXIT: u64 = 0;
 /// `yield()`: give up the CPU without blocking. Needs no capability, as `exit` needs none.
 pub const SYSTEM_CALL_YIELD: u64 = 1;
-/// `invoke(capability, method, a0, a1, a2)`: the one system call that acts on anything but the caller.
+/// `invoke(capability, method, argument_0, argument_1, argument_2)`: the one system call that acts on anything but the caller.
 ///
 /// # Examples
 /// ```
@@ -153,7 +153,7 @@ pub mod reboot;
 /// Methods on a `Notification` capability: **a doorbell, not a meeting.** Created by [`memory_region::RETYPE_OBJECT`]
 /// with [`object_type::NOTIFICATION`]. A signaler sets bits in its word with a bitwise or and never blocks; a waiter
 /// takes what has accumulated. [`BIND`](notification::BIND) attaches it to one thread, so a signal
-/// can also end that thread's receive on an endpoint, told apart by [`BOUND`](notification::BOUND).
+/// can also end that thread's receive on a rendezvous, told apart by [`BOUND`](notification::BOUND).
 ///
 /// Rights: `WRITE` to [`SIGNAL`](notification::SIGNAL) and `BIND`, `READ` to
 /// [`WAIT`](notification::WAIT) and [`POLL`](notification::POLL). `BOUND` is delivered in `w4`.
@@ -184,7 +184,7 @@ pub mod thread_control_block;
 /// that thread is reaped or the space's region is destroyed.
 pub mod address_space;
 
-/// **The `flags` word of [`address_space::WAIT`] and [`address_space::WAKE`]**. The bit layout is Linux futex2's (`FUTEX2_SIZE_*` in bits 0 and 1,
+/// **The `flags` word of [`address_space::ADDRESS_WAIT`] and [`address_space::ADDRESS_WAKE`]**. The bit layout is Linux futex2's (`FUTEX2_SIZE_*` in bits 0 and 1,
 /// `FUTEX2_PRIVATE` at bit 7), so a reader who knows that ABI knows this one, and the two forms
 /// reserved for later are spellable now and refused rather than undefined. Linux calls the idea a
 /// fast user-space mutex ("futex"), and keeps that word for its own system call.
@@ -296,7 +296,7 @@ pub mod system_call;
 /// assert_eq!(Error::Gone as i64, -11);
 ///
 /// // And the one that is deliberately NOT split: "gone" and "not yours" are one error, because
-/// // telling them apart would let a supervisor probe the tid space of children it has no
+/// // telling them apart would let a supervisor probe the thread id space of children it has no
 /// // relationship with. `Gone` can be told apart for the opposite reason: the capability is
 /// // already in the caller's own capability table, so its death reveals nothing new.
 /// assert_eq!(Error::NotSupervised as i64, -10);
@@ -318,7 +318,7 @@ pub enum Error {
     /// delegation, so somebody upstream chose this.
     ///
     /// **Or the object refuses the operation whatever the rights.** Two cases. A
-    /// [`rendezvous::SEND`], [`rendezvous::SEND_CAPABILITY`] or [`rendezvous::CALL`] naming an endpoint
+    /// [`rendezvous::SEND`], [`rendezvous::SEND_CAPABILITY`] or [`rendezvous::CALL`] naming a rendezvous
     /// that carries a hardware interrupt, which takes no message from any program. Nothing is delivered, queued or delegated,
     /// and the caller does not block. And a mapping ([`address_space::MAP_INTO`],
     /// [`page_frame::MAP`]) that would leave one page writable through one mapping and executable
@@ -337,7 +337,7 @@ pub enum Error {
     /// The system call number is not one of the five <!--count:system_calls-->.
     BadSystemCall = -6,
 
-    /// **The untyped region is exhausted.** The process ran out of the memory it was handed. The
+    /// **The memory region is exhausted.** The process ran out of the memory it was handed. The
     /// kernel is untouched: this is a budget, not a failure of the machine.
     OutOfMemory = -7,
 
@@ -348,17 +348,17 @@ pub enum Error {
     /// **The thread is still running.** [`rendezvous::REAP`] collects a corpse, and this one is not
     /// one yet. Distinct from `NotPermitted` on purpose: "you may not kill" and "no
     /// such child" are different facts, and a restart policy branches on them differently (wait, or
-    /// escalate to the owner's `MemoryRegion::DESTROY`, versus give up on that tid).
+    /// escalate to the owner's `memory_region::DESTROY`, versus give up on that thread id).
     StillAlive = -9,
 
-    /// **This rendezvous does not supervise a thread by that tid.** Another supervisor's child, one
-    /// already collected, or a tid whose generational name is stale. One error for all three
-    /// deliberately: distinguishing "gone" from "not yours" would let a supervisor probe the tid
+    /// **This rendezvous does not supervise a thread by that thread id.** Another supervisor's child, one
+    /// already collected, or a thread id whose generational name is stale. One error for all three
+    /// deliberately: distinguishing "gone" from "not yours" would let a supervisor probe the thread id
     /// space of children it has no relationship with.
     NotSupervised = -10,
 
     /// **The capability names an object that no longer exists**: the slot is not empty, but the thing it named was destroyed, its region
-    /// reclaimed or the endpoint revoked while a thread was blocked inside an IPC on it. Nothing
+    /// reclaimed or the rendezvous revoked while a thread was blocked inside an IPC on it. Nothing
     /// happened.
     ///
     /// A thread that has exited or died answers `Gone` only until it is reaped: a supervised corpse
@@ -372,16 +372,16 @@ pub enum Error {
     /// holds the capability. The byte-sink contract builds on this.
     Gone = -11,
 
-    /// **`Reboot::REBOOT`: no route exists to ask for a reset**, such as an aarch64 device tree with no usable `/psci`. The four `Reset…` values
+    /// **`reboot::REBOOT`: no route exists to ask for a reset**, such as an aarch64 device tree with no usable `/psci`. The four `Reset…` values
     /// are the reboot object's only answers, because a reset that works never returns. One name
     /// per concept.
     NoResetMechanism = -12,
-    /// **`Reboot::REBOOT`: the firmware does not offer a reset**: `NOT_SUPPORTED` from the Power State
+    /// **`reboot::REBOOT`: the firmware does not offer a reset**: `NOT_SUPPORTED` from the Power State
     /// Coordination Interface (PSCI) or the Supervisor Binary Interface (SBI).
     ResetNotSupported = -13,
-    /// **`Reboot::REBOOT`: the firmware refused this caller** (PSCI or SBI `DENIED`).
+    /// **`reboot::REBOOT`: the firmware refused this caller** (PSCI or SBI `DENIED`).
     ResetDenied = -14,
-    /// **`Reboot::REBOOT`: the reset was asked for and the machine is still running**
+    /// **`reboot::REBOOT`: the reset was asked for and the machine is still running**
     /// (every `x86_64` route tried, or any other PSCI or SBI code).
     ResetDidNotHappen = -15,
 }
@@ -444,7 +444,7 @@ impl core::fmt::Display for Error {
             Error::BadPointer => "the pointer is not memory the caller could touch itself",
             Error::BadMethod => "no such method on that object",
             Error::BadSystemCall => "no such system call",
-            Error::OutOfMemory => "the untyped region is exhausted",
+            Error::OutOfMemory => "the memory region is exhausted",
             Error::DeviceRefused => "a device operation was refused",
             Error::StillAlive => "the thread is still running",
             Error::NotSupervised => "this rendezvous does not supervise a thread by that id",
