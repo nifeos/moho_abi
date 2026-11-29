@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete match arm -7 in <impl TryFrom<i64> for Error>::try_from
+@@ -471,17 +471,17 @@
+     fn try_from(word: i64) -> Result<Self, i64> {
+         Ok(match word {
+             -1 => Error::NoSuchSlot,
+             -2 => Error::WrongObject,
+             -3 => Error::NotPermitted,
+             -4 => Error::BadPointer,
+             -5 => Error::BadMethod,
+             -6 => Error::BadSystemCall,
+-            -7 => Error::OutOfMemory,
++             /* ~ changed by cargo-mutants ~ */
+             -8 => Error::DeviceRefused,
+             -9 => Error::StillAlive,
+             -10 => Error::NotSupervised,
+             -11 => Error::Gone,
+             -16 => Error::InvalidArgument,
+             -17 => Error::WrongState,
+             -18 => Error::TableFull,
+             -19 => Error::SystemTableFull,

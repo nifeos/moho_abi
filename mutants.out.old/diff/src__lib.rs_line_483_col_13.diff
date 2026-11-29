@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete match arm -11 in <impl TryFrom<i64> for Error>::try_from
+@@ -475,17 +475,17 @@
+             -3 => Error::NotPermitted,
+             -4 => Error::BadPointer,
+             -5 => Error::BadMethod,
+             -6 => Error::BadSystemCall,
+             -7 => Error::OutOfMemory,
+             -8 => Error::DeviceRefused,
+             -9 => Error::StillAlive,
+             -10 => Error::NotSupervised,
+-            -11 => Error::Gone,
++             /* ~ changed by cargo-mutants ~ */
+             -16 => Error::InvalidArgument,
+             -17 => Error::WrongState,
+             -18 => Error::TableFull,
+             -19 => Error::SystemTableFull,
+             -20 => Error::SlotOccupied,
+             _ => return Err(word),
+         })
+     }

@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete match arm -20 in <impl TryFrom<i64> for Error>::try_from
+@@ -480,17 +480,17 @@
+             -8 => Error::DeviceRefused,
+             -9 => Error::StillAlive,
+             -10 => Error::NotSupervised,
+             -11 => Error::Gone,
+             -16 => Error::InvalidArgument,
+             -17 => Error::WrongState,
+             -18 => Error::TableFull,
+             -19 => Error::SystemTableFull,
+-            -20 => Error::SlotOccupied,
++             /* ~ changed by cargo-mutants ~ */
+             _ => return Err(word),
+         })
+     }
+ }
+ 
+ // Index exception (2026-11-14): the trait impls of the error above stay beside it, because the
+ // generator of the standard library's copy inlines only `pub mod` children.
+ impl core::fmt::Display for Error {

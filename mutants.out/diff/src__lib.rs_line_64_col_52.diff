@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ replace << with >>
+@@ -56,17 +56,17 @@
+ /// assert_eq!(VERSION >> 16, u32::from(VERSION_BREAKING));
+ /// assert_eq!(VERSION & 0xFFFF, u32::from(VERSION_ADDITIONS));
+ ///
+ /// // A program built against this crate runs on a kernel that only adds to it.
+ /// let (program, kernel) = (VERSION, VERSION + 1);
+ /// assert!(program >> 16 == kernel >> 16 && program & 0xFFFF <= kernel & 0xFFFF);
+ /// ```
+ /// *(Name provisional.)*
+-pub const VERSION: u32 = (VERSION_BREAKING as u32) << 16 | VERSION_ADDITIONS as u32;
++pub const VERSION: u32 = (VERSION_BREAKING as u32) >> /* ~ changed by cargo-mutants ~ */ 16 | VERSION_ADDITIONS as u32;
+ 
+ /// The breaking part of [`VERSION`]. It changes when a change can break a program built against
+ /// the crate before it: a public number that changes its value or its meaning, or is removed.
+ /// A number that was served and no longer is stays in the crate as reserved and is never reused
+ /// for another method; `tests::reserved_numbers_are_never_reused` pins it. A change of this part
+ /// sets [`VERSION_ADDITIONS`] to zero. *(Name provisional.)*
+ pub const VERSION_BREAKING: u16 = 2;
+ 

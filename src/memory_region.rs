@@ -1,7 +1,9 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, MAP, virtual_address, _, _)` -> 0. Retype one page out of the memory region and map it, writable,
-/// at `virtual_address` in the caller's own address space. The page and any page tables it needs both come
+/// `invoke(capability, MAP, virtual_address, mode, _)` -> 0. Retype one page out of the memory region and map it
+/// at `virtual_address` in the caller's own address space. `mode` is
+/// [`MAP_READ_WRITE`](super::address_space::MAP_READ_WRITE), the one mode a fresh page admits; any
+/// other mode faults the caller, [`MAP_READ_ONLY`](super::address_space::MAP_READ_ONLY) (0) included. The page and any page tables it needs both come
 /// from the memory region; the kernel allocates nothing. Returns `OutOfMemory` when the memory region is
 /// exhausted (the *process* is out of budget, not the kernel).
 pub const MAP: u64 = 0x0700;
@@ -25,8 +27,8 @@ pub const RETYPE: u64 = 0x0701;
 /// produced a kernel object is **pinned**: [`DESTROY`] reclaims it once the objects are torn down.
 /// `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
 /// space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
-/// free one; a `std` program passes the first slot past those the runtime reserves. `BadMethod` for an unknown
-/// `object_type`; `OutOfMemory` when the memory region is exhausted, `SystemTableFull` when the
+/// free one; a `std` program passes the first slot past those the runtime reserves. An unknown
+/// `object_type` faults the caller; `OutOfMemory` when the memory region is exhausted, `SystemTableFull` when the
 /// kernel's object registry is, and `TableFull` when the caller's capability table is.
 pub const RETYPE_OBJECT: u64 = 0x0702;
 
@@ -47,8 +49,8 @@ pub const SPLIT: u64 = 0x0703;
 pub const DESTROY: u64 = 0x0704;
 
 /// `invoke(capability, USAGE, record, _, _)` -> pages: **how much of this region has been spent, and on
-/// what**, for a `record` from [`usage`](super::usage) . Needs `ENUMERATE` alone, the right a lister of mappings needs. `BadMethod` for an unknown
-/// record, checked first; [`crate::Error::Gone`] for a region already reclaimed.
+/// what**, for a `record` from [`usage`](super::usage) . Needs `ENUMERATE` alone, the right a lister of mappings needs. An unknown
+/// record faults the caller, checked first; [`crate::Error::Gone`] for a region already reclaimed.
 ///
 /// # BUGS
 /// - **A subtree record walks the whole region table under the region lock, interrupts masked**:

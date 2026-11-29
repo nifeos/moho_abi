@@ -1,0 +1,13 @@
+--- src/rights.rs
++++ replace & with |
+@@ -21,9 +21,9 @@
+ /// what it makes is handed a budget carrying all of them.
+ pub const ALL: u64 = READ | WRITE | GRANT | ENUMERATE | BIND;
+ 
+ /// **A spend-only budget: every right but `GRANT`.** What a leaf is handed, so that it may retype,
+ /// map, split and destroy, and use every object it makes, but lend neither the budget nor anything
+ /// carved from it. On a memory region `READ` and `BIND` are consulted by no method
+ /// and `ENUMERATE` only by `USAGE`, the holder's own spending, so `WRITE` is the only right here
+ /// that acts on the region.
+-pub const SPEND_ONLY: u64 = ALL & !GRANT;
++pub const SPEND_ONLY: u64 = ALL | /* ~ changed by cargo-mutants ~ */ !GRANT;

@@ -1,0 +1,15 @@
+--- src/uart.rs
++++ replace RegisterShape::is_word_access -> bool with true
+@@ -61,11 +61,11 @@
+     pub const fn offset(self, index: u64) -> u64 {
+         index << self.reg_shift
+     }
+ 
+     /// Whether every access is 32 bits wide. As in the kernel's driver, a 4-byte width is honored
+     /// only when the stride keeps every register 4-byte aligned, because an unaligned 32-bit
+     /// access traps; anything else is byte access.
+     pub const fn is_word_access(self) -> bool {
+-        self.reg_io_width == 4 && self.reg_shift >= 2
++        true /* ~ changed by cargo-mutants ~ */
+     }
+ }

@@ -2,27 +2,31 @@ use super::Error;
 
 /// **A firmware's refusal reaches the caller as the reason it is**. No QEMU machine this tree boots can be made to refuse a
 /// reset (`virt` always has PSCI and SRST, and `q35` resets or exits), so the mapping is pinned
-/// here: each firmware code to its error, and each error back through the decode a caller
-/// uses.
+/// here: each firmware code to its reason, and each reason back through the answer a caller
+/// reads.
 #[test]
 fn a_reset_refusal_maps_to_its_reason_and_survives_the_wire() {
-    use crate::reboot::{from_psci, from_sbi};
-    assert_eq!(from_psci(-1), Error::ResetNotSupported);
-    assert_eq!(from_psci(-3), Error::ResetDenied);
-    assert_eq!(from_psci(-2), Error::ResetDidNotHappen);
-    assert_eq!(from_psci(0), Error::ResetDidNotHappen);
-    assert_eq!(from_sbi(-2), Error::ResetNotSupported);
-    assert_eq!(from_sbi(-4), Error::ResetDenied);
-    assert_eq!(from_sbi(-1), Error::ResetDidNotHappen);
+    use crate::reboot::{
+        NO_RESET_MECHANISM, RESET_DENIED, RESET_DID_NOT_HAPPEN, RESET_NOT_SUPPORTED, from_psci,
+        from_sbi,
+    };
+    assert_eq!(from_psci(-1), RESET_NOT_SUPPORTED);
+    assert_eq!(from_psci(-3), RESET_DENIED);
+    assert_eq!(from_psci(-2), RESET_DID_NOT_HAPPEN);
+    assert_eq!(from_psci(0), RESET_DID_NOT_HAPPEN);
+    assert_eq!(from_sbi(-2), RESET_NOT_SUPPORTED);
+    assert_eq!(from_sbi(-4), RESET_DENIED);
+    assert_eq!(from_sbi(-1), RESET_DID_NOT_HAPPEN);
     let all = [
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
+        NO_RESET_MECHANISM,
+        RESET_NOT_SUPPORTED,
+        RESET_DENIED,
+        RESET_DID_NOT_HAPPEN,
     ];
-    for (i, e) in all.iter().enumerate() {
-        assert_eq!(Error::try_from(*e as i64), Ok(*e), "{e:?}");
-        assert!(!all[i + 1..].contains(e), "{e:?} is listed twice");
+    for (i, reason) in all.iter().enumerate() {
+        let answer = crate::system_call::reboot::reboot(1).answer([0, *reason, 0, 0, 0, 0]);
+        assert_eq!(answer, Ok([0, *reason]), "{reason}");
+        assert!(!all[i + 1..].contains(reason), "{reason} is listed twice");
     }
 }
 
@@ -65,14 +69,11 @@ fn every_error_round_trips_through_try_from() {
         Error::StillAlive,
         Error::NotSupervised,
         Error::Gone,
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
         Error::InvalidArgument,
         Error::WrongState,
         Error::TableFull,
         Error::SystemTableFull,
+        Error::SlotOccupied,
     ];
     for &e in ALL {
         assert_eq!(Error::try_from(e as i64), Ok(e));
@@ -84,7 +85,7 @@ fn every_error_round_trips_through_try_from() {
 /// unchanged, rather than being silently mapped onto the nearest variant.
 #[test]
 fn non_errors_hand_the_word_back() {
-    for word in [0, 1, 4096, -20, -99, i64::MIN, i64::MAX] {
+    for word in [0, 1, 4096, -21, -99, i64::MIN, i64::MAX] {
         assert_eq!(Error::try_from(word), Err(word));
     }
 }
@@ -186,6 +187,24 @@ fn reserved_numbers_are_never_reused() {
     }
 }
 
+/// A retired error code is never reused. The codes no kernel answers any more either decode to
+/// a variant kept as reserved, which holds its number, or, for a variant that left [`Error`], do
+/// not decode at all, so a later code cannot take one.
+#[test]
+fn reserved_error_codes_are_never_reused() {
+    // Kept as reserved variants: an undefined method, value or system call faults instead.
+    for (error, code) in [(Error::BadMethod, -5), (Error::BadSystemCall, -6)] {
+        assert_eq!(
+            error as i64, code,
+            "{error:?} keeps the code it was answered under"
+        );
+    }
+    // Left `Error`: the reboot object's four reasons, which its answer carries in word 1.
+    for code in -15..=-12 {
+        assert_eq!(Error::try_from(code), Err(code), "{code} is reserved");
+    }
+}
+
 macro_rules! pinned {
     ($($path:path => $expected:expr,)*) => {
         $(assert_eq!($path, $expected, stringify!($path));)*
@@ -227,6 +246,12 @@ fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
         crate::fault::FAULT_RENDEZVOUS_SLOT => 63,
         crate::fault::EVENT_FAULT => 1,
         crate::fault::EVENT_EXIT => 2,
+        crate::fault::EVENT_ARGUMENT => 3,
+        crate::fault::ARGUMENT_METHOD_MASK => 0xFFFF,
+        crate::fault::ARGUMENT_SYSTEM_CALL_SHIFT => 16,
+        crate::fault::ARGUMENT_SYSTEM_CALL_MASK => 0xFF,
+        crate::fault::ARGUMENT_WORDS_SHIFT => 24,
+        crate::fault::ARGUMENT_WORDS_MASK => 0x3F,
         crate::address_wait::WIDTH_8_BITS => 0,
         crate::address_wait::WIDTH_16_BITS => 1,
         crate::address_wait::WIDTH_32_BITS => 2,
@@ -265,6 +290,10 @@ fn the_middle_object_modules_are_pinned() {
         crate::port_range::REVOKE => 0x0C01,
         crate::process::DESTROY => 0x0600,
         crate::reboot::REBOOT => 0x0D00,
+        crate::reboot::NO_RESET_MECHANISM => 1,
+        crate::reboot::RESET_NOT_SUPPORTED => 2,
+        crate::reboot::RESET_DENIED => 3,
+        crate::reboot::RESET_DID_NOT_HAPPEN => 4,
         crate::rendezvous::SEND => 0x0100,
         crate::rendezvous::RECEIVE => 0x0101,
         crate::rendezvous::SEND_CAPABILITY => 0x0102,
@@ -346,14 +375,11 @@ fn every_error_is_pinned_to_its_number() {
         (Error::StillAlive, -9),
         (Error::NotSupervised, -10),
         (Error::Gone, -11),
-        (Error::NoResetMechanism, -12),
-        (Error::ResetNotSupported, -13),
-        (Error::ResetDenied, -14),
-        (Error::ResetDidNotHappen, -15),
         (Error::InvalidArgument, -16),
         (Error::WrongState, -17),
         (Error::TableFull, -18),
         (Error::SystemTableFull, -19),
+        (Error::SlotOccupied, -20),
     ];
     for (error, number) in all {
         assert_eq!(error as i64, number, "{error:?}");
@@ -571,14 +597,11 @@ fn every_error_prints_a_distinct_sentence() {
         Error::StillAlive,
         Error::NotSupervised,
         Error::Gone,
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
         Error::InvalidArgument,
         Error::WrongState,
         Error::TableFull,
         Error::SystemTableFull,
+        Error::SlotOccupied,
     ];
     let mut seen = HashSet::new();
     for error in errors {

@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace yield_now -> Call<Result<(), i64>> with Call::from(Ok(()))
+@@ -51,21 +51,17 @@
+ /// that passes a stale register faults.
+ pub const YIELD_DEFINED_BITS: [u64; 6] = [0, 0, 0, 0, 0, 0];
+ 
+ /// The call [`SYSTEM_CALL_YIELD`](crate::SYSTEM_CALL_YIELD) makes, and how its answer reads.
+ ///
+ /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+ #[inline]
+ pub fn yield_now() -> Call<Result<(), i64>> {
+-    Call {
+-        number: super::SYSTEM_CALL_YIELD,
+-        words: [0, 0, 0, 0, 0, 0],
+-        answer: |words| refusal(words).map(|_| ()),
+-    }
++    Call::from(Ok(())) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// The bits [`SYSTEM_CALL_CAPABILITY_DELETE`](crate::SYSTEM_CALL_CAPABILITY_DELETE) defines in words 0 to 5. A bit outside them faults the caller, so a trap
+ /// that passes a stale register faults.
+ pub const CAPABILITY_DELETE_DEFINED_BITS: [u64; 6] = [u64::MAX, 0, 0, 0, 0, 0];
+ 
+ /// The call [`SYSTEM_CALL_CAPABILITY_DELETE`](crate::SYSTEM_CALL_CAPABILITY_DELETE) makes, and how its answer reads.
+ ///

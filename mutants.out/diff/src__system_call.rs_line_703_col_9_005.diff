@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace address_space::address_wake -> super::Call<Result<u64, i64>> with Call::new(Ok(1))
+@@ -695,21 +695,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`READ`](crate::rights::READ).
+     ///
+     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`BadPointer`](crate::Error::BadPointer).
+     #[inline]
+     pub fn address_wake(capability: u64, virtual_address: u64, flags: u64, count: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::address_space::ADDRESS_WAKE, virtual_address, flags, count, 0],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::new(Ok(1)) /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// The typed calls and defined bits of the methods [`thread_control_block`](crate::thread_control_block) numbers.
+ pub mod thread_control_block {
+     /// The bits [`CONFIGURE`](crate::thread_control_block::CONFIGURE) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const CONFIGURE_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, u64::MAX];

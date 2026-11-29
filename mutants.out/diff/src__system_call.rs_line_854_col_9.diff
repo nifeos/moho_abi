@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace thread_control_block::resume -> super::Call<Result<(), i64>> with Call::new()
+@@ -846,21 +846,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+     #[inline]
+     pub fn resume(capability: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::thread_control_block::RESUME, 0, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::new() /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// The typed calls and defined bits of the methods [`process`](crate::process) numbers.
+ pub mod process {
+     /// The bits [`DESTROY`](crate::process::DESTROY) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const DESTROY_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];

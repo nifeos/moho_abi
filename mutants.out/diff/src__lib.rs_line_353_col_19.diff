@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete -
+@@ -345,17 +345,17 @@
+     ///
+     /// A capability to a thread that has been reaped answers this as well, not [`Error::Gone`]:
+     /// once the thread is reaped, nothing is left to name it.
+     NoSuchSlot = -1,
+ 
+     /// The capability is real, but it is not that kind of object: a method of one kind invoked on
+     /// another, or an argument word naming a capability of the wrong kind. Method numbers are
+     /// unique across the interface, so the kernel knows which kind the caller meant.
+-    WrongObject = -2,
++    WrongObject =  /* ~ changed by cargo-mutants ~ */2,
+ 
+     /// You hold the capability, but not with those rights. Rights only ever narrow on
+     /// delegation, so somebody upstream chose this.
+     ///
+     /// **Or the object refuses the operation whatever the rights.** Two cases. A
+     /// [`rendezvous::SEND`], [`rendezvous::SEND_CAPABILITY`] or [`rendezvous::CALL`] naming a rendezvous
+     /// that carries a hardware interrupt, which takes no message from any program. Nothing is delivered, queued or delegated,
+     /// and the caller does not block. And a mapping ([`address_space::MAP_INTO`],

@@ -1,0 +1,21 @@
+--- src/cycle_counter.rs
++++ replace CycleMeaning::to_word -> u64 with 0
+@@ -27,17 +27,17 @@
+     /// cycles from ring 3 would need `rdpmc` and `CR4.PCE`, which is declined.
+     ConstantRateReferenceCycles = 3,
+ }
+ 
+ impl CycleMeaning {
+     /// The word this meaning travels as in a message.
+     #[must_use]
+     pub const fn to_word(self) -> u64 {
+-        self as u64
++        0 /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The meaning a message word names, or `None` for a word that names none (zero
+     /// included, which is what a sender that reported nothing leaves).
+     #[must_use]
+     pub const fn from_word(word: u64) -> Option<Self> {
+         match word {
+             1 => Some(Self::CoreCyclesUserAndKernel),

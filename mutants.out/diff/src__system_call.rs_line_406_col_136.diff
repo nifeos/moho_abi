@@ -1,0 +1,21 @@
+--- src/system_call.rs
++++ replace | with &
+@@ -398,17 +398,17 @@
+             number: super::super::SYSTEM_CALL_INVOKE,
+             words: [capability, super::super::memory_region::RETYPE, pages, 0, 0, 0],
+             answer: |words| super::refusal(words).map(|words| words[0]),
+         }
+     }
+ 
+     /// The bits [`RETYPE_OBJECT`](crate::memory_region::RETYPE_OBJECT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+-    pub const RETYPE_OBJECT_DEFINED_BITS: [u64; 4] = [super::super::object_type::RENDEZVOUS | super::super::object_type::ADDRESS_SPACE | super::super::object_type::THREAD_CONTROL_BLOCK | super::super::object_type::NOTIFICATION | super::super::object_type::TIMER | super::super::object_type::PROCESS, u64::MAX, u64::MAX, 0];
++    pub const RETYPE_OBJECT_DEFINED_BITS: [u64; 4] = [super::super::object_type::RENDEZVOUS | super::super::object_type::ADDRESS_SPACE & /* ~ changed by cargo-mutants ~ */ super::super::object_type::THREAD_CONTROL_BLOCK | super::super::object_type::NOTIFICATION | super::super::object_type::TIMER | super::super::object_type::PROCESS, u64::MAX, u64::MAX, 0];
+ 
+     /// The values [`RETYPE_OBJECT`](crate::memory_region::RETYPE_OBJECT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.
+     pub const RETYPE_OBJECT_DEFINED_VALUES: [&[u64]; 4] = [&[super::super::object_type::RENDEZVOUS, super::super::object_type::ADDRESS_SPACE, super::super::object_type::THREAD_CONTROL_BLOCK, super::super::object_type::NOTIFICATION, super::super::object_type::TIMER, super::super::object_type::PROCESS], &[], &[], &[]];
+ 
+     /// The call [`RETYPE_OBJECT`](crate::memory_region::RETYPE_OBJECT) makes, and how its answer reads.
+     ///
+     /// It answers `slot` (word 0).

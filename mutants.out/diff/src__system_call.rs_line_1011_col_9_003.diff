@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace timer::arm -> super::Call<Result<(), i64>> with Call::from(Ok(()))
+@@ -1003,21 +1003,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`Gone`](crate::Error::Gone).
+     #[inline]
+     pub fn arm(capability: u64, deadline: u64, notification_slot: u64, bits: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::timer::ARM, deadline, notification_slot, bits, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::from(Ok(())) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`CANCEL`](crate::timer::CANCEL) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const CANCEL_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];
+ 
+     /// The values [`CANCEL`](crate::timer::CANCEL) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

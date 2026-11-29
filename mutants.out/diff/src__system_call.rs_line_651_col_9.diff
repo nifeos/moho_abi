@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace address_space::unmap -> super::Call<Result<(), i64>> with Call::new()
+@@ -643,21 +643,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`InvalidArgument`](crate::Error::InvalidArgument).
+     #[inline]
+     pub fn unmap(capability: u64, virtual_address: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::address_space::UNMAP, virtual_address, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::new() /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const ADDRESS_WAIT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_32_BITS, 0xFFFF_FFFF, 0];
+ 
+     /// The values [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

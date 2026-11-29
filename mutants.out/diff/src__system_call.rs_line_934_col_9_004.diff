@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace notification::wait -> super::Call<Result<u64, i64>> with Call::from_iter([Ok(1)])
+@@ -926,21 +926,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`READ`](crate::rights::READ).
+     ///
+     /// Its own refusals: [`Gone`](crate::Error::Gone).
+     #[inline]
+     pub fn wait(capability: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::notification::WAIT, 0, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::from_iter([Ok(1)]) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`POLL`](crate::notification::POLL) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const POLL_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];
+ 
+     /// The values [`POLL`](crate::notification::POLL) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

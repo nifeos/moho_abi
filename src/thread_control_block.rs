@@ -20,8 +20,8 @@ pub const CONFIGURE: u64 = 0x0300;
 /// original behavior, so every existing caller is unchanged), and `n` places it in slot
 /// `n - 1`. The explicit target exists for the supervision rendezvous, which a supervisor puts
 /// in the reserved [`fault::FAULT_RENDEZVOUS_SLOT`](super::fault::FAULT_RENDEZVOUS_SLOT) rather than wherever
-/// first-free happened to fall. `WrongState` if the chosen slot is occupied, `InvalidArgument` if it is
-/// out of range, and `TableFull` if `target` is 0 and the child's table has no free slot.
+/// first-free happened to fall. `SlotOccupied` if the chosen slot is occupied, `InvalidArgument` if it is
+/// past the table, and `TableFull` if `target` is 0 and the child's table has no free slot.
 pub const CAPABILITY_INSERT: u64 = 0x0301;
 
 /// `invoke(capability, START, argument_0, argument_1, argument_2)` -> 0. Make the thread runnable: it gets a kernel stack and

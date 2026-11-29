@@ -23,9 +23,12 @@
 //!
 //! A method number is the kind of object it acts on in bits 15 to 8 and its index in bits 7 to 0,
 //! so no two methods share a number and one invoked on another kind of object answers
-//! [`Error::WrongObject`]. A method number that no object defines faults the caller, and so does a
-//! bit that a method's words do not define ([`system_call`] lists the defined bits of each word).
-//! On a refusal word 0 is the [`Error`] and every word a method would have filled after it is zero.
+//! [`Error::WrongObject`]. An undefined system call number or method number faults the caller,
+//! and so does a word that holds a bit its call does not define, or a value outside the list of an
+//! enumerated word. [`system_call`] lists the defined bits and values of every word, and the
+//! supervisor receives an [`fault::EVENT_ARGUMENT`] message. Every word a call does not use is
+//! therefore zero, `yield`'s six included. On a refusal word 0 is the [`Error`] and every word a
+//! method would have filled after it is zero.
 //!
 #![doc = include_str!("../docs/trap-and-program-start.md")]
 #![no_std]
@@ -83,7 +86,8 @@ pub const INTERFACE_ID: u64 = 1;
 /// `exit(code)`: end the calling thread's process and every thread in it. Needs no capability,
 /// because it acts on the caller itself.
 pub const SYSTEM_CALL_EXIT: u64 = 0;
-/// `yield()`: give up the CPU without blocking. Needs no capability, as `exit` needs none.
+/// `yield()`: give up the CPU without blocking. Needs no capability, as `exit` needs none. It
+/// defines no word, so a trap that leaves a stale register in one faults the caller.
 pub const SYSTEM_CALL_YIELD: u64 = 1;
 /// `invoke(capability, method, argument_0, argument_1, argument_2)`: the one system call that acts on anything but the caller.
 ///
@@ -244,7 +248,8 @@ pub mod rights;
 /// supervision rendezvous its spawner designated, and the thread's corpse persists (dead until the
 /// supervisor reaps it with revocation). Restart policy lives in userspace; the kernel never
 /// relaunches anything. This module holds two conventions: a message-format convention and a
-/// spawn-slot convention. No new system call and no new method.
+/// spawn-slot convention. No new system call and no new method. A thread that passes an
+/// undefined number, bit or value dies with [`fault::EVENT_ARGUMENT`].
 pub mod fault;
 
 /// **What a granted user-mode cycle-counter read counts**, per architecture.
@@ -364,12 +369,14 @@ pub enum Error {
     /// pointer using its own authority is the confused deputy, and this is the refusal.
     BadPointer = -4,
 
-    /// **The method does not serve that value**: an enumerated argument word names a value the
-    /// interface has but this method does not take, such as an unknown object type. A method
-    /// number that no object defines faults the caller instead, as an undefined bit does.
+    /// **Reserved.** It once answered a method or a value the object did not serve. An undefined
+    /// method number and a value outside an enumerated word now fault the caller, so no kernel
+    /// answers -5, and the number is never reused.
     BadMethod = -5,
 
-    /// The system call number is not one of the five <!--count:system_calls-->.
+    /// **Reserved.** It once answered a system call number that is not one of the five
+    /// <!--count:system_calls-->. An undefined system call number now faults the caller, so no
+    /// kernel answers -6, and the number is never reused.
     BadSystemCall = -6,
 
     /// **The memory region is exhausted.** The process ran out of the memory it was handed. The
@@ -407,37 +414,35 @@ pub enum Error {
     /// holds the capability. The byte-sink contract builds on this.
     Gone = -11,
 
-    /// **`reboot::REBOOT`: no route exists to ask for a reset**, such as an aarch64 device tree with no usable `/psci`. The four `Reset…` values
-    /// are the reboot object's only answers, because a reset that works never returns. One name
-    /// per concept.
-    NoResetMechanism = -12,
-    /// **`reboot::REBOOT`: the firmware does not offer a reset**: `NOT_SUPPORTED` from the Power State
-    /// Coordination Interface (PSCI) or the Supervisor Binary Interface (SBI).
-    ResetNotSupported = -13,
-    /// **`reboot::REBOOT`: the firmware refused this caller** (PSCI or SBI `DENIED`).
-    ResetDenied = -14,
-    /// **`reboot::REBOOT`: the reset was asked for and the machine is still running**
-    /// (every `x86_64` route tried, or any other PSCI or SBI code).
-    ResetDidNotHappen = -15,
-
+    // -12 to -15 are reserved and never reused: they were the reboot object's four reasons,
+    // which its answer now carries in word 1 (`reboot::NO_RESET_MECHANISM` and the three after it).
     /// **An argument word holds a value the method refuses**: a count of zero, a range past the
-    /// end, an offset outside a device's registers, or a slot or address that names nothing.
-    /// Undefined bits fault the caller instead. *(Name provisional.)*
+    /// end, an offset outside a device's registers, a slot index past the table, an address with
+    /// nothing mapped, or an address space that is not the caller's own. An empty slot is
+    /// [`Error::NoSuchSlot`], and undefined bits and values fault the caller instead.
+    /// *(Name provisional.)*
     InvalidArgument = -16,
 
     /// **The object is not in a state that admits the method**: a thread not yet started or already
-    /// started, a slot already occupied, a badge already set, a region still in use.
+    /// started, a badge already set, a notification already bound, a region still in use.
     /// *(Name provisional.)*
     WrongState = -17,
 
-    /// **The caller's own table is full**: its capability table, or the thread limit of its
-    /// process. Freeing one of its own entries lets the call succeed. *(Name provisional.)*
+    /// **One process's table is full**: the capability table of the caller or of the process it
+    /// builds, or a process's thread limit. Freeing an entry of that process lets the call
+    /// succeed. The pair with [`Error::SystemTableFull`] is POSIX's `EMFILE` and `ENFILE`.
+    /// *(Name provisional.)*
     TableFull = -18,
 
     /// **A table the kernel keeps for the whole system is full**: the object registry, the region
-    /// table or the kernel stacks. Nothing the caller frees helps directly.
+    /// table or the kernel stacks. Nothing one process frees in its own tables helps directly.
     /// *(Name provisional.)*
     SystemTableFull = -19,
+
+    /// **The slot asked for is already occupied**: an explicit target of
+    /// [`thread_control_block::CAPABILITY_INSERT`] that holds a capability. Nothing is copied.
+    /// *(Name provisional.)*
+    SlotOccupied = -20,
 }
 
 // Index exception (2026-10-12): the decode of the error above, kept beside it for the same reason.
@@ -476,14 +481,11 @@ impl TryFrom<i64> for Error {
             -9 => Error::StillAlive,
             -10 => Error::NotSupervised,
             -11 => Error::Gone,
-            -12 => Error::NoResetMechanism,
-            -13 => Error::ResetNotSupported,
-            -14 => Error::ResetDenied,
-            -15 => Error::ResetDidNotHappen,
             -16 => Error::InvalidArgument,
             -17 => Error::WrongState,
             -18 => Error::TableFull,
             -19 => Error::SystemTableFull,
+            -20 => Error::SlotOccupied,
             _ => return Err(word),
         })
     }
@@ -500,21 +502,18 @@ impl core::fmt::Display for Error {
                 "the capability lacks the rights, or the object refuses the operation"
             }
             Error::BadPointer => "the pointer is not memory the caller could touch itself",
-            Error::BadMethod => "the method does not serve that value",
-            Error::BadSystemCall => "no such system call",
+            Error::BadMethod => "reserved: no such method on that object",
+            Error::BadSystemCall => "reserved: no such system call",
             Error::OutOfMemory => "the memory region is exhausted",
             Error::DeviceRefused => "a device operation was refused",
             Error::StillAlive => "the thread is still running",
             Error::NotSupervised => "this rendezvous does not supervise a thread by that id",
             Error::Gone => "the capability names an object that no longer exists",
-            Error::NoResetMechanism => "no route exists to ask for a reset",
-            Error::ResetNotSupported => "the firmware does not offer a reset",
-            Error::ResetDenied => "the firmware refused this caller a reset",
-            Error::ResetDidNotHappen => "the reset was asked for and the machine is still running",
             Error::InvalidArgument => "an argument holds a value the method refuses",
             Error::WrongState => "the object is not in a state that admits the method",
-            Error::TableFull => "the caller's own table is full",
+            Error::TableFull => "a table of one process is full",
             Error::SystemTableFull => "a table the kernel keeps for the whole system is full",
+            Error::SlotOccupied => "the slot asked for is already occupied",
         })
     }
 }

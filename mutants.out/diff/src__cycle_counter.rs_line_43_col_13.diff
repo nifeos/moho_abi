@@ -1,0 +1,21 @@
+--- src/cycle_counter.rs
++++ delete match arm 1 in CycleMeaning::from_word
+@@ -35,17 +35,17 @@
+         self as u64
+     }
+ 
+     /// The meaning a message word names, or `None` for a word that names none (zero
+     /// included, which is what a sender that reported nothing leaves).
+     #[must_use]
+     pub const fn from_word(word: u64) -> Option<Self> {
+         match word {
+-            1 => Some(Self::CoreCyclesUserAndKernel),
++             /* ~ changed by cargo-mutants ~ */
+             2 => Some(Self::CoreCyclesEveryMode),
+             3 => Some(Self::ConstantRateReferenceCycles),
+             _ => None,
+         }
+     }
+ 
+     /// Whether a difference of two reads is a count of the core's own clock cycles, as
+     /// opposed to a fixed-rate reference clock's.

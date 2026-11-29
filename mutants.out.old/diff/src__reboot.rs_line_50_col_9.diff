@@ -1,0 +1,16 @@
+--- src/reboot.rs
++++ delete match arm -4 in from_sbi
+@@ -42,12 +42,12 @@
+     }
+ }
+ 
+ /// **The same, from SBI SRST** `system_reset`'s `sbiret.error`: `SBI_ERR_NOT_SUPPORTED` (-2) and
+ /// `SBI_ERR_DENIED` (-4). *(Name provisional.)*
+ pub const fn from_sbi(code: i64) -> u64 {
+     match code {
+         -2 => RESET_NOT_SUPPORTED,
+-        -4 => RESET_DENIED,
++         /* ~ changed by cargo-mutants ~ */
+         _ => RESET_DID_NOT_HAPPEN,
+     }
+ }

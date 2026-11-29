@@ -145,9 +145,9 @@ fn reply_reply_capability() {
 
 #[test]
 fn memory_region_map() {
-    let call = system_call::memory_region::map(100, 101);
+    let call = system_call::memory_region::map(100, 101, 102);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
-    assert_eq!(call.words, [100, moho_abi::memory_region::MAP, 101, 0, 0, 0]);
+    assert_eq!(call.words, [100, moho_abi::memory_region::MAP, 101, 102, 0, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
@@ -199,9 +199,9 @@ fn memory_region_usage() {
 
 #[test]
 fn page_frame_map() {
-    let call = system_call::page_frame::map(100, 101, true, 103);
+    let call = system_call::page_frame::map(100, 101, 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
-    assert_eq!(call.words, [100, moho_abi::page_frame::MAP, 101, 1, 103, 0]);
+    assert_eq!(call.words, [100, moho_abi::page_frame::MAP, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
@@ -455,7 +455,31 @@ fn reboot_reboot() {
     let call = system_call::reboot::reboot(100);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::reboot::REBOOT, 0, 0, 0, 0]);
-    assert_eq!(call.answer(ANSWER), 201);
-    assert_eq!(call.answer([REFUSED; 6]), -4);
+    assert_eq!(call.answer(ANSWER), Ok([201, 202]));
+    assert_eq!(call.answer([REFUSED; 6]), Err(-4));
+}
+
+#[test]
+fn every_listed_value_sits_inside_its_word() {
+    // (method, defined bits of words 2 to 5, listed values of words 2 to 5)
+    type Word = (&'static str, [u64; 4], [&'static [u64]; 4]);
+    let words: &[Word] = &[
+        ("rendezvous::SURVEY", system_call::rendezvous::SURVEY_DEFINED_BITS, system_call::rendezvous::SURVEY_DEFINED_VALUES),
+        ("memory_region::MAP", system_call::memory_region::MAP_DEFINED_BITS, system_call::memory_region::MAP_DEFINED_VALUES),
+        ("memory_region::RETYPE_OBJECT", system_call::memory_region::RETYPE_OBJECT_DEFINED_BITS, system_call::memory_region::RETYPE_OBJECT_DEFINED_VALUES),
+        ("memory_region::USAGE", system_call::memory_region::USAGE_DEFINED_BITS, system_call::memory_region::USAGE_DEFINED_VALUES),
+        ("page_frame::MAP", system_call::page_frame::MAP_DEFINED_BITS, system_call::page_frame::MAP_DEFINED_VALUES),
+        ("address_space::MAP_INTO", system_call::address_space::MAP_INTO_DEFINED_BITS, system_call::address_space::MAP_INTO_DEFINED_VALUES),
+        ("address_space::ADDRESS_WAIT", system_call::address_space::ADDRESS_WAIT_DEFINED_BITS, system_call::address_space::ADDRESS_WAIT_DEFINED_VALUES),
+        ("address_space::ADDRESS_WAKE", system_call::address_space::ADDRESS_WAKE_DEFINED_BITS, system_call::address_space::ADDRESS_WAKE_DEFINED_VALUES),
+    ];
+    for (path, bits, values) in words {
+        for (word, list) in values.iter().enumerate() {
+            for (i, value) in list.iter().enumerate() {
+                assert_eq!(value & !bits[word], 0, "{path} word {}", word + 2);
+                assert!(!list[i + 1..].contains(value), "{path} lists {value} twice");
+            }
+        }
+    }
 }
 // End of the part generated from method-table.toml.

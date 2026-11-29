@@ -233,13 +233,68 @@ fn mask(out: &mut String, row: &Row) {
     words.resize(4, String::from("0"));
     let _ = writeln!(
         out,
-        "    /// The bits {} defines in argument words 2 to 5, word 2 first. A bit outside them has no\n    \
-         /// meaning yet.",
+        "    /// The bits {} defines in argument words 2 to 5, word 2 first. A bit outside them faults\n    \
+         /// the caller.",
         link(row)
     );
     let _ = writeln!(
         out,
         "    pub const {}_DEFINED_BITS: [u64; 4] = [{}];",
+        row.name,
+        words.join(", ")
+    );
+    let mut values: Vec<String> = row
+        .arguments
+        .iter()
+        .map(|a| {
+            let list: Vec<String> = a.values.iter().map(|v| bits(row, v)).collect();
+            format!("&[{}]", list.join(", "))
+        })
+        .collect();
+    values.resize(4, String::from("&[]"));
+    let _ = writeln!(
+        out,
+        "\n    /// The values {} admits in argument words 2 to 5, word 2 first. A word with a list holds\n    \
+         /// one of its values or faults the caller; an empty list admits any value inside its bits.",
+        link(row)
+    );
+    let _ = writeln!(
+        out,
+        "    pub const {}_DEFINED_VALUES: [&[u64]; 4] = [{}];",
+        row.name,
+        values.join(", ")
+    );
+}
+
+/// The defined bits of a system call other than `invoke`, in words 0 to 5.
+fn system_call_mask(out: &mut String, row: &Row) {
+    let mut words: Vec<String> = row
+        .arguments
+        .iter()
+        .map(|a| {
+            a.bits
+                .split(" | ")
+                .map(|term| {
+                    if term.starts_with(|c: char| c.is_ascii_digit()) || term.starts_with("u64::") {
+                        String::from(term)
+                    } else {
+                        format!("super::{term}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" | ")
+        })
+        .collect();
+    words.resize(6, String::from("0"));
+    let _ = writeln!(
+        out,
+        "/// The bits {} defines in words 0 to 5. A bit outside them faults the caller, so a trap\n\
+         /// that passes a stale register faults.",
+        link(row)
+    );
+    let _ = writeln!(
+        out,
+        "pub const {}_DEFINED_BITS: [u64; 6] = [{}];\n",
         row.name,
         words.join(", ")
     );
@@ -286,6 +341,7 @@ pub fn system_call(rows: &[Row]) -> String {
         .filter(|r| r.kind == Kind::SystemCall && r.has_wrapper())
     {
         out.push('\n');
+        system_call_mask(&mut out, row);
         call(&mut out, "", row);
     }
     let mut objects: Vec<&str> = Vec::new();
@@ -405,6 +461,53 @@ fn call_test(out: &mut String, row: &Row) {
     out.push_str("}\n");
 }
 
+/// One test that every listed value of an enumerated word sits inside that word's defined bits,
+/// and is listed once.
+fn values_test(out: &mut String, rows: &[Row]) {
+    let _ = writeln!(
+        out,
+        "\n#[test]\nfn every_listed_value_sits_inside_its_word() {{"
+    );
+    let _ = writeln!(
+        out,
+        "    // (method, defined bits of words 2 to 5, listed values of words 2 to 5)"
+    );
+    let _ = writeln!(
+        out,
+        "    type Word = (&'static str, [u64; 4], [&'static [u64]; 4]);"
+    );
+    let _ = writeln!(out, "    let words: &[Word] = &[");
+    for row in rows
+        .iter()
+        .filter(|r| r.kind == Kind::Method && r.has_wrapper())
+        .filter(|r| r.arguments.iter().any(|a| !a.values.is_empty()))
+    {
+        if let Some(feature) = &row.feature {
+            let _ = writeln!(out, "        #[cfg(feature = \"{feature}\")]");
+        }
+        let _ = writeln!(
+            out,
+            "        (\"{}\", system_call::{}::{name}_DEFINED_BITS, system_call::{}::{name}_DEFINED_VALUES),",
+            row.path(),
+            row.object,
+            row.object,
+            name = row.name
+        );
+    }
+    out.push_str(
+        "    ];\n    \
+         for (path, bits, values) in words {\n        \
+             for (word, list) in values.iter().enumerate() {\n            \
+                 for (i, value) in list.iter().enumerate() {\n                \
+                     assert_eq!(value & !bits[word], 0, \"{path} word {}\", word + 2);\n                \
+                     assert!(!list[i + 1..].contains(value), \"{path} lists {value} twice\");\n            \
+                 }\n        \
+             }\n    \
+         }\n\
+         }\n",
+    );
+}
+
 /// The whole of `tests/system_call.rs`: one test per typed call, each checking the words it puts
 /// in registers and how it reads an answer and a refusal.
 pub fn call_tests(rows: &[Row]) -> String {
@@ -426,6 +529,7 @@ pub fn call_tests(rows: &[Row]) -> String {
     for row in rows.iter().filter(|r| r.has_wrapper()) {
         call_test(&mut out, row);
     }
+    values_test(&mut out, rows);
     out.push_str(END);
     out
 }

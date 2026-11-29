@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace thread_control_block::configure -> super::Call<Result<u64, i64>> with Call::from(Ok(1))
+@@ -724,21 +724,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`WrongState`](crate::Error::WrongState), [`TableFull`](crate::Error::TableFull), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone).
+     #[inline]
+     pub fn configure(capability: u64, entry: u64, user_stack_pointer: u64, address_space_slot: u64, thread_pointer: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::thread_control_block::CONFIGURE, entry, user_stack_pointer, address_space_slot, thread_pointer],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::from(Ok(1)) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`CAPABILITY_INSERT`](crate::thread_control_block::CAPABILITY_INSERT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const CAPABILITY_INSERT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::rights::ALL, u64::MAX, 0];
+ 
+     /// The values [`CAPABILITY_INSERT`](crate::thread_control_block::CAPABILITY_INSERT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

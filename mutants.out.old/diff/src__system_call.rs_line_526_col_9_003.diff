@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace page_frame::map -> super::Call<Result<(), i64>> with Call::from(Ok(()))
+@@ -518,21 +518,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`READ`](crate::rights::READ), [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`OutOfMemory`](crate::Error::OutOfMemory), [`NotPermitted`](crate::Error::NotPermitted), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject).
+     #[inline]
+     pub fn map(capability: u64, virtual_address: u64, mode: u64, memory_region_slot: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::page_frame::MAP, virtual_address, mode, memory_region_slot, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::from(Ok(())) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`REVOKE`](crate::page_frame::REVOKE) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const REVOKE_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];
+ 
+     /// The values [`REVOKE`](crate::page_frame::REVOKE) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

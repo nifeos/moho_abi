@@ -1,0 +1,21 @@
+--- src/cycle_counter.rs
++++ replace CycleMeaning::is_core_cycles -> bool with false
+@@ -46,17 +46,17 @@
+             _ => None,
+         }
+     }
+ 
+     /// Whether a difference of two reads is a count of the core's own clock cycles, as
+     /// opposed to a fixed-rate reference clock's.
+     #[must_use]
+     pub const fn is_core_cycles(self) -> bool {
+-        !matches!(self, Self::ConstantRateReferenceCycles)
++        false /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use super::CycleMeaning;
+ 
+     /// Every meaning survives the trip through a message word, and zero names none. The

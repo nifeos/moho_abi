@@ -30,6 +30,10 @@ pub struct Argument {
     pub bits: String,
     /// `true` for a word that is 0 or 1 and is passed as a `bool`.
     pub boolean: bool,
+    /// For an enumerated word, the values it admits, each a Rust expression read as `bits` is;
+    /// `bits` is then their union. Empty for a word of bits, where any value inside `bits` is
+    /// defined.
+    pub values: Vec<String>,
 }
 
 /// One row of the table.
@@ -165,11 +169,16 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
         name: String::new(),
         bits: String::new(),
         boolean: false,
+        values: Vec::new(),
     };
     for (key, value) in keys {
         match (key.as_str(), value) {
             ("name", Value::Text(s)) => argument.name = s.clone(),
-            ("bits", Value::Text(s)) => argument.bits = s.clone(),
+            ("bits", Value::Text(s)) if argument.values.is_empty() => argument.bits = s.clone(),
+            ("values", Value::Text(s)) if argument.bits.is_empty() => {
+                argument.values = s.split(", ").map(String::from).collect();
+                argument.bits = argument.values.join(" | ");
+            }
             ("type", Value::Text(s)) if s == "bool" => argument.boolean = true,
             _ => {
                 return fail(
@@ -180,7 +189,10 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
         }
     }
     if argument.name.is_empty() || argument.bits.is_empty() {
-        return fail(entry, "has an argument without a `name` or `bits`");
+        return fail(
+            entry,
+            "has an argument without a `name`, or without `bits` or `values`",
+        );
     }
     Ok(argument)
 }

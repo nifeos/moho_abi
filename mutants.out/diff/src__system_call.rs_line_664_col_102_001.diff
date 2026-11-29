@@ -1,0 +1,21 @@
+--- src/system_call.rs
++++ replace | with ^
+@@ -656,17 +656,17 @@
+     }
+ 
+     /// The bits [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const ADDRESS_WAIT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_32_BITS, 0xFFFF_FFFF, 0];
+ 
+     /// The values [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.
+-    pub const ADDRESS_WAIT_DEFINED_VALUES: [&[u64]; 4] = [&[], &[super::super::address_wait::PRIVATE | super::super::address_wait::WIDTH_32_BITS], &[], &[]];
++    pub const ADDRESS_WAIT_DEFINED_VALUES: [&[u64]; 4] = [&[], &[super::super::address_wait::PRIVATE ^ /* ~ changed by cargo-mutants ~ */ super::super::address_wait::WIDTH_32_BITS], &[], &[]];
+ 
+     /// The call [`ADDRESS_WAIT`](crate::address_space::ADDRESS_WAIT) makes, and how its answer reads.
+     ///
+     /// It answers `mismatched` (word 0).
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`READ`](crate::rights::READ).

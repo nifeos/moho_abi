@@ -1,0 +1,21 @@
+--- src/uart.rs
++++ replace RegisterShape::offset -> u64 with 0
+@@ -54,17 +54,17 @@
+ 
+     /// The shape a start word carries; any bits above the two bytes are ignored.
+     pub const fn from_word(word: u64) -> Self {
+         Self::new(word as u8, (word >> 8) as u8)
+     }
+ 
+     /// The byte offset of register `index` from the block's base.
+     pub const fn offset(self, index: u64) -> u64 {
+-        index << self.reg_shift
++        0 /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// Whether every access is 32 bits wide. As in the kernel's driver, a 4-byte width is honored
+     /// only when the stride keeps every register 4-byte aligned, because an unaligned 32-bit
+     /// access traps; anything else is byte access.
+     pub const fn is_word_access(self) -> bool {
+         self.reg_io_width == 4 && self.reg_shift >= 2
+     }

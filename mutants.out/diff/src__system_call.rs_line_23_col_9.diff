@@ -1,0 +1,21 @@
+--- src/system_call.rs
++++ replace Call<A>::answer -> A with Default::default()
+@@ -15,17 +15,17 @@
+     pub words: [u64; 6],
+     answer: fn([u64; 6]) -> A,
+ }
+ 
+ impl<A> Call<A> {
+     /// Read the six words the kernel answered this call with.
+     #[inline]
+     pub fn answer(&self, words: [u64; 6]) -> A {
+-        (self.answer)(words)
++        Default::default() /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// Words 0 to 5 of an answer when word 0 is not negative; otherwise word 0 as the negative
+ /// [`Error`](crate::Error) code it is, which `Error::try_from` decodes.
+ fn refusal(words: [u64; 6]) -> Result<[u64; 6], i64> {
+     let first = words[0] as i64;
+     if first < 0 { Err(first) } else { Ok(words) }

@@ -1,0 +1,21 @@
+--- src/uart.rs
++++ replace RegisterShape::to_word -> u64 with 1
+@@ -44,17 +44,17 @@
+             } else {
+                 access_width_bytes
+             },
+         }
+     }
+ 
+     /// The start word that carries this shape.
+     pub const fn to_word(self) -> u64 {
+-        self.reg_shift as u64 | (self.reg_io_width as u64) << 8
++        1 /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The shape a start word carries; any bits above the two bytes are ignored.
+     pub const fn from_word(word: u64) -> Self {
+         Self::new(word as u8, (word >> 8) as u8)
+     }
+ 
+     /// The byte offset of register `index` from the block's base.

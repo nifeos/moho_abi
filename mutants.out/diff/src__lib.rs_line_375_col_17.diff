@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete -
+@@ -367,17 +367,17 @@
+     ///
+     /// The most interesting error here: a kernel that follows a user
+     /// pointer using its own authority is the confused deputy, and this is the refusal.
+     BadPointer = -4,
+ 
+     /// **Reserved.** It once answered a method or a value the object did not serve. An undefined
+     /// method number and a value outside an enumerated word now fault the caller, so no kernel
+     /// answers -5, and the number is never reused.
+-    BadMethod = -5,
++    BadMethod =  /* ~ changed by cargo-mutants ~ */5,
+ 
+     /// **Reserved.** It once answered a system call number that is not one of the five
+     /// <!--count:system_calls-->. An undefined system call number now faults the caller, so no
+     /// kernel answers -6, and the number is never reused.
+     BadSystemCall = -6,
+ 
+     /// **The memory region is exhausted.** The process ran out of the memory it was handed. The
+     /// kernel is untouched: this is a budget, not a failure of the machine.

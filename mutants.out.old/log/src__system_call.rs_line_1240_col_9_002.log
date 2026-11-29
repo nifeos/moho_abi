@@ -1,0 +1,48 @@
+
+*** src/system_call.rs:1240:9: replace reboot::reboot -> super::Call<Result<[u64; 2], i64>> with Call::new(Ok([0; 2]))
+
+*** mutation diff:
+--- src/system_call.rs
++++ replace reboot::reboot -> super::Call<Result<[u64; 2], i64>> with Call::new(Ok([0; 2]))
+@@ -1232,16 +1232,12 @@
+ 
+     /// The call [`REBOOT`](crate::reboot::REBOOT) makes, and how its answer reads.
+     ///
+     /// It answers `reset` (word 0), `reason` (word 1).
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     #[inline]
+     pub fn reboot(capability: u64) -> super::Call<Result<[u64; 2], i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::reboot::REBOOT, 0, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|words| [words[0], words[1]]),
+-        }
++        Call::new(Ok([0; 2])) /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ // End of the part generated from method-table.toml.
+
+
+*** /home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo test --no-run --verbose --package=moho_abi@0.1.0-pre.1
+       Dirty moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp): the file `src/system_call.rs` has changed (1795927188.720536510s, 1s after last build at 1795927187.939528472s)
+   Compiling moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp)
+     Running `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp/target/debug/incremental --force-warn=unused_crate_dependencies`
+error[E0433]: cannot find type `Call` in this scope
+    --> src/system_call.rs:1240:9
+     |
+1240 |         Call::new(Ok([0; 2])) /* ~ changed by cargo-mutants ~ */
+     |         ^^^^ use of undeclared type `Call`
+     |
+help: consider importing this struct
+     |
+1225 +     use crate::system_call::Call;
+     |
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `moho_abi` (lib) due to 1 previous error
+
+Caused by:
+  process didn't exit successfully: `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-imQyp7.tmp/target/debug/incremental --force-warn=unused_crate_dependencies` (exit status: 1)
+
+*** result: Failure(101)

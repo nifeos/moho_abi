@@ -1,0 +1,44 @@
+
+*** src/virtual_io.rs:78:64: replace + with *
+
+*** mutation diff:
+--- src/virtual_io.rs
++++ replace + with *
+@@ -70,17 +70,17 @@
+ /// *(Name provisional.)*
+ #[doc(alias = "device area")]
+ pub const USED_RING_OFFSET_BYTES: u64 = 0x100;
+ 
+ /// **Where a queue's rings end**, relative to its ring block: the first byte past the used ring.
+ /// A driver's buffers for that queue start at or above it.
+ ///
+ /// *(Name provisional.)*
+-pub const RINGS_END_OFFSET_BYTES: u64 = USED_RING_OFFSET_BYTES + 6 + 8 * QUEUE_ENTRIES as u64;
++pub const RINGS_END_OFFSET_BYTES: u64 = USED_RING_OFFSET_BYTES * /* ~ changed by cargo-mutants ~ */ 6 + 8 * QUEUE_ENTRIES as u64;
+ 
+ /// **The stride between successive queues' ring blocks** in the driver's DMA region: queue `q`'s
+ /// rings are at `q * RING_BLOCK_BYTES` plus the offsets above.
+ ///
+ /// *(Name provisional.)*
+ pub const RING_BLOCK_BYTES: u64 = 0x200;
+ 
+ // The layout follows from the queue size and the ring alignments the virtio specification
+
+
+*** /home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo test --no-run --verbose --package=moho_abi@0.1.0-pre.1
+       Dirty moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp): the file `src/virtual_io.rs` has changed (1795927215.159808604s, 1s after last build at 1795927214.482801637s)
+   Compiling moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp)
+     Running `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/incremental --force-warn=unused_crate_dependencies`
+error[E0080]: evaluation panicked: assertion failed: RINGS_END_OFFSET_BYTES <= RING_BLOCK_BYTES
+  --> src/virtual_io.rs:97:15
+   |
+97 | const _: () = assert!(RINGS_END_OFFSET_BYTES <= RING_BLOCK_BYTES);
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `virtual_io::_` failed here
+
+For more information about this error, try `rustc --explain E0080`.
+error: could not compile `moho_abi` (lib) due to 1 previous error
+
+Caused by:
+  process didn't exit successfully: `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/incremental --force-warn=unused_crate_dependencies` (exit status: 1)
+
+*** result: Failure(101)

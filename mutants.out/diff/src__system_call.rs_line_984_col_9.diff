@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace notification::bind -> super::Call<Result<(), i64>> with Call::new()
+@@ -976,21 +976,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`NotPermitted`](crate::Error::NotPermitted), [`WrongObject`](crate::Error::WrongObject), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+     #[inline]
+     pub fn bind(capability: u64, thread_control_block_slot: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::notification::BIND, thread_control_block_slot, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::new() /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// The typed calls and defined bits of the methods [`timer`](crate::timer) numbers.
+ pub mod timer {
+     /// The bits [`ARM`](crate::timer::ARM) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const ARM_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, 0];

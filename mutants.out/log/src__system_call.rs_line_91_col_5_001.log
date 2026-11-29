@@ -1,0 +1,55 @@
+
+*** src/system_call.rs:91:5: replace exit_thread -> Call<()> with Call::from_iter([()])
+
+*** mutation diff:
+--- src/system_call.rs
++++ replace exit_thread -> Call<()> with Call::from_iter([()])
+@@ -83,21 +83,17 @@
+ /// that passes a stale register faults.
+ pub const EXIT_THREAD_DEFINED_BITS: [u64; 6] = [u64::MAX, 0, 0, 0, 0, 0];
+ 
+ /// The call [`SYSTEM_CALL_EXIT_THREAD`](crate::SYSTEM_CALL_EXIT_THREAD) makes, and how its answer reads.
+ ///
+ /// It never returns, so its answer has nothing to read.
+ #[inline]
+ pub fn exit_thread(word: u64) -> Call<()> {
+-    Call {
+-        number: super::SYSTEM_CALL_EXIT_THREAD,
+-        words: [word, 0, 0, 0, 0, 0],
+-        answer: |_| (),
+-    }
++    Call::from_iter([()]) /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// The typed calls and defined bits of the methods [`rendezvous`](crate::rendezvous) numbers.
+ pub mod rendezvous {
+     /// The bits [`SEND`](crate::rendezvous::SEND) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const SEND_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, 0];
+ 
+
+
+*** /home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo test --no-run --verbose --package=moho_abi@0.1.0-pre.1
+       Dirty moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp): couldn't read metadata for file `target/debug/build/moho_abi/81223a8a3ef79369/out/libmoho_abi-81223a8a3ef79369.rlib`
+   Compiling moho_abi v0.1.0-pre.1 (/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp)
+     Running `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/incremental --force-warn=unused_crate_dependencies`
+error[E0599]: no associated function or constant named `from_iter` found for struct `Call<A>` in the current scope
+  --> src/system_call.rs:91:11
+   |
+11 | pub struct Call<A> {
+   | ------------------ associated function or constant `from_iter` not found for this struct
+...
+91 |     Call::from_iter([()]) /* ~ changed by cargo-mutants ~ */
+   |           ^^^^^^^^^ associated function or constant not found in `Call<_>`
+   |
+   = help: items from traits can only be used if the trait is implemented and in scope
+   = note: the following trait defines an item `from_iter`, perhaps you need to implement it:
+           candidate #1: `FromIterator`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `moho_abi` (lib) due to 1 previous error
+
+Caused by:
+  process didn't exit successfully: `/home/calef/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name moho_abi --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --warn=unsafe_op_in_unsafe_fn --warn=unexpected_cfgs '--warn=clippy::undocumented_unsafe_blocks' '--warn=clippy::semicolon_if_nothing_returned' '--warn=clippy::ptr_as_ptr' --warn=missing_docs '--warn=clippy::manual_let_else' '--warn=clippy::doc_markdown' '--warn=clippy::cast_ptr_alignment' --check-cfg 'cfg(kani)' --cfg 'feature="unstable"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("unstable"))' -C metadata=61f4df5c360c593f -C extra-filename=-81223a8a3ef79369 --out-dir /home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/build/moho_abi/81223a8a3ef79369/out -C incremental=/home/calef/.cache/tmp/cargo-mutants-numbers-and-refusals-RJEgY5.tmp/target/debug/incremental --force-warn=unused_crate_dependencies` (exit status: 1)
+
+*** result: Failure(101)

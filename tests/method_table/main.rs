@@ -143,7 +143,7 @@ fn each_object_numbers_its_methods_under_its_own_kind() {
         );
         match kinds.iter().find(|(object, _)| *object == row.object) {
             Some((_, first)) => {
-                assert_eq!(*first, kind, "{} is not in its object's kind", row.path())
+                assert_eq!(*first, kind, "{} is not in its object's kind", row.path());
             }
             None => {
                 if let Some((other, _)) = kinds.iter().find(|(_, k)| *k == kind) {

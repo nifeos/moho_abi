@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete -
+@@ -421,17 +421,17 @@
+     /// nothing mapped, or an address space that is not the caller's own. An empty slot is
+     /// [`Error::NoSuchSlot`], and undefined bits and values fault the caller instead.
+     /// *(Name provisional.)*
+     InvalidArgument = -16,
+ 
+     /// **The object is not in a state that admits the method**: a thread not yet started or already
+     /// started, a badge already set, a notification already bound, a region still in use.
+     /// *(Name provisional.)*
+-    WrongState = -17,
++    WrongState =  /* ~ changed by cargo-mutants ~ */17,
+ 
+     /// **One process's table is full**: the capability table of the caller or of the process it
+     /// builds, or a process's thread limit. Freeing an entry of that process lets the call
+     /// succeed. The pair with [`Error::SystemTableFull`] is POSIX's `EMFILE` and `ENFILE`.
+     /// *(Name provisional.)*
+     TableFull = -18,
+ 
+     /// **A table the kernel keeps for the whole system is full**: the object registry, the region

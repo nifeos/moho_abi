@@ -1,0 +1,14 @@
+--- src/address_wait.rs
++++ replace is_admitted -> bool with false
+@@ -9,10 +9,10 @@
+ /// Where the size lives.
+ pub const WIDTH_MASK: u64 = 3;
+ /// Keyed by (address space, address): only threads of one space meet. Without it the address wait is
+ /// shared, keyed by (memory object, offset), which is reserved: a call without it faults.
+ pub const PRIVATE: u64 = 1 << 7;
+ 
+ /// **Is this a `flags` word the kernel answers?** Exactly one today.
+ pub const fn is_admitted(flags: u64) -> bool {
+-    flags == PRIVATE | WIDTH_32_BITS
++    false /* ~ changed by cargo-mutants ~ */
+ }

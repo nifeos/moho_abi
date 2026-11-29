@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace memory_region::usage -> super::Call<Result<u64, i64>> with Call::from_iter([Ok(0)])
+@@ -491,21 +491,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`ENUMERATE`](crate::rights::ENUMERATE).
+     ///
+     /// Its own refusals: [`Gone`](crate::Error::Gone).
+     #[inline]
+     pub fn usage(capability: u64, record: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::memory_region::USAGE, record, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::from_iter([Ok(0)]) /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// The typed calls and defined bits of the methods [`page_frame`](crate::page_frame) numbers.
+ pub mod page_frame {
+     /// The bits [`MAP`](crate::page_frame::MAP) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const MAP_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_space::MAP_READ_ONLY | super::super::address_space::MAP_READ_WRITE, u64::MAX, 0];

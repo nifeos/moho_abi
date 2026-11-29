@@ -1,0 +1,21 @@
+--- src/virtual_io.rs
++++ replace - with /
+@@ -25,17 +25,17 @@
+ 
+ /// **Where a boot virtio device's DMA region says where it is**: the byte offset, inside the
+ /// region's first page, at which the kernel writes the region's own physical base as a
+ /// little-endian `u64` before it grants the region to anyone.
+ ///
+ /// No method translates a virtual address and a supervisor building a driver has no spare `START`
+ /// word, so the page carries the base, in its last eight bytes because no driver's rings or buffers
+ /// reach them. The kernel writes it and the drivers that map the region read it, so it is one constant.
+-pub const DIRECT_MEMORY_ACCESS_REGION_BASE_PHYSICAL_ADDRESS_WORD_OFFSET: u64 = 4096 - 8;
++pub const DIRECT_MEMORY_ACCESS_REGION_BASE_PHYSICAL_ADDRESS_WORD_OFFSET: u64 = 4096 / /* ~ changed by cargo-mutants ~ */ 8;
+ 
+ // The word is the page's last eight bytes; a wrong operator in the subtraction would put it past
+ // the page or into a driver's rings, and nothing else runs the arithmetic.
+ const _: () = assert!(DIRECT_MEMORY_ACCESS_REGION_BASE_PHYSICAL_ADDRESS_WORD_OFFSET + 8 == 4096);
+ 
+ // The ring layout `SETUP_QUEUE` builds. The kernel places every queue's rings at these offsets
+ // and its confinement proves them, and each driver reads and writes its rings at the same
+ // offsets, so the numbers are the agreement between the two and live here once.

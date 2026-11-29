@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace memory_region::retype -> super::Call<Result<u64, i64>> with Call::from_iter([Ok(0)])
+@@ -389,21 +389,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`TableFull`](crate::Error::TableFull).
+     #[inline]
+     pub fn retype(capability: u64, pages: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::memory_region::RETYPE, pages, 0, 0, 0],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::from_iter([Ok(0)]) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`RETYPE_OBJECT`](crate::memory_region::RETYPE_OBJECT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const RETYPE_OBJECT_DEFINED_BITS: [u64; 4] = [super::super::object_type::RENDEZVOUS | super::super::object_type::ADDRESS_SPACE | super::super::object_type::THREAD_CONTROL_BLOCK | super::super::object_type::NOTIFICATION | super::super::object_type::TIMER | super::super::object_type::PROCESS, u64::MAX, u64::MAX, 0];
+ 
+     /// The values [`RETYPE_OBJECT`](crate::memory_region::RETYPE_OBJECT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

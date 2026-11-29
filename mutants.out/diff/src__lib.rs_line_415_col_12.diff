@@ -1,0 +1,21 @@
+--- src/lib.rs
++++ delete -
+@@ -407,17 +407,17 @@
+     /// waits for [`rendezvous::REAP`], and an unsupervised thread waits for the reaper to free it.
+     /// A thread doomed by its region's `DESTROY` answers `Gone` the same way. Once the thread is
+     /// reaped, the same capability answers [`Error::NoSuchSlot`].
+     ///
+     /// Distinct from [`Error::NoSuchSlot`] because a writer branches on the two in opposite
+     /// directions: a program never granted a stdout prints into the void, and one whose reader has
+     /// exited must end. It reveals nothing [`Error::NotSupervised`] hides, since the caller already
+     /// holds the capability. The byte-sink contract builds on this.
+-    Gone = -11,
++    Gone =  /* ~ changed by cargo-mutants ~ */11,
+ 
+     // -12 to -15 are reserved and never reused: they were the reboot object's four reasons,
+     // which its answer now carries in word 1 (`reboot::NO_RESET_MECHANISM` and the three after it).
+     /// **An argument word holds a value the method refuses**: a count of zero, a range past the
+     /// end, an offset outside a device's registers, a slot index past the table, an address with
+     /// nothing mapped, or an address space that is not the caller's own. An empty slot is
+     /// [`Error::NoSuchSlot`], and undefined bits and values fault the caller instead.
+     /// *(Name provisional.)*

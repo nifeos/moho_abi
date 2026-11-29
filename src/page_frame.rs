@@ -1,8 +1,10 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, MAP, virtual_address, writable, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
-/// caller's own address space. `writable` is 1 to map it read/write (needs `WRITE` on the frame) or
-/// 0 to map it read-only (needs `READ`); any other value faults the caller. Page tables to reach `virtual_address` come from the memory region named by
+/// `invoke(capability, MAP, virtual_address, mode, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
+/// caller's own address space. `mode` is [`MAP_READ_WRITE`](super::address_space::MAP_READ_WRITE)
+/// to map it read/write (needs `WRITE` on the frame) or [`MAP_READ_ONLY`](super::address_space::MAP_READ_ONLY)
+/// to map it read-only (needs `READ`); [`MAP_CODE`](super::address_space::MAP_CODE) and any other
+/// value fault the caller. Page tables to reach `virtual_address` come from the memory region named by
 /// `memory_region_slot`, so the kernel allocates nothing. `BadPointer` for a misaligned or high
 /// `virtual_address`, `OutOfMemory` when that memory region is exhausted, and `NotPermitted` for a writable mapping of
 /// a page this space already maps as code (W^X: no page is writable through one mapping and

@@ -1,0 +1,40 @@
+--- src/lib.rs
++++ replace <impl core::fmt::Display for Error>::fmt -> core::fmt::Result with Ok(Default::default())
+@@ -490,36 +490,17 @@
+         })
+     }
+ }
+ 
+ // Index exception (2026-11-14): the trait impls of the error above stay beside it, because the
+ // generator of the standard library's copy inlines only `pub mod` children.
+ impl core::fmt::Display for Error {
+     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+-        f.write_str(match self {
+-            Error::NoSuchSlot => "the capability slot is empty",
+-            Error::WrongObject => "the capability is not that kind of object",
+-            Error::NotPermitted => {
+-                "the capability lacks the rights, or the object refuses the operation"
+-            }
+-            Error::BadPointer => "the pointer is not memory the caller could touch itself",
+-            Error::BadMethod => "reserved: no such method on that object",
+-            Error::BadSystemCall => "reserved: no such system call",
+-            Error::OutOfMemory => "the memory region is exhausted",
+-            Error::DeviceRefused => "a device operation was refused",
+-            Error::StillAlive => "the thread is still running",
+-            Error::NotSupervised => "this rendezvous does not supervise a thread by that id",
+-            Error::Gone => "the capability names an object that no longer exists",
+-            Error::InvalidArgument => "an argument holds a value the method refuses",
+-            Error::WrongState => "the object is not in a state that admits the method",
+-            Error::TableFull => "a table of one process is full",
+-            Error::SystemTableFull => "a table the kernel keeps for the whole system is full",
+-            Error::SlotOccupied => "the slot asked for is already occupied",
+-        })
++        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ // Index exception (2026-11-14): the marker impl of the error above, kept beside its `Display`.
+ impl core::error::Error for Error {}
+ 
+ #[cfg(test)]
+ mod tests;

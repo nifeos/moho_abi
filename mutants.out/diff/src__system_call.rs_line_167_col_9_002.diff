@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace rendezvous::send_capability -> super::Call<Result<(), i64>> with Call::new(Ok(()))
+@@ -159,21 +159,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+     ///
+     /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone).
+     #[inline]
+     pub fn send_capability(capability: u64, capability_slot: u64, rights: u64, word_0: u64) -> super::Call<Result<(), i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::rendezvous::SEND_CAPABILITY, capability_slot, rights, word_0, 0],
+-            answer: |words| super::refusal(words).map(|_| ()),
+-        }
++        Call::new(Ok(())) /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     /// The bits [`RECEIVE_CAPABILITY`](crate::rendezvous::RECEIVE_CAPABILITY) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const RECEIVE_CAPABILITY_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];
+ 
+     /// The values [`RECEIVE_CAPABILITY`](crate::rendezvous::RECEIVE_CAPABILITY) admits in argument words 2 to 5, word 2 first. A word with a list holds
+     /// one of its values or faults the caller; an empty list admits any value inside its bits.

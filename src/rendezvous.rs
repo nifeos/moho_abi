@@ -71,7 +71,7 @@ pub const REAP: u64 = 0x0105;
 /// `invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, thread_id, word)`: **read one entry of the
 /// domain this rendezvous supervises**, the threads whose fault
 /// rendezvous is this one. `record` picks the word ([`survey::record`](super::survey::record)); an
-/// unknown one is [`crate::Error::BadMethod`], refused before the walk.
+/// unknown one faults the caller before the walk.
 ///
 /// Needs [`rights::ENUMERATE`](super::rights::ENUMERATE), not `READ`: a domain names its members and
 /// does not act on them. Without it: `NotPermitted`, never an empty domain.

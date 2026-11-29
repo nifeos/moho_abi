@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace page_frame::slice -> super::Call<Result<u64, i64>> with Call::from(Ok(1))
+@@ -566,21 +566,17 @@
+     ///
+     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+     ///
+     /// The rights it reads: [`GRANT`](crate::rights::GRANT).
+     ///
+     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`TableFull`](crate::Error::TableFull).
+     #[inline]
+     pub fn slice(capability: u64, first: u64, count: u64) -> super::Call<Result<u64, i64>> {
+-        super::Call {
+-            number: super::super::SYSTEM_CALL_INVOKE,
+-            words: [capability, super::super::page_frame::SLICE, first, count, 0, 0],
+-            answer: |words| super::refusal(words).map(|words| words[0]),
+-        }
++        Call::from(Ok(1)) /* ~ changed by cargo-mutants ~ */
+     }
+ }
+ 
+ /// The typed calls and defined bits of the methods [`address_space`](crate::address_space) numbers.
+ pub mod address_space {
+     /// The bits [`MAP_INTO`](crate::address_space::MAP_INTO) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const MAP_INTO_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::address_space::MAP_READ_ONLY | super::super::address_space::MAP_READ_WRITE | super::super::address_space::MAP_CODE, u64::MAX, 0];

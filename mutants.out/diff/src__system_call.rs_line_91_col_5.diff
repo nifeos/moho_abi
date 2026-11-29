@@ -1,0 +1,25 @@
+--- src/system_call.rs
++++ replace exit_thread -> Call<()> with Call::new()
+@@ -83,21 +83,17 @@
+ /// that passes a stale register faults.
+ pub const EXIT_THREAD_DEFINED_BITS: [u64; 6] = [u64::MAX, 0, 0, 0, 0, 0];
+ 
+ /// The call [`SYSTEM_CALL_EXIT_THREAD`](crate::SYSTEM_CALL_EXIT_THREAD) makes, and how its answer reads.
+ ///
+ /// It never returns, so its answer has nothing to read.
+ #[inline]
+ pub fn exit_thread(word: u64) -> Call<()> {
+-    Call {
+-        number: super::SYSTEM_CALL_EXIT_THREAD,
+-        words: [word, 0, 0, 0, 0, 0],
+-        answer: |_| (),
+-    }
++    Call::new() /* ~ changed by cargo-mutants ~ */
+ }
+ 
+ /// The typed calls and defined bits of the methods [`rendezvous`](crate::rendezvous) numbers.
+ pub mod rendezvous {
+     /// The bits [`SEND`](crate::rendezvous::SEND) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+     /// the caller.
+     pub const SEND_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, 0];
+ 
