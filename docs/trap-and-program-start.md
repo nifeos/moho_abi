@@ -60,12 +60,9 @@ first program, the progenitor, gets its words from the kernel:
 | 2 | the rights on the file service rendezvous, or 0 when the machine has no file service |
 | 3 | the version pair of the kernel's interface |
 
-The version pair is one `u32` in the low half of the word: the breaking part in bits 31 to 16
-and the additions part in bits 15 to 0. A program runs on a kernel whose breaking part equals
-the one the program declares and whose additions part is at least as large.
-
-The fourth start word arrives with version 2.0 of this interface. A kernel of version 1 passes
-three: `START` carries three words, and the register of start word 3 is zero, as every other
-register is.
+The version pair is one `u32` in the low half of the word, laid out as [`VERSION`] is: the
+breaking part in bits 31 to 16 and the additions part in bits 15 to 0. A program runs on a
+kernel whose breaking part equals the one the program declares and whose additions part is at
+least as large.
 
 Names here are provisional.

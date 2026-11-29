@@ -81,22 +81,26 @@ fn the_generated_source_matches_the_table() {
     );
 }
 
-/// The table's numbers are the pinned ones: each row's line is in the hand-kept pinned lists, so
-/// a renumber in the table fails there as a hand renumber would.
+/// The table's numbers are the pinned ones: each row's line is in `src/tests.rs`, and in the
+/// record of the current breaking part once that record exists, so a renumber in the table fails
+/// there as a hand renumber would.
 #[test]
 fn every_number_in_the_table_is_pinned() {
     let tests = read("src/tests.rs");
-    let record = read("pinned-at-version-1.txt");
+    let path = format!("pinned-at-version-{}.txt", moho_abi::VERSION_BREAKING);
+    let record = std::fs::read_to_string(root().join(&path)).ok();
     for row in rows() {
         let line = render::pinned_line(&row);
         assert!(
             tests.lines().any(|l| l.trim() == line),
             "src/tests.rs lacks `{line}`"
         );
-        assert!(
-            record.lines().any(|l| l.trim() == line),
-            "pinned-at-version-1.txt lacks `{line}`"
-        );
+        if let Some(record) = &record {
+            assert!(
+                record.lines().any(|l| l.trim() == line),
+                "{path} lacks `{line}`"
+            );
+        }
     }
 }
 

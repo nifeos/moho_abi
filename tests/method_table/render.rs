@@ -50,7 +50,7 @@ pub fn constants(rows: &[Row], object: &str) -> String {
     out
 }
 
-/// The line `src/tests.rs` and `pinned-at-version-1.txt` hold for a row.
+/// The line `src/tests.rs` and the record of the current breaking part hold for a row.
 pub fn pinned_line(row: &Row) -> String {
     let number = if row.number == u64::MAX {
         String::from("0xFFFF_FFFF_FFFF_FFFF")

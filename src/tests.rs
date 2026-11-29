@@ -190,7 +190,7 @@ macro_rules! pinned {
 
 /// **Every public number the system call surface spells is pinned as a literal**. A program built against one generation of
 /// this crate carries these numbers in its binary, so a renumber is a break that bumps
-/// [`ABI_VERSION`](crate::ABI_VERSION). Changing a line below is the deliberate act a renumber
+/// [`VERSION_BREAKING`](crate::VERSION_BREAKING). Changing a line below is the deliberate act a renumber
 /// should be: skipping it fails CI, and changing it without bumping the version is what
 /// a check that format values move with their constants catches.
 ///
@@ -200,7 +200,9 @@ macro_rules! pinned {
 /// (`every_error_is_pinned_to_its_number`, `cycle_counter`'s own tests).
 #[test]
 fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
-    assert_eq!(crate::ABI_VERSION, 1);
+    assert_eq!(crate::VERSION, 0x0002_0000);
+    assert_eq!(crate::VERSION_BREAKING, 2);
+    assert_eq!(crate::VERSION_ADDITIONS, 0);
     pinned! {
         crate::SYSTEM_CALL_EXIT => 0,
         crate::SYSTEM_CALL_YIELD => 1,
@@ -460,12 +462,19 @@ fn every_public_number_is_pinned() {
     );
 }
 
-/// **A pinned number changes only with `ABI_VERSION`.** `pinned-at-version-<N>.txt`, at the
-/// crate root, holds every pinned line as it stood when `ABI_VERSION` became `N`. Each of its
-/// lines must still appear in this file, so changing or removing a pinned number fails here until
-/// the pull request bumps `ABI_VERSION` and adds the record for the new version. A new number adds
-/// a pinned line and owes nothing, since the record only lists what was. A rename changes no
-/// number, and the pull request that renames edits the record's line to the new name.
+/// The breaking part whose pinned numbers may still change without a new record: the set that
+/// makes this breaking part is not whole yet, so its record is not written. The change that makes
+/// the set whole writes `pinned-at-version-2.txt` and sets this to `None`.
+const OPEN_BREAKING_PART: Option<u16> = Some(2);
+
+/// **A pinned number changes only with [`VERSION_BREAKING`](crate::VERSION_BREAKING).**
+/// `pinned-at-version-<N>.txt`, at the crate root, holds every pinned line as it stood when the
+/// breaking part became `N`. Each of its lines must still appear in this file, so changing or
+/// removing a pinned number fails here until the pull request moves the breaking part and adds the
+/// record for the new one. A new number adds a pinned line and owes nothing, since the record only
+/// lists what was, so the additions part needs no record of its own. A rename changes no number,
+/// and the pull request that renames edits the record's line to the new name. Only the breaking
+/// part in [`OPEN_BREAKING_PART`] may lack a record.
 #[test]
 fn no_pinned_number_moves_without_a_version_bump() {
     extern crate std;
@@ -473,9 +482,18 @@ fn no_pinned_number_moves_without_a_version_bump() {
     use std::vec::Vec;
 
     let directory = env!("CARGO_MANIFEST_DIR");
-    let version = crate::ABI_VERSION;
-    let record = std::fs::read_to_string(format!("{directory}/pinned-at-version-{version}.txt"))
-        .unwrap_or_else(|e| panic!("no record of the pinned numbers at version {version}: {e}"));
+    let breaking = crate::VERSION_BREAKING;
+    let path = format!("{directory}/pinned-at-version-{breaking}.txt");
+    let record = match std::fs::read_to_string(&path) {
+        Ok(record) => record,
+        Err(_) if OPEN_BREAKING_PART == Some(breaking) => return,
+        Err(e) => panic!("no record of the pinned numbers at breaking part {breaking}: {e}"),
+    };
+    assert_ne!(
+        OPEN_BREAKING_PART,
+        Some(breaking),
+        "breaking part {breaking} has a record, so it is no longer open"
+    );
     let pinned = std::fs::read_to_string(format!("{directory}/src/tests.rs")).unwrap();
     let lines: Vec<&str> = pinned.lines().map(str::trim).collect();
     let moved: Vec<&str> = record
@@ -486,9 +504,29 @@ fn no_pinned_number_moves_without_a_version_bump() {
         .collect();
     assert!(
         moved.is_empty(),
-        "pinned at ABI_VERSION {version} and now changed or gone: {moved:?}. Bump ABI_VERSION and \
-         add pinned-at-version-<new>.txt"
+        "pinned at breaking part {breaking} and now changed or gone: {moved:?}. Move \
+         VERSION_BREAKING and add pinned-at-version-<new>.txt"
     );
+}
+
+/// No record outlives its breaking part: a record of an older breaking part would hold numbers
+/// the crate no longer pins, and only the record of the current breaking part is read.
+#[test]
+fn only_the_current_breaking_part_has_a_record() {
+    extern crate std;
+    use std::format;
+    use std::string::String;
+
+    let current = format!("pinned-at-version-{}.txt", crate::VERSION_BREAKING);
+    for entry in std::fs::read_dir(env!("CARGO_MANIFEST_DIR")).unwrap() {
+        let name: String = entry.unwrap().file_name().into_string().unwrap();
+        if name.starts_with("pinned-at-version-") {
+            assert_eq!(
+                name, current,
+                "{name} is the record of another breaking part"
+            );
+        }
+    }
 }
 
 /// **`Error` works behind `?` and in a hash map.** It is `Display`, `core::error::Error` and
