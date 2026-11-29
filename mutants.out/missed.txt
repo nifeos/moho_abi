@@ -1,8 +1,0 @@
-src/lib.rs:64:58: replace | with ^
-src/address_wait.rs:17:22: replace | with ^ in is_admitted
-src/rights.rs:2:25: replace << with >>
-src/rights.rs:22:55: replace | with ^
-src/rights.rs:22:43: replace | with ^
-src/rights.rs:22:35: replace | with ^
-src/rights.rs:22:27: replace | with ^
-src/uart.rs:52:31: replace | with ^ in RegisterShape::to_word
