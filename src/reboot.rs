@@ -9,8 +9,8 @@
 ///
 /// **It syncs nothing**: a caller with a writable filesystem asks it to sync
 /// and waits for the reply first. A firmware that accepts the call and hangs looks the same as a
-/// slow reset from inside the machine.
-pub const REBOOT: u64 = 0;
+/// slow reset from inside the machine. It is built only with the `unstable` feature.
+pub const REBOOT: u64 = 0x0D00;
 // End of the part generated from method-table.toml.
 
 /// **Why the machine did not restart, from PSCI**:

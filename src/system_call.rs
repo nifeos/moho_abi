@@ -197,7 +197,7 @@ pub mod rendezvous {
     ///
     /// The rights it reads: [`READ`](crate::rights::READ).
     ///
-    /// Its own refusals: [`StillAlive`](crate::Error::StillAlive), [`NotSupervised`](crate::Error::NotSupervised), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`StillAlive`](crate::Error::StillAlive), [`NotSupervised`](crate::Error::NotSupervised), [`WrongState`](crate::Error::WrongState), [`NotPermitted`](crate::Error::NotPermitted).
     #[inline]
     pub fn reap(capability: u64, thread_id: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -241,7 +241,7 @@ pub mod rendezvous {
     ///
     /// The rights it reads: [`GRANT`](crate::rights::GRANT).
     ///
-    /// Its own refusals: [`NotPermitted`](crate::Error::NotPermitted), [`OutOfMemory`](crate::Error::OutOfMemory).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`WrongState`](crate::Error::WrongState), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn badge(capability: u64, badge: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -329,7 +329,7 @@ pub mod memory_region {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory).
+    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn retype(capability: u64, pages: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -351,7 +351,7 @@ pub mod memory_region {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`BadMethod`](crate::Error::BadMethod), [`OutOfMemory`](crate::Error::OutOfMemory), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`BadMethod`](crate::Error::BadMethod), [`OutOfMemory`](crate::Error::OutOfMemory), [`SystemTableFull`](crate::Error::SystemTableFull), [`TableFull`](crate::Error::TableFull), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
     #[inline]
     pub fn retype_object(capability: u64, object_type: u64, space: u64, floor: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -373,7 +373,7 @@ pub mod memory_region {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory).
+    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`SystemTableFull`](crate::Error::SystemTableFull), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn split(capability: u64, pages: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -393,7 +393,7 @@ pub mod memory_region {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState).
     #[inline]
     pub fn destroy(capability: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -478,7 +478,7 @@ pub mod page_frame {
     ///
     /// The rights it reads: [`GRANT`](crate::rights::GRANT).
     ///
-    /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`OutOfMemory`](crate::Error::OutOfMemory).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn slice(capability: u64, first: u64, count: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -523,7 +523,7 @@ pub mod address_space {
     ///
     /// The rights it reads: [`ENUMERATE`](crate::rights::ENUMERATE).
     ///
-    /// Its own refusals: [`BadPointer`](crate::Error::BadPointer).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
     pub fn list(capability: u64, cursor: u64) -> super::Call<Result<[u64; 3], i64>> {
         super::Call {
@@ -543,7 +543,7 @@ pub mod address_space {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`BadPointer`](crate::Error::BadPointer).
+    /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
     pub fn unmap(capability: u64, virtual_address: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -612,7 +612,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`OutOfMemory`](crate::Error::OutOfMemory), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone).
+    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`WrongState`](crate::Error::WrongState), [`TableFull`](crate::Error::TableFull), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone).
     #[inline]
     pub fn configure(capability: u64, entry: u64, user_stack_pointer: u64, address_space_slot: u64, thread_pointer: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -634,7 +634,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`TableFull`](crate::Error::TableFull), [`WrongState`](crate::Error::WrongState), [`InvalidArgument`](crate::Error::InvalidArgument), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
     #[inline]
     pub fn capability_insert(capability: u64, capability_slot: u64, rights: u64, target: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -654,7 +654,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted), [`OutOfMemory`](crate::Error::OutOfMemory), [`Gone`](crate::Error::Gone).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`SystemTableFull`](crate::Error::SystemTableFull), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
     pub fn start(capability: u64, argument_0: u64, argument_1: u64, argument_2: u64, argument_3: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -674,7 +674,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
     pub fn set_thread_pointer(capability: u64, value: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -694,7 +694,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
     pub fn suspend(capability: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -714,7 +714,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
     pub fn resume(capability: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -824,7 +824,7 @@ pub mod notification {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`NotPermitted`](crate::Error::NotPermitted), [`WrongObject`](crate::Error::WrongObject), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`NotPermitted`](crate::Error::NotPermitted), [`WrongObject`](crate::Error::WrongObject), [`Gone`](crate::Error::Gone), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
     pub fn bind(capability: u64, thread_control_block_slot: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -894,7 +894,7 @@ pub mod interrupt {
     ///
     /// The rights it reads: [`READ`](crate::rights::READ).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState).
     #[inline]
     pub fn wait(capability: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -937,7 +937,7 @@ pub mod virtual_io {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
     pub fn read_register(capability: u64, offset: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -957,7 +957,7 @@ pub mod virtual_io {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
     pub fn write_register(capability: u64, offset: u64, value: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -977,7 +977,7 @@ pub mod virtual_io {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`WrongObject`](crate::Error::WrongObject).
+    /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
     pub fn setup_queue(capability: u64, entries: u64, queue: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -997,7 +997,7 @@ pub mod virtual_io {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`DeviceRefused`](crate::Error::DeviceRefused), [`WrongObject`](crate::Error::WrongObject).
+    /// Its own refusals: [`DeviceRefused`](crate::Error::DeviceRefused), [`InvalidArgument`](crate::Error::InvalidArgument), [`WrongState`](crate::Error::WrongState).
     #[inline]
     pub fn notify(capability: u64, queue: u64) -> super::Call<Result<(), i64>> {
         super::Call {
@@ -1030,6 +1030,7 @@ pub mod port_range {
 }
 
 /// The typed calls and defined bits of the methods [`reboot`](crate::reboot) numbers.
+#[cfg(feature = "unstable")]
 pub mod reboot {
     /// The bits [`REBOOT`](crate::reboot::REBOOT) defines in argument words 2 to 5, word 2 first. A bit outside them has no
     /// meaning yet.

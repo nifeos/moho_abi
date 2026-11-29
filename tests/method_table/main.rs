@@ -104,21 +104,75 @@ fn every_number_in_the_table_is_pinned() {
     }
 }
 
-/// Two methods of one object never share a number; a named value is not a method and may.
+/// No two methods share a number anywhere in the interface, so a call on the wrong kind of object
+/// names no method of that object and the kernel answers `WrongObject`. A named value is not a
+/// method and may repeat a number.
 #[test]
-fn no_two_methods_of_an_object_share_a_number() {
+fn no_two_methods_share_a_number() {
     let rows = rows();
-    for (i, a) in rows.iter().enumerate() {
-        for b in &rows[i + 1..] {
-            let methods = a.kind != Kind::Value && b.kind != Kind::Value;
+    let methods: Vec<&Row> = rows.iter().filter(|r| r.kind == Kind::Method).collect();
+    for (i, a) in methods.iter().enumerate() {
+        for b in &methods[i + 1..] {
             assert!(
-                !(methods && a.object == b.object && a.number == b.number),
-                "{} and {} share {}",
+                a.number != b.number,
+                "{} and {} share {:#06x}",
                 a.path(),
                 b.path(),
                 a.number
             );
         }
+    }
+}
+
+/// A method number is its object's kind in bits 15 to 8 and its index in bits 7 to 0. Every
+/// method of an object has the same kind, no two objects share one, kind 0 holds only a reserved
+/// number, a kind that [`object_type`](moho_abi::object_type) can make is that object type's
+/// number, and every method of an object sits behind the same feature.
+#[test]
+fn each_object_numbers_its_methods_under_its_own_kind() {
+    let rows = rows();
+    let methods: Vec<&Row> = rows.iter().filter(|r| r.kind == Kind::Method).collect();
+    let mut kinds: Vec<(&str, u64)> = Vec::new();
+    for row in &methods {
+        assert!(row.number <= 0xFFFF, "{} is wider than 16 bits", row.path());
+        let kind = row.number >> 8;
+        assert!(
+            kind != 0 || row.reserved,
+            "{} is live in kind 0, which no object has",
+            row.path()
+        );
+        match kinds.iter().find(|(object, _)| *object == row.object) {
+            Some((_, first)) => {
+                assert_eq!(*first, kind, "{} is not in its object's kind", row.path())
+            }
+            None => {
+                if let Some((other, _)) = kinds.iter().find(|(_, k)| *k == kind) {
+                    panic!("{} and {other} share kind {kind}", row.object);
+                }
+                kinds.push((&row.object, kind));
+            }
+        }
+        let first = methods.iter().find(|r| r.object == row.object).unwrap();
+        assert_eq!(
+            first.feature,
+            row.feature,
+            "{} is not behind its object's feature",
+            row.path()
+        );
+    }
+    use moho_abi::object_type;
+    for (object, value) in [
+        ("rendezvous", object_type::RENDEZVOUS),
+        ("address_space", object_type::ADDRESS_SPACE),
+        ("thread_control_block", object_type::THREAD_CONTROL_BLOCK),
+        ("notification", object_type::NOTIFICATION),
+        ("timer", object_type::TIMER),
+        ("process", object_type::PROCESS),
+    ] {
+        let Some((_, kind)) = kinds.iter().find(|(o, _)| *o == object) else {
+            panic!("{object} has no methods");
+        };
+        assert_eq!(value, *kind, "object_type for {object} is not its kind");
     }
 }
 

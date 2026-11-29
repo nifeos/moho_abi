@@ -449,6 +449,7 @@ fn port_range_revoke() {
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 
+#[cfg(feature = "unstable")]
 #[test]
 fn reboot_reboot() {
     let call = system_call::reboot::reboot(100);

@@ -23,7 +23,11 @@ sides of the system call boundary.
   and the arguments. Word 0 returns a result or a negative `Error`.
 - Every method constant says what it takes, what it returns, the right it needs and its refusals.
   The table below lists the modules.
-- `Error` is `#[repr(i64)]`, from `NoSuchSlot` (-1) to `ResetDidNotHappen` (-15). Each variant says
+- A method number is its object's kind in bits 15 to 8 and its index in bits 7 to 0, so no two
+  methods share a number. A method of one kind invoked on another answers `WrongObject`. A method
+  number no object defines, or a bit a method's words do not define, faults the caller.
+  `system_call` lists the defined bits of each word. On a refusal, the words after the error are zero.
+- `Error` is `#[repr(i64)]`, from `NoSuchSlot` (-1) to `SystemTableFull` (-19). Each variant says
   when the kernel answers it. `NoSuchSlot` (nothing there) and `Gone` (it was there and is gone) are
   different facts on purpose. `NotSupervised` deliberately does not tell "gone" from "not yours".
 - Rights are five bits (`READ`, `WRITE`, `GRANT`, `ENUMERATE`, `BIND`) that only ever narrow on
@@ -50,7 +54,7 @@ sides of the system call boundary.
 | `page_frame`, `address_space`, `address_wait` | map, revoke and slice; map, list, unmap, wait and wake; the address wait flags |
 | `thread_control_block`, `process`, `fault`, `survey` | threads and processes; the death message; the survey records |
 | `notification`, `timer`, `interrupt`, `cycle_counter` | doorbells, deadlines, interrupts and what a cycle read counts |
-| `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number) |
+| `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number; `reboot` is built only with the `unstable` feature) |
 
 ## EXAMPLES
 
@@ -58,8 +62,9 @@ sides of the system call boundary.
 use moho_abi::{Error, SYSTEM_CALL_EXIT, SYSTEM_CALL_INVOKE, SYSTEM_CALL_YIELD, rendezvous};
 
 assert_eq!([SYSTEM_CALL_EXIT, SYSTEM_CALL_YIELD, SYSTEM_CALL_INVOKE], [0, 1, 2]);
-// Sending on a rendezvous is a method number, not a system call number.
-assert_eq!(rendezvous::SEND, 0);
+// Sending on a rendezvous is a method number, not a system call number. Its high byte names the
+// kind of object it acts on.
+assert_eq!(rendezvous::SEND, 0x0100);
 // Errors are negative, and "empty slot" is not "gone".
 assert_eq!(Error::NoSuchSlot as i64, -1);
 assert_ne!(Error::NoSuchSlot, Error::Gone);

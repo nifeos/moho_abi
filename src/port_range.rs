@@ -6,5 +6,5 @@
 /// keeps its own. Needs `GRANT` (you were trusted to lend the ports on, so you may take them
 /// back), the same rule and the same asymmetry `DeviceFrame`'s take-back uses: the kernel mints
 /// a port capability once, at boot, so a symmetric revoke would strand the device forever.
-pub const REVOKE: u64 = 1;
+pub const REVOKE: u64 = 0x0C01;
 // End of the part generated from method-table.toml.

@@ -10,7 +10,7 @@
 /// [`crate::Error::NoSuchSlot`] means the slot is empty, and [`crate::Error::Gone`] means the
 /// rendezvous this capability names has been destroyed, including while this thread was blocked
 /// inside the send. A byte-sink contract can build on the difference.
-pub const SEND: u64 = 0;
+pub const SEND: u64 = 0x0100;
 
 /// `invoke(capability, RECEIVE, _, _, _)` -> w0, with w1 in x1 and w2 in x2. **Blocks until a message
 /// arrives.** Only the kernel writes `x3` and `x4`: `x3` is the [`BADGE`] on the sender's capability
@@ -22,7 +22,7 @@ pub const SEND: u64 = 0;
 /// # BUGS
 /// - **`x0` is the sender's own `w0`**, so a negative `w0` equal to an [`Error`](crate::Error) code
 ///   reads as that error to a wrapper that checks the sign.
-pub const RECEIVE: u64 = 1;
+pub const RECEIVE: u64 = 0x0101;
 
 /// `invoke(capability, SEND_CAPABILITY, capability_slot, rights, word_0)` -> 0. **Delegate a capability.** Passes the
 /// capability in the sender's `capability_slot`, narrowed to `rights` (see [`crate::rights`]), plus one
@@ -33,7 +33,7 @@ pub const RECEIVE: u64 = 1;
 /// between processes at runtime instead of being wired by the kernel at spawn. Only a
 /// [`RECEIVE_CAPABILITY`] takes the capability: a plain [`RECEIVE`] gets the data word and the copy is
 /// dropped, on either arrival order.
-pub const SEND_CAPABILITY: u64 = 2;
+pub const SEND_CAPABILITY: u64 = 0x0102;
 
 /// `invoke(capability, RECEIVE_CAPABILITY, _, _, _)` -> w0, with the received capability's slot in x1 (or
 /// [`NO_CAPABILITY`]), a second data word in x2 and the sender's [`BADGE`] in x3 (0 unbadged). **Blocks
@@ -45,7 +45,7 @@ pub const SEND_CAPABILITY: u64 = 2;
 /// # BUGS
 /// - **A death read here loses the faulting `pc`**: supervisors receive deaths with `RECEIVE`.
 /// - A delegation passes the `NO_CAPABILITY` guard.
-pub const RECEIVE_CAPABILITY: u64 = 3;
+pub const RECEIVE_CAPABILITY: u64 = 0x0103;
 
 /// `invoke(capability, CALL, word_0, word_1, _)` -> `reply_0`, with `reply_1` in x1 and in x2 the slot of a capability the
 /// server's [`crate::reply::REPLY_CAPABILITY`] carried, or [`NO_CAPABILITY`]. **Send two words and block
@@ -55,18 +55,18 @@ pub const RECEIVE_CAPABILITY: u64 = 3;
 /// exactly once, and only that caller. Needs `WRITE`. A `CALL` that reaches a plain [`RECEIVE`] returns
 /// [`Gone`](crate::Error::Gone): the receiver gets the two words, and there is nowhere to put the
 /// Reply.
-pub const CALL: u64 = 4;
+pub const CALL: u64 = 0x0104;
 
 /// `invoke(capability, REAP, thread_id, _, _)` -> 0. **Collect a corpse this rendezvous supervises**: reclaim the thread control block, space and region of the thread `thread_id` names.
 /// Needs `READ`, and the thread's recorded fault rendezvous must *be* this rendezvous.
 ///
 /// - [`crate::Error::StillAlive`]: not dead yet. Killing stays with `memory_region::DESTROY`.
 /// - [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale thread id.
-/// - [`crate::Error::NotPermitted`]: the corpse's region cannot be reclaimed yet (live children).
+/// - [`crate::Error::WrongState`]: the corpse's region cannot be reclaimed yet (live children).
 ///
 /// # BUGS
 /// - `NotPermitted` has a second, unmeasured cause.
-pub const REAP: u64 = 5;
+pub const REAP: u64 = 0x0105;
 
 /// `invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, thread_id, word)`: **read one entry of the
 /// domain this rendezvous supervises**, the threads whose fault
@@ -77,17 +77,19 @@ pub const REAP: u64 = 5;
 /// does not act on them. Without it: `NotPermitted`, never an empty domain.
 /// Start at cursor 0 and feed each `next_cursor` back until [`survey::DONE`](super::survey::DONE).
 /// Each call is its own snapshot, never a lock held across the walk.
-pub const SURVEY: u64 = 6;
+pub const SURVEY: u64 = 0x0106;
 
 /// `invoke(capability, BADGE, badge, _, _)` -> the slot of a badged copy of this rendezvous capability, in
 /// x0 as `memory_region::RETYPE_OBJECT` answers, or a negative [`crate::Error`]. The copy names the same
 /// rendezvous with the same rights plus `badge`, which the kernel delivers to the server when its
 /// holder sends here, so a server serving many clients on one rendezvous tells them apart.
 ///
-/// Needs `GRANT`, a delegation-class power. Refuses a `badge` of 0 (the unbadged value) and a
-/// source already badged: a badge is set once (seL4's rule), so a holder can trust the one it was
-/// given. It rides through a later [`SEND_CAPABILITY`], because that copies the object.
-pub const BADGE: u64 = 7;
+/// Needs `GRANT`, a delegation-class power. A `badge` of 0 (the unbadged value) is
+/// [`crate::Error::InvalidArgument`], and a source already badged is [`crate::Error::WrongState`]:
+/// a badge is set once (seL4's rule), so a holder can trust the one it was given. A full capability
+/// table is [`crate::Error::TableFull`]. The badge rides through a later [`SEND_CAPABILITY`], because
+/// that copies the object.
+pub const BADGE: u64 = 0x0107;
 
 /// The x1 value from [`RECEIVE_CAPABILITY`] when the message carried no capability.
 pub const NO_CAPABILITY: u64 = u64::MAX;

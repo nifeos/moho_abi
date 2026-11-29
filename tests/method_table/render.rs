@@ -20,11 +20,21 @@ fn doc_lines(out: &mut String, indent: &str, doc: &str) {
     }
 }
 
-fn value(number: u64) -> String {
-    if number == u64::MAX {
+fn value(row: &Row) -> String {
+    if row.number == u64::MAX {
         String::from("u64::MAX")
     } else {
-        number.to_string()
+        literal(row)
+    }
+}
+
+/// A method number in hexadecimal, so its kind (the high byte) and its index (the low byte) read
+/// apart; any other number in decimal.
+fn literal(row: &Row) -> String {
+    if row.kind == Kind::Method && row.number != 0 {
+        format!("0x{:04X}", row.number)
+    } else {
+        row.number.to_string()
     }
 }
 
@@ -39,12 +49,7 @@ pub fn constants(rows: &[Row], object: &str) -> String {
         }
         first = false;
         doc_lines(&mut out, "", &row.doc);
-        let _ = writeln!(
-            out,
-            "pub const {}: u64 = {};",
-            row.constant(),
-            value(row.number)
-        );
+        let _ = writeln!(out, "pub const {}: u64 = {};", row.constant(), value(row));
     }
     out.push_str(END);
     out
@@ -55,7 +60,7 @@ pub fn pinned_line(row: &Row) -> String {
     let number = if row.number == u64::MAX {
         String::from("0xFFFF_FFFF_FFFF_FFFF")
     } else {
-        row.number.to_string()
+        literal(row)
     };
     format!("crate::{} => {number},", row.path())
 }
@@ -297,6 +302,13 @@ pub fn system_call(rows: &[Row]) -> String {
             out,
             "\n/// The typed calls and defined bits of the methods [`{object}`](crate::{object}) numbers."
         );
+        if let Some(feature) = rows
+            .iter()
+            .find(|r| r.object == object)
+            .and_then(|r| r.feature.as_ref())
+        {
+            let _ = writeln!(out, "#[cfg(feature = \"{feature}\")]");
+        }
         let _ = writeln!(out, "pub mod {object} {{");
         let mut first = true;
         for row in rows
@@ -371,7 +383,11 @@ fn call_test(out: &mut String, row: &Row) {
     } else {
         String::from("SYSTEM_CALL_INVOKE")
     };
-    let _ = writeln!(out, "\n#[test]\nfn {test}() {{");
+    out.push('\n');
+    if let Some(feature) = &row.feature {
+        let _ = writeln!(out, "#[cfg(feature = \"{feature}\")]");
+    }
+    let _ = writeln!(out, "#[test]\nfn {test}() {{");
     let _ = writeln!(out, "    let call = {path}({});", arguments.join(", "));
     let _ = writeln!(out, "    assert_eq!(call.number, moho_abi::{number});");
     let _ = writeln!(out, "    assert_eq!(call.words, [{}]);", words.join(", "));

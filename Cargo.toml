@@ -26,3 +26,12 @@ manual_let_else = "warn"
 doc_markdown = "warn"
 
 [dependencies]
+
+[features]
+# The parts of the interface whose numbers, answers or names may still change: today the reboot
+# object. A program that builds without it uses only what is stable.
+unstable = []
+
+[dev-dependencies]
+# The tests build with every part of the interface, so the unstable parts are tested by default.
+moho_abi = { path = ".", features = ["unstable"] }

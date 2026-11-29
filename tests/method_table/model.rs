@@ -48,6 +48,9 @@ pub struct Row {
     pub refusals: Vec<String>,
     pub arguments: Vec<Argument>,
     pub answers: Vec<String>,
+    /// The Cargo feature the method sits behind, if any: its module, typed call and test are
+    /// built only with it.
+    pub feature: Option<String>,
     pub doc: String,
 }
 
@@ -96,6 +99,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "number",
             "blank_line_before",
             "reserved",
+            "feature",
             "returns",
             "rights",
             "refusals",
@@ -250,6 +254,10 @@ pub fn row(entry: &Entry) -> Result<Row, String> {
             texts(entry, "answers")?
         } else {
             Vec::new()
+        },
+        feature: match get(entry, "feature") {
+            None => None,
+            Some(_) => Some(text(entry, "feature")?),
         },
         doc: text(entry, "doc")?,
     })

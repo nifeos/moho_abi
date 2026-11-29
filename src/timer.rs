@@ -9,14 +9,14 @@
 /// `WrongObject` if the slot is not a notification; `NotPermitted` without `WRITE` on either.
 /// A notification destroyed while the timer is armed makes the expiry a no-op, not an error:
 /// there is nobody left to tell.
-pub const ARM: u64 = 0;
+pub const ARM: u64 = 0x0500;
 
 /// `invoke(capability, CANCEL, _, _, _)` -> 1 or 0. Disarm. `1` if a deadline was pending and now never
 /// fires; `0` if nothing was armed (never armed, already fired, or already cancelled), which
 /// tells the caller any signal has already been sent. Bits a timer already signaled stay in
 /// the notification's word: a notification never loses a bit, and a cancel does not reach into
 /// one.
-pub const CANCEL: u64 = 1;
+pub const CANCEL: u64 = 0x0501;
 // End of the part generated from method-table.toml.
 
 /// **Counter ticks in a duration, rounded up**, for a counter running at `hertz`: the `n` that makes
