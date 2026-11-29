@@ -9,6 +9,9 @@
 /// one it already maps writable, is refused with `NotPermitted`: no page is writable through one
 /// mapping and executable through another in one address space (W^X). The same frame
 /// writable in one space and code in another maps.
+/// A `DeviceFrame` maps device-typed and never executable, and is shaped by its rights, not by
+/// `mode`: with `WRITE` it maps read/write whatever `mode` says, and with `READ` alone it maps
+/// read-only, where `mode` must be `MAP_READ_ONLY` and anything else is `NotPermitted`.
 pub const MAP_INTO: u64 = 0;
 
 /// `MAP_INTO`'s third argument: how to map the frame. Read-only, read/write, or executable
@@ -24,7 +27,8 @@ pub const MAP_CODE: u64 = 2;
 /// mappings one entry per call, changing none, with `Rendezvous::SURVEY`'s cursors and right.
 ///
 /// - `next_cursor` returns in x0 (a0 on RISC-V), `va` in x1 and `kind` in x2, one of [`MAP_READ_ONLY`],
-///   [`MAP_READ_WRITE`] or [`MAP_CODE`]. A `DeviceFrame` mapping reads as `MAP_READ_WRITE`.
+///   [`MAP_READ_WRITE`] or [`MAP_CODE`]. A `DeviceFrame` mapping reads as `MAP_READ_WRITE` or
+///   `MAP_READ_ONLY`, as it was mapped.
 /// - Start with `cursor = 0` and feed each `next_cursor` back; `moho_abi::survey::DONE` means finished.
 ///   A cursor this space's log never minted is [`crate::Error::BadPointer`], and any other negative first word is an [`crate::Error`].
 /// - Needs [`rights::ENUMERATE`](super::rights::ENUMERATE), not `WRITE`.
