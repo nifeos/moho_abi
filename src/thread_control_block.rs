@@ -24,11 +24,12 @@ pub const CONFIGURE: u64 = 0;
 pub const CAPABILITY_INSERT: u64 = 1;
 
 /// `invoke(capability, START, argument_0, argument_1, argument_2)` -> 0. Make the thread runnable: it gets a kernel stack and
-/// an entry context and joins the run queue. **The three arguments are the child's first
-/// `x0`, `x1` and `x2`** (`a0` to `a2` on RISC-V, `rdi`, `rsi` and `rdx` on `x86_64`), passed
-/// through unconditionally, which is how a builder hands a worker its input. A caller with nothing to pass sends
-/// zeros. **Refuses a half-built thread** (no bound address space, or no entry): a thread control block must be
-/// whole before it runs. Needs `WRITE`.
+/// an entry context and joins the run queue. **The four arguments are the child's four start
+/// words**, `x0` to `x3` on aarch64, `a0` to `a3` on RISC-V, and `rdi`, `rsi`, `rdx` and `rcx` on
+/// `x86_64`, passed through unconditionally, which is how a builder hands a worker its input. Word 5
+/// (the sixth) is the fourth argument, start word 3. A caller with nothing to pass sends zeros.
+/// **Refuses a half-built thread** (no bound address space, or no entry): a thread control block
+/// must be whole before it runs. Needs `WRITE`.
 pub const START: u64 = 2;
 
 /// `invoke(capability, SET_THREAD_POINTER, value, _, _)` -> 0 (seL4's `SetTLSBase`). **Change the thread pointer of the thread this thread control block

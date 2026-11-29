@@ -289,9 +289,9 @@ fn thread_control_block_capability_insert() {
 
 #[test]
 fn thread_control_block_start() {
-    let call = system_call::thread_control_block::start(100, 101, 102, 103);
+    let call = system_call::thread_control_block::start(100, 101, 102, 103, 104);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
-    assert_eq!(call.words, [100, moho_abi::thread_control_block::START, 101, 102, 103, 0]);
+    assert_eq!(call.words, [100, moho_abi::thread_control_block::START, 101, 102, 103, 104]);
     assert_eq!(call.answer(ANSWER), Ok(()));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
