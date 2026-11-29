@@ -1,6 +1,6 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, SEND, w0, w1, w2)` -> 0. **Blocks until a receiver takes the message.**
+/// `invoke(capability, SEND, word_0, word_1, word_2)` -> 0. **Blocks until a receiver takes the message.**
 ///
 /// The three words travel in registers and never touch memory. That is the whole of the
 /// fastpath, and it is the rule made real: *IPC carries control.* Bulk data will
@@ -8,7 +8,7 @@
 ///
 /// Two refusals a sender must tell apart, and the ABI does:
 /// [`crate::Error::NoSuchSlot`] means the slot is empty, and [`crate::Error::Gone`] means the
-/// endpoint this capability names has been destroyed, including while this thread was blocked
+/// rendezvous this capability names has been destroyed, including while this thread was blocked
 /// inside the send. A byte-sink contract can build on the difference.
 pub const SEND: u64 = 0;
 
@@ -24,9 +24,9 @@ pub const SEND: u64 = 0;
 ///   reads as that error to a wrapper that checks the sign.
 pub const RECEIVE: u64 = 1;
 
-/// `invoke(capability, SEND_CAPABILITY, capability_slot, rights, w0)` -> 0. **Delegate a capability.** Passes the
+/// `invoke(capability, SEND_CAPABILITY, capability_slot, rights, word_0)` -> 0. **Delegate a capability.** Passes the
 /// capability in the sender's `capability_slot`, narrowed to `rights` (see [`crate::rights`]), plus one
-/// data word, over this endpoint; blocks until a receiver takes it. The endpoint capability needs
+/// data word, over this rendezvous; blocks until a receiver takes it. The rendezvous capability needs
 /// `WRITE` (you may send here), and the *delegated* capability needs `GRANT` (you were trusted to
 /// pass it on). `rights` may only narrow what the sender holds, never widen it. This is the
 /// operation that makes a capability system one a process can actually compose in: authority moves
@@ -47,7 +47,7 @@ pub const SEND_CAPABILITY: u64 = 2;
 /// - A delegation passes the `NO_CAPABILITY` guard.
 pub const RECEIVE_CAPABILITY: u64 = 3;
 
-/// `invoke(capability, CALL, w0, w1, _)` -> r0, with r1 in x1 and in x2 the slot of a capability the
+/// `invoke(capability, CALL, word_0, word_1, _)` -> `reply_0`, with `reply_1` in x1 and in x2 the slot of a capability the
 /// server's [`crate::reply::REPLY_CAPABILITY`] carried, or [`NO_CAPABILITY`]. **Send two words and block
 /// until replied.** The atomic send-and-wait a server can answer safely: at the rendezvous the
 /// kernel mints a one-shot [`crate::reply`] capability naming *this* caller and hands it to the
@@ -57,18 +57,18 @@ pub const RECEIVE_CAPABILITY: u64 = 3;
 /// Reply.
 pub const CALL: u64 = 4;
 
-/// `invoke(capability, REAP, tid, _, _)` -> 0. **Collect a corpse this rendezvous supervises**: reclaim the TCB, space and region of the thread `tid` names.
+/// `invoke(capability, REAP, thread_id, _, _)` -> 0. **Collect a corpse this rendezvous supervises**: reclaim the thread control block, space and region of the thread `thread_id` names.
 /// Needs `READ`, and the thread's recorded fault rendezvous must *be* this rendezvous.
 ///
-/// - [`crate::Error::StillAlive`]: not dead yet. Killing stays with `MemoryRegion::DESTROY`.
-/// - [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale tid.
+/// - [`crate::Error::StillAlive`]: not dead yet. Killing stays with `memory_region::DESTROY`.
+/// - [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale thread id.
 /// - [`crate::Error::NotPermitted`]: the corpse's region cannot be reclaimed yet (live children).
 ///
 /// # BUGS
 /// - `NotPermitted` has a second, unmeasured cause.
 pub const REAP: u64 = 5;
 
-/// `invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, tid, word)`: **read one entry of the
+/// `invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, thread_id, word)`: **read one entry of the
 /// domain this rendezvous supervises**, the threads whose fault
 /// rendezvous is this one. `record` picks the word ([`survey::record`](super::survey::record)); an
 /// unknown one is [`crate::Error::BadMethod`], refused before the walk.
@@ -79,10 +79,10 @@ pub const REAP: u64 = 5;
 /// Each call is its own snapshot, never a lock held across the walk.
 pub const SURVEY: u64 = 6;
 
-/// `invoke(capability, BADGE, badge, _, _)` -> the slot of a badged copy of this endpoint capability, in
+/// `invoke(capability, BADGE, badge, _, _)` -> the slot of a badged copy of this rendezvous capability, in
 /// x0 as `memory_region::RETYPE_OBJECT` answers, or a negative [`crate::Error`]. The copy names the same
-/// endpoint with the same rights plus `badge`, which the kernel delivers to the server when its
-/// holder sends here, so a server serving many clients on one endpoint tells them apart.
+/// rendezvous with the same rights plus `badge`, which the kernel delivers to the server when its
+/// holder sends here, so a server serving many clients on one rendezvous tells them apart.
 ///
 /// Needs `GRANT`, a delegation-class power. Refuses a `badge` of 0 (the unbadged value) and a
 /// source already badged: a badge is set once (seL4's rule), so a holder can trust the one it was

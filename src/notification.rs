@@ -19,15 +19,15 @@ pub const WAIT: u64 = 1;
 /// nothing was pending. Needs `READ`.
 pub const POLL: u64 = 2;
 
-/// `invoke(capability, BIND, tcb_slot, _, _)` -> 0. Bind this notification to the thread named by the
-/// `ThreadControlBlock` capability in `tcb_slot`, embryo or running. Needs `WRITE` on both.
+/// `invoke(capability, BIND, thread_control_block_slot, _, _)` -> 0. Bind this notification to the thread named by the
+/// `ThreadControlBlock` capability in `thread_control_block_slot`, embryo or running. Needs `WRITE` on both.
 /// `NotPermitted` if either is already bound; `WrongObject` if the slot is not a thread;
 /// `Gone` if either object has been destroyed. If the thread is already blocked receiving and
 /// the word is non-zero, the bind delivers it at once rather than leaving it for later.
 pub const BIND: u64 = 3;
 
 /// **The tag on a receive that the bound notification ended** rather than a message. A receive
-/// (`RECEIVE`, `RECEIVE_CAPABILITY`, `Interrupt::WAIT`) woken by the bound notification returns `(BOUND,
+/// (`RECEIVE`, `RECEIVE_CAPABILITY`, `interrupt::WAIT`) woken by the bound notification returns `(BOUND,
 /// word,
 /// 0, 0, BOUND)`: this value in `x0` as specified for notification objects, the word in `x1`,
 /// **and this value again in `x4`, which is the one to test.** Any sender can put `BOUND` in `x0`;

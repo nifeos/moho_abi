@@ -45,7 +45,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, method, a0, a1, a2)`: the one system call that acts on anything but the caller.
+`invoke(capability, method, argument_0, argument_1, argument_2)`: the one system call that acts on anything but the caller.
 
 # Examples
 ```
@@ -105,7 +105,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, SEND, w0, w1, w2)` -> 0. **Blocks until a receiver takes the message.**
+`invoke(capability, SEND, word_0, word_1, word_2)` -> 0. **Blocks until a receiver takes the message.**
 
 The three words travel in registers and never touch memory. That is the whole of the
 fastpath, and it is the rule made real: *IPC carries control.* Bulk data will
@@ -113,7 +113,7 @@ move later by handing over a frame capability, not by copying bytes into a messa
 
 Two refusals a sender must tell apart, and the ABI does:
 [`crate::Error::NoSuchSlot`] means the slot is empty, and [`crate::Error::Gone`] means the
-endpoint this capability names has been destroyed, including while this thread was blocked
+rendezvous this capability names has been destroyed, including while this thread was blocked
 inside the send. A byte-sink contract can build on the difference.
 '''
 
@@ -151,9 +151,9 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, SEND_CAPABILITY, capability_slot, rights, w0)` -> 0. **Delegate a capability.** Passes the
+`invoke(capability, SEND_CAPABILITY, capability_slot, rights, word_0)` -> 0. **Delegate a capability.** Passes the
 capability in the sender's `capability_slot`, narrowed to `rights` (see [`crate::rights`]), plus one
-data word, over this endpoint; blocks until a receiver takes it. The endpoint capability needs
+data word, over this rendezvous; blocks until a receiver takes it. The rendezvous capability needs
 `WRITE` (you may send here), and the *delegated* capability needs `GRANT` (you were trusted to
 pass it on). `rights` may only narrow what the sender holds, never widen it. This is the
 operation that makes a capability system one a process can actually compose in: authority moves
@@ -195,7 +195,7 @@ arguments = [
 ]
 answers = ["reply_0", "reply_1", "capability_slot"]
 doc = '''
-`invoke(capability, CALL, w0, w1, _)` -> r0, with r1 in x1 and in x2 the slot of a capability the
+`invoke(capability, CALL, word_0, word_1, _)` -> `reply_0`, with `reply_1` in x1 and in x2 the slot of a capability the
 server's [`crate::reply::REPLY_CAPABILITY`] carried, or [`NO_CAPABILITY`]. **Send two words and block
 until replied.** The atomic send-and-wait a server can answer safely: at the rendezvous the
 kernel mints a one-shot [`crate::reply`] capability naming *this* caller and hands it to the
@@ -216,11 +216,11 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, REAP, tid, _, _)` -> 0. **Collect a corpse this rendezvous supervises**: reclaim the TCB, space and region of the thread `tid` names.
+`invoke(capability, REAP, thread_id, _, _)` -> 0. **Collect a corpse this rendezvous supervises**: reclaim the thread control block, space and region of the thread `thread_id` names.
 Needs `READ`, and the thread's recorded fault rendezvous must *be* this rendezvous.
 
-- [`crate::Error::StillAlive`]: not dead yet. Killing stays with `MemoryRegion::DESTROY`.
-- [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale tid.
+- [`crate::Error::StillAlive`]: not dead yet. Killing stays with `memory_region::DESTROY`.
+- [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale thread id.
 - [`crate::Error::NotPermitted`]: the corpse's region cannot be reclaimed yet (live children).
 
 # BUGS
@@ -239,7 +239,7 @@ arguments = [
 ]
 answers = ["next_cursor", "thread_id", "word"]
 doc = '''
-`invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, tid, word)`: **read one entry of the
+`invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, thread_id, word)`: **read one entry of the
 domain this rendezvous supervises**, the threads whose fault
 rendezvous is this one. `record` picks the word ([`survey::record`](super::survey::record)); an
 unknown one is [`crate::Error::BadMethod`], refused before the walk.
@@ -261,10 +261,10 @@ arguments = [
 ]
 answers = ["slot"]
 doc = '''
-`invoke(capability, BADGE, badge, _, _)` -> the slot of a badged copy of this endpoint capability, in
+`invoke(capability, BADGE, badge, _, _)` -> the slot of a badged copy of this rendezvous capability, in
 x0 as `memory_region::RETYPE_OBJECT` answers, or a negative [`crate::Error`]. The copy names the same
-endpoint with the same rights plus `badge`, which the kernel delivers to the server when its
-holder sends here, so a server serving many clients on one endpoint tells them apart.
+rendezvous with the same rights plus `badge`, which the kernel delivers to the server when its
+holder sends here, so a server serving many clients on one rendezvous tells them apart.
 
 Needs `GRANT`, a delegation-class power. Refuses a `badge` of 0 (the unbadged value) and a
 source already badged: a badge is set once (seL4's rule), so a holder can trust the one it was
@@ -305,7 +305,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(reply_capability, REPLY, r0, r1, _)` -> 0. Deliver `{r0, r1}` to the caller, wake it, and
+`invoke(capability, REPLY, reply_0, reply_1, _)` -> 0. Deliver `{reply_0, reply_1}` to the caller, wake it, and
 consume this capability (a second use is [`crate::Error::NoSuchSlot`]).
 '''
 
@@ -322,7 +322,7 @@ arguments = [
 ]
 answers = ["copy_dropped"]
 doc = '''
-`invoke(reply, REPLY_CAPABILITY, r0, r1, capability_slot)` -> 0, or 1 when the copy did not
+`invoke(capability, REPLY_CAPABILITY, reply_0, reply_1, capability_slot)` -> 0, or 1 when the copy did not
 reach the caller: [`REPLY`], carrying one capability (each socket is its own capability; number provisional); its `CALL` returns the copy's slot in `x2`.
 
 - **The carried capability needs `GRANT`** and keeps its rights; there is no rights mask, so a
@@ -344,9 +344,9 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP, va, _, _)` -> 0. Retype one page out of the untyped and map it, writable,
-at `va` in the caller's own address space. The page and any page tables it needs both come
-from the untyped; the kernel allocates nothing. Returns `OutOfMemory` when the untyped is
+`invoke(capability, MAP, virtual_address, _, _)` -> 0. Retype one page out of the memory region and map it, writable,
+at `virtual_address` in the caller's own address space. The page and any page tables it needs both come
+from the memory region; the kernel allocates nothing. Returns `OutOfMemory` when the memory region is
 exhausted (the *process* is out of budget, not the kernel).
 '''
 
@@ -361,7 +361,7 @@ arguments = [
 ]
 answers = ["slot"]
 doc = '''
-`invoke(capability, RETYPE, pages, _, _)` -> slot. Retype `pages` contiguous pages out of the untyped
+`invoke(capability, RETYPE, pages, _, _)` -> slot. Retype `pages` contiguous pages out of the memory region
 into one **`PageFrame` capability** naming the run,
 and return the slot it landed in.
 `pages == 0` means one page, which is what every caller passed before the count existed
@@ -385,7 +385,7 @@ arguments = [
 ]
 answers = ["slot"]
 doc = '''
-`invoke(capability, RETYPE_OBJECT, object_type, space, floor)` -> slot: retype one page of the untyped into a
+`invoke(capability, RETYPE_OBJECT, object_type, space, floor)` -> slot: retype one page of the memory region into a
 **kernel object** living in it, with a full-rights
 capability at the returned slot. One object per page.
 
@@ -394,7 +394,7 @@ produced a kernel object is **pinned**: [`DESTROY`] reclaims it once the objects
 `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
 space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
 free one; a `std` program passes the first slot past those the runtime reserves. `BadMethod` for an unknown
-`object_type`; `OutOfMemory` when the untyped, the object registry or the capability table is
+`object_type`; `OutOfMemory` when the memory region, the object registry or the capability table is
 exhausted.
 '''
 
@@ -409,10 +409,10 @@ arguments = [
 ]
 answers = ["slot"]
 doc = '''
-`invoke(capability, SPLIT, pages, _, _)` -> slot. Carve `pages` off this untyped's unspent budget into
-a **new child untyped**, and return the slot holding a full-rights capability to it. seL4's
+`invoke(capability, SPLIT, pages, _, _)` -> slot. Carve `pages` off this memory region's unspent budget into
+a **new child memory region**, and return the slot holding a full-rights capability to it. seL4's
 untyped-retype-into-untyped: a spawner splits a child its own region so it can be reclaimed
-independently. This untyped is then marked as having children and can no longer be `DESTROY`ed
+independently. This memory region is then marked as having children and can no longer be `DESTROY`ed
 (its pages are committed; the child frees them at its own `DESTROY`). `OutOfMemory` when the
 budget or region table is exhausted or the capability table is full; `NotPermitted` without
 `WRITE`.
@@ -468,17 +468,17 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP, va, writable, memory_region_slot)` -> 0. Map this frame at `va` in the
+`invoke(capability, MAP, virtual_address, writable, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
 caller's own address space. `writable` != 0 maps it read/write (needs `WRITE` on the frame); `0`
-maps it read-only (needs `READ`). Page tables to reach `va` come from the untyped named by
+maps it read-only (needs `READ`). Page tables to reach `virtual_address` come from the memory region named by
 `memory_region_slot`, so the kernel allocates nothing. `BadPointer` for a misaligned or high
-`va`, `OutOfMemory` when that untyped is exhausted, and `NotPermitted` for a writable mapping of
+`virtual_address`, `OutOfMemory` when that memory region is exhausted, and `NotPermitted` for a writable mapping of
 a page this space already maps as code (W^X: no page is writable through one mapping and
 executable through another in one address space).
 
-The tables belong to that untyped, so its `DESTROY` cuts them out of this address space,
+The tables belong to that memory region, so its `DESTROY` cuts them out of this address space,
 and every page mapped beneath them stops translating, this frame's included. A mapping
-meant to outlive the untyped needs its tables from a region that lives as long.
+meant to outlive the memory region needs its tables from a region that lives as long.
 '''
 
 [[method]]
@@ -517,7 +517,7 @@ doc = '''
 [`crate::Error`]. **Derive a capability naming a sub-run of this one**: `count` pages starting `first` pages in, with this capability's rights, so a
 pool's holder hands a client exactly its window, as a run-naming Frame foresaw.
 
-- Needs `GRANT`: a revoke is scoped to the exact run (what `PageFrame::REVOKE` owes an
+- Needs `GRANT`: a revoke is scoped to the exact run (what `page_frame::REVOKE` owes an
   overlapping run), so a slice escapes its source's revoke, a delegation-class power.
 - [`crate::Error::BadPointer`] for `count` of 0 or a range past the run's end.
 '''
@@ -536,8 +536,8 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP_INTO, va, frame_slot, writable)` -> 0. Map the frame in `frame_slot` into THIS
-address space at `va`, read-only or read/write. Needs `WRITE` on the address-space capability;
+`invoke(capability, MAP_INTO, virtual_address, frame_slot, mode)` -> 0. Map the frame in `frame_slot` into THIS
+address space at `virtual_address`, read-only or read/write. Needs `WRITE` on the address-space capability;
 the frame capability needs `READ` for a read-only mapping, `WRITE` for a writable one, the
 [`page_frame::MAP`](super::page_frame::MAP) rule verbatim. Page tables and the revocation record are paid from the space's own
 backing region; a mapping whose record cannot be afforded is refused (`OutOfMemory`), never left
@@ -589,10 +589,10 @@ arguments = [
 ]
 answers = ["next_cursor", "virtual_address", "kind"]
 doc = '''
-`invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, va, kind)` : list this space's
-mappings one entry per call, changing none, with `Rendezvous::SURVEY`'s cursors and right.
+`invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, virtual_address, kind)` : list this space's
+mappings one entry per call, changing none, with `rendezvous::SURVEY`'s cursors and right.
 
-- `next_cursor` returns in x0 (a0 on RISC-V), `va` in x1 and `kind` in x2, one of [`MAP_READ_ONLY`],
+- `next_cursor` returns in x0 (a0 on RISC-V), `virtual_address` in x1 and `kind` in x2, one of [`MAP_READ_ONLY`],
   [`MAP_READ_WRITE`] or [`MAP_CODE`]. A `DeviceFrame` mapping reads as `MAP_READ_WRITE` or
   `MAP_READ_ONLY`, as it was mapped.
 - Start with `cursor = 0` and feed each `next_cursor` back; `moho_abi::survey::DONE` means finished.
@@ -611,11 +611,11 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, UNMAP, va, _, _)` -> 0. **This space gives up the one page it maps
-at `va`, and no other holder is touched.** Needs `WRITE`, the authority [`MAP_INTO`] takes.
+`invoke(capability, UNMAP, virtual_address, _, _)` -> 0. **This space gives up the one page it maps
+at `virtual_address`, and no other holder is touched.** Needs `WRITE`, the authority [`MAP_INTO`] takes.
 
 - One page per call; unmapping one page of a run leaves the rest mapped.
-- A `va` with nothing mapped, misaligned or in the kernel half is [`crate::Error::BadPointer`]
+- A `virtual_address` with nothing mapped, misaligned or in the kernel half is [`crate::Error::BadPointer`]
   and changes nothing. Not idempotent, deliberately. No capability is consumed or changed.
 - The page is gone from every core's translation lookaside buffer (TLB) and from the mapping record before this returns.
 - It reaches a running space: the capability keeps naming a space after a thread runs in it.
@@ -634,14 +634,14 @@ arguments = [
 ]
 answers = ["mismatched"]
 doc = '''
-`invoke(capability, ADDRESS_WAIT, va, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
+`invoke(capability, ADDRESS_WAIT, virtual_address, flags, expected)` -> `0` woken, `1` the word did not hold `expected`
 **Address wait: park the calling
-thread on the word at `va` in its own space if it still holds `expected`**, checked and parked
+thread on the word at `virtual_address` in its own space if it still holds `expected`**, checked and parked
 as one step against [`ADDRESS_WAKE`]. Semantics follow the thread system calls as built.
 
 - `flags` is [`super::address_wait::PRIVATE`] `|` [`super::address_wait::WIDTH_32_BITS`], or else `BadMethod`.
 - The capability must name the caller's own space (`WrongObject`) with `READ` (`NotPermitted`).
-- `va` must be 4-aligned, in the user half and mapped readable, else `BadPointer`.
+- `virtual_address` must be 4-aligned, in the user half and mapped readable, else `BadPointer`.
 - `Gone` if ended without a wake. A `0` may be spurious, so a caller re-checks its word. No
   timeout yet. *(Name and number provisional.)*
 '''
@@ -659,8 +659,8 @@ arguments = [
 ]
 answers = ["woken"]
 doc = '''
-`invoke(capability, ADDRESS_WAKE, va, flags, count)` -> the number of threads woken. **Address wake: release up to `count` threads parked
-by [`ADDRESS_WAIT`] on the word at `va` in the caller's own space**, oldest first. `u64::MAX` wakes all.
+`invoke(capability, ADDRESS_WAKE, virtual_address, flags, count)` -> the number of threads woken. **Address wake: release up to `count` threads parked
+by [`ADDRESS_WAIT`] on the word at `virtual_address` in the caller's own space**, oldest first. `u64::MAX` wakes all.
 Refuses what [`ADDRESS_WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
 *(Name and number provisional.)*
 '''
@@ -680,9 +680,9 @@ arguments = [
 ]
 answers = ["current_cpu_page"]
 doc = '''
-`invoke(capability, CONFIGURE, entry, user_sp, address_space_slot)` -> the thread's current-CPU page
+`invoke(capability, CONFIGURE, entry, user_stack_pointer, address_space_slot)` -> the thread's current-CPU page
 address, never negative (zero if none could be given). Bind the space in `address_space_slot`
-and set the EL0 entry and user stack of an embryo TCB. Needs `WRITE` on both capabilities.
+and set the EL0 entry and user stack of an embryo thread control block. Needs `WRITE` on both capabilities.
 Semantics follow the thread system calls as built.
 
 - **The capability is consumed; the space's name is not**. A space that already has a holder is refused with `WrongObject`.
@@ -707,7 +707,7 @@ doc = '''
 `invoke(capability, CAPABILITY_INSERT, capability_slot, rights, target)` -> `child_slot`. Copy the capability in
 the caller's `capability_slot`, narrowed to `rights`, into the child's capability table, returning the slot
 it landed in. The child's whole initial authority is built this way, one grant at a time,
-before it runs. Needs `WRITE` on the TCB cap and `GRANT` on the inserted capability.
+before it runs. Needs `WRITE` on the thread control block capability and `GRANT` on the inserted capability.
 
 `target` chooses where the capability lands: **0 places it in the first free slot** (the
 original behavior, so every existing caller is unchanged), and `n` places it in slot
@@ -729,11 +729,11 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, START, x0, x1, x2)` -> 0. Make the thread runnable: it gets a kernel stack and
+`invoke(capability, START, argument_0, argument_1, argument_2)` -> 0. Make the thread runnable: it gets a kernel stack and
 an entry context and joins the run queue. **The three arguments are the child's first
 `x0`, `x1` and `x2`** (`a0` to `a2` on RISC-V, `rdi`, `rsi` and `rdx` on `x86_64`), passed
 through unconditionally, which is how a builder hands a worker its input. A caller with nothing to pass sends
-zeros. **Refuses a half-built thread** (no bound address space, or no entry): a TCB must be
+zeros. **Refuses a half-built thread** (no bound address space, or no entry): a thread control block must be
 whole before it runs. Needs `WRITE`.
 '''
 
@@ -748,7 +748,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, SET_THREAD_POINTER, value, _, _)` -> 0 (seL4's `SetTLSBase`). **Change the thread pointer of the thread this TCB
+`invoke(capability, SET_THREAD_POINTER, value, _, _)` -> 0 (seL4's `SetTLSBase`). **Change the thread pointer of the thread this thread control block
 names**: `TPIDR_EL0` on aarch64, `tp` on riscv64, the `FS` base on `x86_64`. Needs `WRITE`.
 
 - The target is an embryo, which takes the value when it first runs, or the caller, which takes
@@ -768,8 +768,8 @@ refusals = ["WrongObject", "Gone", "NoSuchSlot"]
 arguments = []
 answers = []
 doc = '''
-`invoke(capability, SUSPEND, _, _, _)` -> 0 (seL4's `TCB_Suspend`). **Stop the thread this TCB names until a [`RESUME`]**, keeping its
-registers. Needs `WRITE`: the TCB capability is the whole authority.
+`invoke(capability, SUSPEND, _, _, _)` -> 0 (seL4's `TCB_Suspend`). **Stop the thread this thread control block names until a [`RESUME`]**, keeping its
+registers. Needs `WRITE`: the thread control block capability is the whole authority.
 
 - **Silent**: nothing reaches the supervision rendezvous that reports deaths.
 - **Stopped when it returns**, even when the thread was running on another core.
@@ -873,8 +873,8 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, BIND, tcb_slot, _, _)` -> 0. Bind this notification to the thread named by the
-`ThreadControlBlock` capability in `tcb_slot`, embryo or running. Needs `WRITE` on both.
+`invoke(capability, BIND, thread_control_block_slot, _, _)` -> 0. Bind this notification to the thread named by the
+`ThreadControlBlock` capability in `thread_control_block_slot`, embryo or running. Needs `WRITE` on both.
 `NotPermitted` if either is already bound; `WrongObject` if the slot is not a thread;
 `Gone` if either object has been destroyed. If the thread is already blocked receiving and
 the word is non-zero, the bind delivers it at once rather than leaving it for later.
@@ -886,7 +886,7 @@ name = "BOUND"
 number = 2
 doc = '''
 **The tag on a receive that the bound notification ended** rather than a message. A receive
-(`RECEIVE`, `RECEIVE_CAPABILITY`, `Interrupt::WAIT`) woken by the bound notification returns `(BOUND,
+(`RECEIVE`, `RECEIVE_CAPABILITY`, `interrupt::WAIT`) woken by the bound notification returns `(BOUND,
 word,
 0, 0, BOUND)`: this value in `x0` as specified for notification objects, the word in `x1`,
 **and this value again in `x4`, which is the one to test.** Any sender can put `BOUND` in `x0`;
@@ -975,7 +975,7 @@ arguments = [
 ]
 answers = ["value"]
 doc = '''
-`invoke(capability, READ_REGISTER, off, _, _)` -> register value. Reads are DMA-safe, so any register
+`invoke(capability, READ_REGISTER, offset, _, _)` -> register value. Reads are DMA-safe, so any register
 in the device's own slot; an offset outside the slot, or not word-aligned, is `WrongObject`. The
 kernel offers only modern (version 2) devices on either bus, so the `Version` register always
 reads 2 here.
@@ -994,7 +994,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, WRITE_REGISTER, off, val, _)` -> 0. Only DMA-*safe* registers (status, features,
+`invoke(capability, WRITE_REGISTER, offset, value, _)` -> 0. Only DMA-*safe* registers (status, features,
 interrupt-ack); the queue-address and notify registers are refused (they go through the
 validated paths below).
 '''
@@ -1012,7 +1012,7 @@ arguments = [
 ]
 answers = []
 doc = '''
-`invoke(capability, SETUP_QUEUE, num, queue, _)` -> 0. The kernel programs the given queue's ring
+`invoke(capability, SETUP_QUEUE, entries, queue, _)` -> 0. The kernel programs the given queue's ring
 addresses to the fixed offsets of that queue's ring block in the driver's DMA region, so the
 driver never chooses them. `queue` selects the virtqueue (a virtio-net device uses receive =
 0, transmit = 1; the disk uses only queue 0, and passing 0 keeps its ABI byte-identical).

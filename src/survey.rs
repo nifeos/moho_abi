@@ -20,7 +20,7 @@ pub const DEAD: u64 = 4;
 /// register.
 ///
 /// The value rides in x1, the argument `SURVEY` never used, and lands in x2 of the answer. x0
-/// (the cursor) and x1 (the tid) are the same for every record, so the walk a caller writes is
+/// (the cursor) and x1 (the thread id) are the same for every record, so the walk a caller writes is
 /// the same walk whichever record it wants.
 ///
 /// Names provisional: an architect names public items.
@@ -69,7 +69,7 @@ pub mod record {
     /// - **An ordinal, not an identity**: the first process the walk meets is 1, the next 2. It
     ///   names no kernel object and no address, and it means nothing outside the walk that
     ///   returned it. A process that ends between two walks can renumber the rest, so a reader
-    ///   joins on the tid and compares labels only within one walk.
+    ///   joins on the thread id and compares labels only within one walk.
     /// - **Only the domain's share of a process**: a sibling supervised elsewhere is not in the
     ///   walk, so a reader that counts threads per label counts the domain's threads.
     /// - A thread that is a process of its own (no shared table) gets a label to itself.

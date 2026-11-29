@@ -1,12 +1,12 @@
 // Generated from method-table.toml by tests/method_table: edit the table, then run
 // `MOHO_ABI_REGENERATE=1 cargo test --test method_table`.
-/// `invoke(capability, MAP, va, _, _)` -> 0. Retype one page out of the untyped and map it, writable,
-/// at `va` in the caller's own address space. The page and any page tables it needs both come
-/// from the untyped; the kernel allocates nothing. Returns `OutOfMemory` when the untyped is
+/// `invoke(capability, MAP, virtual_address, _, _)` -> 0. Retype one page out of the memory region and map it, writable,
+/// at `virtual_address` in the caller's own address space. The page and any page tables it needs both come
+/// from the memory region; the kernel allocates nothing. Returns `OutOfMemory` when the memory region is
 /// exhausted (the *process* is out of budget, not the kernel).
 pub const MAP: u64 = 0;
 
-/// `invoke(capability, RETYPE, pages, _, _)` -> slot. Retype `pages` contiguous pages out of the untyped
+/// `invoke(capability, RETYPE, pages, _, _)` -> slot. Retype `pages` contiguous pages out of the memory region
 /// into one **`PageFrame` capability** naming the run,
 /// and return the slot it landed in.
 /// `pages == 0` means one page, which is what every caller passed before the count existed
@@ -17,7 +17,7 @@ pub const MAP: u64 = 0;
 /// the run is spent, exactly as a single page always was.
 pub const RETYPE: u64 = 1;
 
-/// `invoke(capability, RETYPE_OBJECT, object_type, space, floor)` -> slot: retype one page of the untyped into a
+/// `invoke(capability, RETYPE_OBJECT, object_type, space, floor)` -> slot: retype one page of the memory region into a
 /// **kernel object** living in it, with a full-rights
 /// capability at the returned slot. One object per page.
 ///
@@ -26,14 +26,14 @@ pub const RETYPE: u64 = 1;
 /// `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
 /// space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
 /// free one; a `std` program passes the first slot past those the runtime reserves. `BadMethod` for an unknown
-/// `object_type`; `OutOfMemory` when the untyped, the object registry or the capability table is
+/// `object_type`; `OutOfMemory` when the memory region, the object registry or the capability table is
 /// exhausted.
 pub const RETYPE_OBJECT: u64 = 2;
 
-/// `invoke(capability, SPLIT, pages, _, _)` -> slot. Carve `pages` off this untyped's unspent budget into
-/// a **new child untyped**, and return the slot holding a full-rights capability to it. seL4's
+/// `invoke(capability, SPLIT, pages, _, _)` -> slot. Carve `pages` off this memory region's unspent budget into
+/// a **new child memory region**, and return the slot holding a full-rights capability to it. seL4's
 /// untyped-retype-into-untyped: a spawner splits a child its own region so it can be reclaimed
-/// independently. This untyped is then marked as having children and can no longer be `DESTROY`ed
+/// independently. This memory region is then marked as having children and can no longer be `DESTROY`ed
 /// (its pages are committed; the child frees them at its own `DESTROY`). `OutOfMemory` when the
 /// budget or region table is exhausted or the capability table is full; `NotPermitted` without
 /// `WRITE`.

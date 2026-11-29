@@ -14,12 +14,12 @@ const _: () = assert!(FAULT_RENDEZVOUS_SLOT + 1 == super::CAPABILITY_TABLE_SLOTS
 /// `w0`: the thread faulted. **The message format** of the fault rendezvous: a plain `RECEIVE`
 /// of a death gets five words, and `r5` the label (resolved by asking the kernel).
 /// ```text
-///   w0  event  FAULT or EXIT
-///   w1  tid    the dead thread's id, kernel-stamped: the kernel is the only sender here
-///   w2  pc     the faulting instruction (0 for a clean exit)
-///   w3  addr   the faulting address (0 for a clean exit, or a fault with no address)
-///   w4  0      reserved; a fault-reply protocol arrives here additively
-///   r5  label  x5, a5 or r9: the BADGE on the child's supervision capability, 0 if none
+///   w0  event            FAULT or EXIT
+///   w1  thread id        the dead thread's id, kernel-stamped: the kernel is the only sender here
+///   w2  program counter  the faulting instruction (0 for a clean exit)
+///   w3  address          the faulting address (0 for a clean exit, or a fault with no address)
+///   w4  0                reserved; a fault-reply protocol arrives here additively
+///   r5  label            x5, a5 or r9: the BADGE on the child's supervision capability, 0 if none
 /// ```
 pub const EVENT_FAULT: u64 = 1;
 /// `w0`: the thread called `exit` (or was reaped), rather than faulting.
