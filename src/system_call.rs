@@ -646,7 +646,7 @@ pub mod thread_control_block {
 
     /// The bits [`START`](crate::thread_control_block::START) defines in argument words 2 to 5, word 2 first. A bit outside them has no
     /// meaning yet.
-    pub const START_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, 0];
+    pub const START_DEFINED_BITS: [u64; 4] = [u64::MAX, u64::MAX, u64::MAX, u64::MAX];
 
     /// The call [`START`](crate::thread_control_block::START) makes, and how its answer reads.
     ///
@@ -656,10 +656,10 @@ pub mod thread_control_block {
     ///
     /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted), [`OutOfMemory`](crate::Error::OutOfMemory), [`Gone`](crate::Error::Gone).
     #[inline]
-    pub fn start(capability: u64, argument_0: u64, argument_1: u64, argument_2: u64) -> super::Call<Result<(), i64>> {
+    pub fn start(capability: u64, argument_0: u64, argument_1: u64, argument_2: u64, argument_3: u64) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::thread_control_block::START, argument_0, argument_1, argument_2, 0],
+            words: [capability, super::super::thread_control_block::START, argument_0, argument_1, argument_2, argument_3],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }

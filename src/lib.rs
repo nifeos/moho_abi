@@ -30,25 +30,45 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeExample;
 
-/// The system call ABI's version: the generation of the system call numbers, the method numbers and the
-/// error codes a program was built against, all one surface. One constant for the whole surface,
-/// module-scoped constants refused (the scope is the system call surface a program matches). The check is at spawn, not at run time: the
-/// progenitor compares the manifest note's declared version against this and refuses a mismatch
-/// naming both; the ABI never
-/// dual-serves.
+/// The interface's version, as one word of two parts: the breaking part
+/// ([`VERSION_BREAKING`]) in bits 31 to 16 and the additions part ([`VERSION_ADDITIONS`]) in
+/// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the
+/// system call numbers, the method numbers and the error codes, all one surface.
 ///
-/// Retired numbers, and what owes the bump. A number that was served and no longer is stays in
-/// the crate as reserved and is never reused for another method; it is pinned in
-/// `tests::reserved_numbers_are_never_reused`. Removing a number that no kernel serves is not done.
-/// Changing the value or the meaning of a number a kernel serves owes a bump of this constant: a
-/// change that alters or removes any public number of this crate changes `ABI_VERSION` with it,
-/// and a new number owes nothing.
-pub const ABI_VERSION: u32 = 1;
+/// A program runs on a kernel whose breaking part equals the one it was built against and whose
+/// additions part is at least as large. The kernel hands its own word to the first program as
+/// start word 3, and a starter checks each program it spawns against the kernel's word, not
+/// against the copy of this crate the starter was built with. The ABI never dual-serves.
+///
+/// # Examples
+/// ```
+/// use moho_abi::{VERSION, VERSION_ADDITIONS, VERSION_BREAKING};
+///
+/// assert_eq!(VERSION >> 16, u32::from(VERSION_BREAKING));
+/// assert_eq!(VERSION & 0xFFFF, u32::from(VERSION_ADDITIONS));
+///
+/// // A program built against this crate runs on a kernel that only adds to it.
+/// let (program, kernel) = (VERSION, VERSION + 1);
+/// assert!(program >> 16 == kernel >> 16 && program & 0xFFFF <= kernel & 0xFFFF);
+/// ```
+/// *(Name provisional.)*
+pub const VERSION: u32 = (VERSION_BREAKING as u32) << 16 | VERSION_ADDITIONS as u32;
+
+/// The breaking part of [`VERSION`]. It changes when a change can break a program built against
+/// the crate before it: a public number that changes its value or its meaning, or is removed.
+/// A number that was served and no longer is stays in the crate as reserved and is never reused
+/// for another method; `tests::reserved_numbers_are_never_reused` pins it. A change of this part
+/// sets [`VERSION_ADDITIONS`] to zero. *(Name provisional.)*
+pub const VERSION_BREAKING: u16 = 2;
+
+/// The additions part of [`VERSION`]. It counts changes that only add, such as a new number, so
+/// a program built against a smaller additions part keeps running. *(Name provisional.)*
+pub const VERSION_ADDITIONS: u16 = 0;
 
 /// This interface's identity in a program's `INTERFACES` note: 1, naming the system call surface. The number
 /// is the crate's to keep across a rename and no other interface ever reuses it; the ids of every
-/// interface crate must differ. A program declares the pair of this id and [`ABI_VERSION`].
-// Index exception (2026-10-31): the identity stays beside `ABI_VERSION`, the pair a program declares
+/// interface crate must differ. A program declares the pair of this id and [`VERSION`].
+// Index exception (2026-10-31): the identity stays beside `VERSION`, the pair a program declares
 // in its `INTERFACES` note; one line, and every consumer reads the two together.
 pub const INTERFACE_ID: u64 = 1;
 

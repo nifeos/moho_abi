@@ -30,16 +30,18 @@ sides of the system call boundary.
   delegation. `ALL` and `SPEND_ONLY` are the two useful masks.
 - A capability table has `CAPABILITY_TABLE_SLOTS` (64) slots, and `fault::FAULT_RENDEZVOUS_SLOT`
   derives from that number, so changing it is an ABI change.
-- `ABI_VERSION` (1) is one number for the whole surface, and `INTERFACE_ID` (1) names this
-  interface in a program's declaration of what it links. A kernel refuses, at spawn, a program
-  built against another version, and the ABI never dual-serves. A renumber of any public number
-  bumps `ABI_VERSION`. A retired number stays in the crate as reserved and is never reused; the
-  console's `WRITE` is one, and a test holds it. A change that alters or removes a public number
-  changes `ABI_VERSION` in the same pull request, and a new number owes nothing.
+- `VERSION` (2.0) is one word for the whole surface, and `INTERFACE_ID` (1) names this interface
+  in a program's declaration of what it links. The word holds two parts: `VERSION_BREAKING` (2)
+  in the high 16 bits and `VERSION_ADDITIONS` (0) in the low 16. A program runs on a kernel whose
+  breaking part equals its own and whose additions part is at least as large, and the ABI never
+  dual-serves. A change that alters or removes a public number moves the breaking part in the
+  same pull request, and a new number moves only the additions part. A retired number stays in
+  the crate as reserved and is never reused; the console's `WRITE` is one, and a test holds it.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see
   that the pinned lists name each one. Changing a number fails the tests until its pinned line
-  changes with it, and `pinned-at-version-1.txt` records every pinned line of this version, so a
-  changed pinned line fails until `ABI_VERSION` moves and a new record joins it.
+  changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
+  so a changed pinned line fails until the breaking part moves and a new record joins it. The
+  set that makes breaking part 2 is not whole yet, so its record is not written.
 
 | module | what it holds |
 |---|---|
