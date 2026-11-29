@@ -2,27 +2,31 @@ use super::Error;
 
 /// **A firmware's refusal reaches the caller as the reason it is**. No QEMU machine this tree boots can be made to refuse a
 /// reset (`virt` always has PSCI and SRST, and `q35` resets or exits), so the mapping is pinned
-/// here: each firmware code to its error, and each error back through the decode a caller
-/// uses.
+/// here: each firmware code to its reason, and each reason back through the answer a caller
+/// reads.
 #[test]
 fn a_reset_refusal_maps_to_its_reason_and_survives_the_wire() {
-    use crate::reboot::{from_psci, from_sbi};
-    assert_eq!(from_psci(-1), Error::ResetNotSupported);
-    assert_eq!(from_psci(-3), Error::ResetDenied);
-    assert_eq!(from_psci(-2), Error::ResetDidNotHappen);
-    assert_eq!(from_psci(0), Error::ResetDidNotHappen);
-    assert_eq!(from_sbi(-2), Error::ResetNotSupported);
-    assert_eq!(from_sbi(-4), Error::ResetDenied);
-    assert_eq!(from_sbi(-1), Error::ResetDidNotHappen);
+    use crate::reboot::{
+        NO_RESET_MECHANISM, RESET_DENIED, RESET_DID_NOT_HAPPEN, RESET_NOT_SUPPORTED, from_psci,
+        from_sbi,
+    };
+    assert_eq!(from_psci(-1), RESET_NOT_SUPPORTED);
+    assert_eq!(from_psci(-3), RESET_DENIED);
+    assert_eq!(from_psci(-2), RESET_DID_NOT_HAPPEN);
+    assert_eq!(from_psci(0), RESET_DID_NOT_HAPPEN);
+    assert_eq!(from_sbi(-2), RESET_NOT_SUPPORTED);
+    assert_eq!(from_sbi(-4), RESET_DENIED);
+    assert_eq!(from_sbi(-1), RESET_DID_NOT_HAPPEN);
     let all = [
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
+        NO_RESET_MECHANISM,
+        RESET_NOT_SUPPORTED,
+        RESET_DENIED,
+        RESET_DID_NOT_HAPPEN,
     ];
-    for (i, e) in all.iter().enumerate() {
-        assert_eq!(Error::try_from(*e as i64), Ok(*e), "{e:?}");
-        assert!(!all[i + 1..].contains(e), "{e:?} is listed twice");
+    for (i, reason) in all.iter().enumerate() {
+        let answer = crate::system_call::reboot::reboot(1).answer([0, *reason, 0, 0, 0, 0]);
+        assert_eq!(answer, Ok([0, *reason]), "{reason}");
+        assert!(!all[i + 1..].contains(reason), "{reason} is listed twice");
     }
 }
 
@@ -65,10 +69,11 @@ fn every_error_round_trips_through_try_from() {
         Error::StillAlive,
         Error::NotSupervised,
         Error::Gone,
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
+        Error::InvalidArgument,
+        Error::WrongState,
+        Error::TableFull,
+        Error::SystemTableFull,
+        Error::SlotOccupied,
     ];
     for &e in ALL {
         assert_eq!(Error::try_from(e as i64), Ok(e));
@@ -80,7 +85,7 @@ fn every_error_round_trips_through_try_from() {
 /// unchanged, rather than being silently mapped onto the nearest variant.
 #[test]
 fn non_errors_hand_the_word_back() {
-    for word in [0, 1, 4096, -16, -99, i64::MIN, i64::MAX] {
+    for word in [0, 1, 4096, -21, -99, i64::MIN, i64::MAX] {
         assert_eq!(Error::try_from(word), Err(word));
     }
 }
@@ -182,6 +187,24 @@ fn reserved_numbers_are_never_reused() {
     }
 }
 
+/// A retired error code is never reused. The codes no kernel answers any more either decode to
+/// a variant kept as reserved, which holds its number, or, for a variant that left [`Error`], do
+/// not decode at all, so a later code cannot take one.
+#[test]
+fn reserved_error_codes_are_never_reused() {
+    // Kept as reserved variants: an undefined method, value or system call faults instead.
+    for (error, code) in [(Error::BadMethod, -5), (Error::BadSystemCall, -6)] {
+        assert_eq!(
+            error as i64, code,
+            "{error:?} keeps the code it was answered under"
+        );
+    }
+    // Left `Error`: the reboot object's four reasons, which its answer carries in word 1.
+    for code in -15..=-12 {
+        assert_eq!(Error::try_from(code), Err(code), "{code} is reserved");
+    }
+}
+
 macro_rules! pinned {
     ($($path:path => $expected:expr,)*) => {
         $(assert_eq!($path, $expected, stringify!($path));)*
@@ -211,32 +234,38 @@ fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
         crate::SYSTEM_CALL_EXIT_THREAD => 4,
         crate::CAPABILITY_TABLE_SLOTS => 64,
         crate::INTERFACE_ID => 1,
-        crate::address_space::MAP_INTO => 0,
+        crate::address_space::MAP_INTO => 0x0200,
         crate::address_space::MAP_READ_ONLY => 0,
         crate::address_space::MAP_READ_WRITE => 1,
         crate::address_space::MAP_CODE => 2,
-        crate::address_space::LIST => 1,
-        crate::address_space::UNMAP => 2,
-        crate::address_space::ADDRESS_WAIT => 3,
-        crate::address_space::ADDRESS_WAKE => 4,
+        crate::address_space::LIST => 0x0201,
+        crate::address_space::UNMAP => 0x0202,
+        crate::address_space::ADDRESS_WAIT => 0x0203,
+        crate::address_space::ADDRESS_WAKE => 0x0204,
         crate::console::WRITE => 0,
         crate::fault::FAULT_RENDEZVOUS_SLOT => 63,
         crate::fault::EVENT_FAULT => 1,
         crate::fault::EVENT_EXIT => 2,
+        crate::fault::EVENT_ARGUMENT => 3,
+        crate::fault::ARGUMENT_METHOD_MASK => 0xFFFF,
+        crate::fault::ARGUMENT_SYSTEM_CALL_SHIFT => 16,
+        crate::fault::ARGUMENT_SYSTEM_CALL_MASK => 0xFF,
+        crate::fault::ARGUMENT_WORDS_SHIFT => 24,
+        crate::fault::ARGUMENT_WORDS_MASK => 0x3F,
         crate::address_wait::WIDTH_8_BITS => 0,
         crate::address_wait::WIDTH_16_BITS => 1,
         crate::address_wait::WIDTH_32_BITS => 2,
         crate::address_wait::WIDTH_64_BITS => 3,
         crate::address_wait::WIDTH_MASK => 3,
         crate::address_wait::PRIVATE => 128,
-        crate::interrupt::WAIT => 0,
-        crate::interrupt::ACKNOWLEDGE => 1,
-        crate::memory_region::MAP => 0,
-        crate::memory_region::RETYPE => 1,
-        crate::memory_region::RETYPE_OBJECT => 2,
-        crate::memory_region::SPLIT => 3,
-        crate::memory_region::DESTROY => 4,
-        crate::memory_region::USAGE => 5,
+        crate::interrupt::WAIT => 0x0A00,
+        crate::interrupt::ACKNOWLEDGE => 0x0A01,
+        crate::memory_region::MAP => 0x0700,
+        crate::memory_region::RETYPE => 0x0701,
+        crate::memory_region::RETYPE_OBJECT => 0x0702,
+        crate::memory_region::SPLIT => 0x0703,
+        crate::memory_region::DESTROY => 0x0704,
+        crate::memory_region::USAGE => 0x0705,
     }
 }
 
@@ -244,10 +273,10 @@ fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
 #[test]
 fn the_middle_object_modules_are_pinned() {
     pinned! {
-        crate::notification::SIGNAL => 0,
-        crate::notification::WAIT => 1,
-        crate::notification::POLL => 2,
-        crate::notification::BIND => 3,
+        crate::notification::SIGNAL => 0x0400,
+        crate::notification::WAIT => 0x0401,
+        crate::notification::POLL => 0x0402,
+        crate::notification::BIND => 0x0403,
         crate::notification::BOUND => 2,
         crate::object_type::RENDEZVOUS => 1,
         crate::object_type::ADDRESS_SPACE => 2,
@@ -255,24 +284,28 @@ fn the_middle_object_modules_are_pinned() {
         crate::object_type::NOTIFICATION => 4,
         crate::object_type::TIMER => 5,
         crate::object_type::PROCESS => 6,
-        crate::page_frame::MAP => 0,
-        crate::page_frame::REVOKE => 1,
-        crate::page_frame::SLICE => 2,
-        crate::port_range::REVOKE => 1,
-        crate::process::DESTROY => 0,
-        crate::reboot::REBOOT => 0,
-        crate::rendezvous::SEND => 0,
-        crate::rendezvous::RECEIVE => 1,
-        crate::rendezvous::SEND_CAPABILITY => 2,
-        crate::rendezvous::RECEIVE_CAPABILITY => 3,
-        crate::rendezvous::CALL => 4,
-        crate::rendezvous::REAP => 5,
-        crate::rendezvous::SURVEY => 6,
-        crate::rendezvous::BADGE => 7,
+        crate::page_frame::MAP => 0x0800,
+        crate::page_frame::REVOKE => 0x0801,
+        crate::page_frame::SLICE => 0x0802,
+        crate::port_range::REVOKE => 0x0C01,
+        crate::process::DESTROY => 0x0600,
+        crate::reboot::REBOOT => 0x0D00,
+        crate::reboot::NO_RESET_MECHANISM => 1,
+        crate::reboot::RESET_NOT_SUPPORTED => 2,
+        crate::reboot::RESET_DENIED => 3,
+        crate::reboot::RESET_DID_NOT_HAPPEN => 4,
+        crate::rendezvous::SEND => 0x0100,
+        crate::rendezvous::RECEIVE => 0x0101,
+        crate::rendezvous::SEND_CAPABILITY => 0x0102,
+        crate::rendezvous::RECEIVE_CAPABILITY => 0x0103,
+        crate::rendezvous::CALL => 0x0104,
+        crate::rendezvous::REAP => 0x0105,
+        crate::rendezvous::SURVEY => 0x0106,
+        crate::rendezvous::BADGE => 0x0107,
         crate::rendezvous::NO_CAPABILITY => 0xFFFF_FFFF_FFFF_FFFF,
         crate::rendezvous::REPLY_DELIVERED => 1,
-        crate::reply::REPLY => 0,
-        crate::reply::REPLY_CAPABILITY => 1,
+        crate::reply::REPLY => 0x0900,
+        crate::reply::REPLY_CAPABILITY => 0x0901,
         crate::rights::READ => 1,
         crate::rights::WRITE => 2,
         crate::rights::GRANT => 4,
@@ -297,14 +330,14 @@ fn the_last_object_modules_are_pinned() {
         crate::survey::record::NO_CPU => 0xFFFF_FFFF_FFFF_FFFF,
         crate::survey::record::CPU_TIME => 2,
         crate::survey::record::PROCESS => 3,
-        crate::thread_control_block::CONFIGURE => 0,
-        crate::thread_control_block::CAPABILITY_INSERT => 1,
-        crate::thread_control_block::START => 2,
-        crate::thread_control_block::SET_THREAD_POINTER => 3,
-        crate::thread_control_block::SUSPEND => 4,
-        crate::thread_control_block::RESUME => 5,
-        crate::timer::ARM => 0,
-        crate::timer::CANCEL => 1,
+        crate::thread_control_block::CONFIGURE => 0x0300,
+        crate::thread_control_block::CAPABILITY_INSERT => 0x0301,
+        crate::thread_control_block::START => 0x0302,
+        crate::thread_control_block::SET_THREAD_POINTER => 0x0303,
+        crate::thread_control_block::SUSPEND => 0x0304,
+        crate::thread_control_block::RESUME => 0x0305,
+        crate::timer::ARM => 0x0500,
+        crate::timer::CANCEL => 0x0501,
         crate::usage::SIZE_PAGES => 0,
         crate::usage::COMMITTED => 1,
         crate::usage::FRAMES => 2,
@@ -312,10 +345,10 @@ fn the_last_object_modules_are_pinned() {
         crate::usage::ADDRESS_SPACES => 4,
         crate::usage::THREADS => 5,
         crate::usage::CHILDREN => 6,
-        crate::virtual_io::READ_REGISTER => 0,
-        crate::virtual_io::WRITE_REGISTER => 1,
-        crate::virtual_io::SETUP_QUEUE => 2,
-        crate::virtual_io::NOTIFY => 3,
+        crate::virtual_io::READ_REGISTER => 0x0B00,
+        crate::virtual_io::WRITE_REGISTER => 0x0B01,
+        crate::virtual_io::SETUP_QUEUE => 0x0B02,
+        crate::virtual_io::NOTIFY => 0x0B03,
         crate::virtual_io::DIRECT_MEMORY_ACCESS_REGION_BASE_PHYSICAL_ADDRESS_WORD_OFFSET => 4088,
         crate::virtual_io::QUEUE_ENTRIES => 8,
         crate::virtual_io::DESCRIPTOR_TABLE_OFFSET_BYTES => 0x000,
@@ -342,10 +375,11 @@ fn every_error_is_pinned_to_its_number() {
         (Error::StillAlive, -9),
         (Error::NotSupervised, -10),
         (Error::Gone, -11),
-        (Error::NoResetMechanism, -12),
-        (Error::ResetNotSupported, -13),
-        (Error::ResetDenied, -14),
-        (Error::ResetDidNotHappen, -15),
+        (Error::InvalidArgument, -16),
+        (Error::WrongState, -17),
+        (Error::TableFull, -18),
+        (Error::SystemTableFull, -19),
+        (Error::SlotOccupied, -20),
     ];
     for (error, number) in all {
         assert_eq!(error as i64, number, "{error:?}");
@@ -563,10 +597,11 @@ fn every_error_prints_a_distinct_sentence() {
         Error::StillAlive,
         Error::NotSupervised,
         Error::Gone,
-        Error::NoResetMechanism,
-        Error::ResetNotSupported,
-        Error::ResetDenied,
-        Error::ResetDidNotHappen,
+        Error::InvalidArgument,
+        Error::WrongState,
+        Error::TableFull,
+        Error::SystemTableFull,
+        Error::SlotOccupied,
     ];
     let mut seen = HashSet::new();
     for error in errors {

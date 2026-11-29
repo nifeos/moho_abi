@@ -29,5 +29,5 @@ pub const TIMER: u64 = 5;
 /// the address space they run in, its threads, and its supervision. The page is the creator's
 /// region's, which is what pays for it. `RETYPE_OBJECT`'s second word names the address space the
 /// process holds, a `WRITE` capability that is consumed as `CONFIGURE` consumes one. See
-/// [`super::process`]. *(Number provisional.)*
+/// [`super::process`]. *(Number stable.)*
 pub const PROCESS: u64 = 6;

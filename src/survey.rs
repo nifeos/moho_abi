@@ -79,10 +79,9 @@ pub mod record {
     /// **Whether this kernel answers a record.** The one enumeration of the selector space, so
     /// adding a record is an edit here and an arm in the kernel's walk rather than a hunt.
     ///
-    /// The caller refuses an unknown record with [`crate::Error::BadMethod`] *before* walking
-    /// the domain, which is why this is a predicate rather than a `match` folded into the
-    /// extraction: a bad selector must be refused even when the domain is empty and there is no
-    /// thread to extract anything from.
+    /// An unknown record faults the caller *before* the kernel walks the domain, which is why
+    /// this is a predicate rather than a `match` folded into the extraction: a bad selector must
+    /// fault even when the domain is empty and there is no thread to extract anything from.
     #[must_use]
     pub const fn is_known(record: u64) -> bool {
         matches!(record, STATE | PLACEMENT | CPU_TIME | PROCESS)

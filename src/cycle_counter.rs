@@ -13,7 +13,7 @@ pub enum CycleMeaning {
     /// `cycle` control and status register (CSR), the user-mode shadow of `mcycle`, opened by `scounteren.CY`.
     ///
     /// **Not necessarily the counter the kernel's own bench probe reads.** The kernel asks
-    /// firmware for a cycle counter through the SBI's performance monitoring unit (PMU) extension, and firmware may answer with a
+    /// firmware for a cycle counter through the Supervisor Binary Interface (SBI) performance monitoring unit (PMU) extension, and firmware may answer with a
     /// programmable one (`hpmcounter3` on QEMU's `rva23s64` model) rather than `mcycle`.
     /// Both count core cycles, but a program comparing its own reads with the kernel's
     /// `bench-probe` lines cannot tell from this value whether they are one counter. Saying

@@ -7,6 +7,13 @@
 # `rights`. The same error for any other cause is listed: an empty slot named in an argument word,
 # a thread or object that no longer exists, a right on another capability, or a refusal whatever
 # the rights.
+#
+# A method's `number` is its object's kind in bits 15 to 8 and its index in bits 7 to 0, so no two
+# methods share a number and a call on another kind of object answers `WrongObject`. A kind that
+# `object_type` makes is that object type's number. Each argument's `bits` are the bits the method
+# defines in that word; a word the method does not list defines none. An enumerated word lists
+# `values` instead, separated by ", ", and holds one of them; its bits are their union. A word
+# outside its bits or its values faults the caller, as an undefined method or system call does.
 
 [[system_call]]
 name = "EXIT"
@@ -28,7 +35,8 @@ blank_line_before = false
 arguments = []
 answers = []
 doc = '''
-`yield()`: give up the CPU without blocking. Needs no capability, as `exit` needs none.
+`yield()`: give up the CPU without blocking. Needs no capability, as `exit` needs none. It
+defines no word, so a trap that leaves a stale register in one faults the caller.
 '''
 
 [[system_call]]
@@ -55,7 +63,8 @@ assert_eq!([SYSTEM_CALL_EXIT, SYSTEM_CALL_YIELD, SYSTEM_CALL_INVOKE], [0, 1, 2])
 
 // Sending on a rendezvous is a method number, not a system call number. Adding an operation to the
 // system is a new method here; adding a *system call* is a design fork.
-assert_eq!(rendezvous::SEND, 0);
+// The high byte names the kind of object, so no other object has a method with this number.
+assert_eq!(rendezvous::SEND, 0x0100);
 ```
 '''
 
@@ -88,13 +97,13 @@ thread of its process the process ends too, as [`SYSTEM_CALL_EXIT`] would end it
 `word`, if not zero, names a 32-bit word in the caller's own space: once the thread has left
 user mode for good the kernel stores zero there and wakes every address wait waiter on it, so a joiner
 may free the thread's stack. An unmapped or misaligned word is skipped, never a reason not to
-exit. *(Number provisional.)*
+exit. *(Number stable.)*
 '''
 
 [[method]]
 object = "rendezvous"
 name = "SEND"
-number = 0
+number = 0x0100
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["Gone", "NotPermitted"]
@@ -120,7 +129,7 @@ inside the send. A byte-sink contract can build on the difference.
 [[method]]
 object = "rendezvous"
 name = "RECEIVE"
-number = 1
+number = 0x0101
 rights = ["READ"]
 refusals = ["Gone"]
 arguments = []
@@ -141,7 +150,7 @@ plain `RECEIVE` never does): a [`SEND_CAPABILITY`]'s is dropped and a [`CALL`] g
 [[method]]
 object = "rendezvous"
 name = "SEND_CAPABILITY"
-number = 2
+number = 0x0102
 rights = ["WRITE"]
 refusals = ["NoSuchSlot", "NotPermitted", "Gone"]
 arguments = [
@@ -165,7 +174,7 @@ dropped, on either arrival order.
 [[method]]
 object = "rendezvous"
 name = "RECEIVE_CAPABILITY"
-number = 3
+number = 0x0103
 rights = ["READ"]
 refusals = ["Gone"]
 arguments = []
@@ -186,7 +195,7 @@ until a message arrives.** The kernel chooses a free slot; for a [`CALL`] it hol
 [[method]]
 object = "rendezvous"
 name = "CALL"
-number = 4
+number = 0x0104
 rights = ["WRITE"]
 refusals = ["Gone", "NotPermitted"]
 arguments = [
@@ -208,9 +217,9 @@ Reply.
 [[method]]
 object = "rendezvous"
 name = "REAP"
-number = 5
+number = 0x0105
 rights = ["READ"]
-refusals = ["StillAlive", "NotSupervised", "NotPermitted"]
+refusals = ["StillAlive", "NotSupervised", "WrongState", "NotPermitted"]
 arguments = [
     { name = "thread_id", bits = "u64::MAX" },
 ]
@@ -221,7 +230,7 @@ Needs `READ`, and the thread's recorded fault rendezvous must *be* this rendezvo
 
 - [`crate::Error::StillAlive`]: not dead yet. Killing stays with `memory_region::DESTROY`.
 - [`crate::Error::NotSupervised`]: one error for not yours, already collected, or a stale thread id.
-- [`crate::Error::NotPermitted`]: the corpse's region cannot be reclaimed yet (live children).
+- [`crate::Error::WrongState`]: the corpse's region cannot be reclaimed yet (live children).
 
 # BUGS
 - `NotPermitted` has a second, unmeasured cause.
@@ -230,19 +239,19 @@ Needs `READ`, and the thread's recorded fault rendezvous must *be* this rendezvo
 [[method]]
 object = "rendezvous"
 name = "SURVEY"
-number = 6
+number = 0x0106
 rights = ["ENUMERATE"]
-refusals = ["BadMethod"]
+refusals = []
 arguments = [
     { name = "cursor", bits = "u64::MAX" },
-    { name = "record", bits = "survey::record::STATE | survey::record::PLACEMENT | survey::record::CPU_TIME | survey::record::PROCESS" },
+    { name = "record", values = "survey::record::STATE, survey::record::PLACEMENT, survey::record::CPU_TIME, survey::record::PROCESS" },
 ]
 answers = ["next_cursor", "thread_id", "word"]
 doc = '''
 `invoke(capability, SURVEY, cursor, record, 0)` -> `(next_cursor, thread_id, word)`: **read one entry of the
 domain this rendezvous supervises**, the threads whose fault
 rendezvous is this one. `record` picks the word ([`survey::record`](super::survey::record)); an
-unknown one is [`crate::Error::BadMethod`], refused before the walk.
+unknown one faults the caller before the walk.
 
 Needs [`rights::ENUMERATE`](super::rights::ENUMERATE), not `READ`: a domain names its members and
 does not act on them. Without it: `NotPermitted`, never an empty domain.
@@ -253,9 +262,9 @@ Each call is its own snapshot, never a lock held across the walk.
 [[method]]
 object = "rendezvous"
 name = "BADGE"
-number = 7
+number = 0x0107
 rights = ["GRANT"]
-refusals = ["NotPermitted", "OutOfMemory"]
+refusals = ["InvalidArgument", "WrongState", "TableFull"]
 arguments = [
     { name = "badge", bits = "u64::MAX" },
 ]
@@ -266,9 +275,11 @@ x0 as `memory_region::RETYPE_OBJECT` answers, or a negative [`crate::Error`]. Th
 rendezvous with the same rights plus `badge`, which the kernel delivers to the server when its
 holder sends here, so a server serving many clients on one rendezvous tells them apart.
 
-Needs `GRANT`, a delegation-class power. Refuses a `badge` of 0 (the unbadged value) and a
-source already badged: a badge is set once (seL4's rule), so a holder can trust the one it was
-given. It rides through a later [`SEND_CAPABILITY`], because that copies the object.
+Needs `GRANT`, a delegation-class power. A `badge` of 0 (the unbadged value) is
+[`crate::Error::InvalidArgument`], and a source already badged is [`crate::Error::WrongState`]:
+a badge is set once (seL4's rule), so a holder can trust the one it was given. A full capability
+table is [`crate::Error::TableFull`]. The badge rides through a later [`SEND_CAPABILITY`], because
+that copies the object.
 '''
 
 [[value]]
@@ -295,7 +306,7 @@ Reply did not fit the table arrives with `x1 ==` [`NO_CAPABILITY`] and `x4 == 0`
 [[method]]
 object = "reply"
 name = "REPLY"
-number = 0
+number = 0x0900
 blank_line_before = false
 rights = ["WRITE"]
 refusals = []
@@ -312,7 +323,7 @@ consume this capability (a second use is [`crate::Error::NoSuchSlot`]).
 [[method]]
 object = "reply"
 name = "REPLY_CAPABILITY"
-number = 1
+number = 0x0901
 rights = ["WRITE"]
 refusals = ["NoSuchSlot", "NotPermitted"]
 arguments = [
@@ -335,17 +346,20 @@ reach the caller: [`REPLY`], carrying one capability (each socket is its own cap
 [[method]]
 object = "memory_region"
 name = "MAP"
-number = 0
+number = 0x0700
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["OutOfMemory", "BadPointer"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
+    { name = "mode", values = "address_space::MAP_READ_WRITE" },
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP, virtual_address, _, _)` -> 0. Retype one page out of the memory region and map it, writable,
-at `virtual_address` in the caller's own address space. The page and any page tables it needs both come
+`invoke(capability, MAP, virtual_address, mode, _)` -> 0. Retype one page out of the memory region and map it
+at `virtual_address` in the caller's own address space. `mode` is
+[`MAP_READ_WRITE`](super::address_space::MAP_READ_WRITE), the one mode a fresh page admits; any
+other mode faults the caller, [`MAP_READ_ONLY`](super::address_space::MAP_READ_ONLY) (0) included. The page and any page tables it needs both come
 from the memory region; the kernel allocates nothing. Returns `OutOfMemory` when the memory region is
 exhausted (the *process* is out of budget, not the kernel).
 '''
@@ -353,9 +367,9 @@ exhausted (the *process* is out of budget, not the kernel).
 [[method]]
 object = "memory_region"
 name = "RETYPE"
-number = 1
+number = 0x0701
 rights = ["WRITE"]
-refusals = ["OutOfMemory"]
+refusals = ["OutOfMemory", "TableFull"]
 arguments = [
     { name = "pages", bits = "u64::MAX" },
 ]
@@ -368,18 +382,18 @@ and return the slot it landed in.
 Nothing is mapped: the caller decides where to map it, and
 may delegate it first. This is the split that makes a page a first-class, delegatable object
 rather than something mapped in one shot. `OutOfMemory` when the run does not fit, and then
-the region's budget is untouched; also when the caller's capability table is full, and then
+the region's budget is untouched. `TableFull` when the caller's capability table is full, and then
 the run is spent, exactly as a single page always was.
 '''
 
 [[method]]
 object = "memory_region"
 name = "RETYPE_OBJECT"
-number = 2
+number = 0x0702
 rights = ["WRITE"]
-refusals = ["BadMethod", "OutOfMemory", "NoSuchSlot", "WrongObject", "NotPermitted"]
+refusals = ["OutOfMemory", "SystemTableFull", "TableFull", "NoSuchSlot", "WrongObject", "NotPermitted"]
 arguments = [
-    { name = "object_type", bits = "object_type::RENDEZVOUS | object_type::ADDRESS_SPACE | object_type::THREAD_CONTROL_BLOCK | object_type::NOTIFICATION | object_type::TIMER | object_type::PROCESS" },
+    { name = "object_type", values = "object_type::RENDEZVOUS, object_type::ADDRESS_SPACE, object_type::THREAD_CONTROL_BLOCK, object_type::NOTIFICATION, object_type::TIMER, object_type::PROCESS" },
     { name = "space", bits = "u64::MAX" },
     { name = "floor", bits = "u64::MAX" },
 ]
@@ -393,17 +407,17 @@ capability at the returned slot. One object per page.
 produced a kernel object is **pinned**: [`DESTROY`] reclaims it once the objects are torn down.
 `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
 space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
-free one; a `std` program passes the first slot past those the runtime reserves. `BadMethod` for an unknown
-`object_type`; `OutOfMemory` when the memory region, the object registry or the capability table is
-exhausted.
+free one; a `std` program passes the first slot past those the runtime reserves. An unknown
+`object_type` faults the caller; `OutOfMemory` when the memory region is exhausted, `SystemTableFull` when the
+kernel's object registry is, and `TableFull` when the caller's capability table is.
 '''
 
 [[method]]
 object = "memory_region"
 name = "SPLIT"
-number = 3
+number = 0x0703
 rights = ["WRITE"]
-refusals = ["OutOfMemory"]
+refusals = ["OutOfMemory", "SystemTableFull", "TableFull"]
 arguments = [
     { name = "pages", bits = "u64::MAX" },
 ]
@@ -414,40 +428,40 @@ a **new child memory region**, and return the slot holding a full-rights capabil
 untyped-retype-into-untyped: a spawner splits a child its own region so it can be reclaimed
 independently. This memory region is then marked as having children and can no longer be `DESTROY`ed
 (its pages are committed; the child frees them at its own `DESTROY`). `OutOfMemory` when the
-budget or region table is exhausted or the capability table is full; `NotPermitted` without
-`WRITE`.
+budget is exhausted, `SystemTableFull` when the kernel's region table is, and `TableFull` when the
+caller's capability table is; `NotPermitted` without `WRITE`.
 '''
 
 [[method]]
 object = "memory_region"
 name = "DESTROY"
-number = 4
+number = 0x0704
 rights = ["WRITE"]
-refusals = ["NotPermitted"]
+refusals = ["WrongState"]
 arguments = []
 answers = []
 doc = '''
 `invoke(capability, DESTROY, _, _, _)` -> 0. **Reclaim this region and every object retyped from
 it** (object revocation, the region-owner's half). The objects are torn down and their pages
 returned; every capability to them goes stale on next use (generational names, no derivation
-tree to walk). `NotPermitted` while a live thread still occupies the region, or if it has
-been `SPLIT` into children (destroy the children first), or without `WRITE`.
+tree to walk). `WrongState` while a live thread still occupies the region, or if it has
+been `SPLIT` into children (destroy the children first); `NotPermitted` without `WRITE`.
 '''
 
 [[method]]
 object = "memory_region"
 name = "USAGE"
-number = 5
+number = 0x0705
 rights = ["ENUMERATE"]
-refusals = ["BadMethod", "Gone"]
+refusals = ["Gone"]
 arguments = [
-    { name = "record", bits = "usage::SIZE_PAGES | usage::COMMITTED | usage::FRAMES | usage::RENDEZVOUS | usage::ADDRESS_SPACES | usage::THREADS | usage::CHILDREN" },
+    { name = "record", values = "usage::SIZE_PAGES, usage::COMMITTED, usage::FRAMES, usage::RENDEZVOUS, usage::ADDRESS_SPACES, usage::THREADS, usage::CHILDREN" },
 ]
 answers = ["pages"]
 doc = '''
 `invoke(capability, USAGE, record, _, _)` -> pages: **how much of this region has been spent, and on
-what**, for a `record` from [`usage`](super::usage) . Needs `ENUMERATE` alone, the right a lister of mappings needs. `BadMethod` for an unknown
-record, checked first; [`crate::Error::Gone`] for a region already reclaimed.
+what**, for a `record` from [`usage`](super::usage) . Needs `ENUMERATE` alone, the right a lister of mappings needs. An unknown
+record faults the caller, checked first; [`crate::Error::Gone`] for a region already reclaimed.
 
 # BUGS
 - **A subtree record walks the whole region table under the region lock, interrupts masked**:
@@ -457,20 +471,22 @@ record, checked first; [`crate::Error::Gone`] for a region already reclaimed.
 [[method]]
 object = "page_frame"
 name = "MAP"
-number = 0
+number = 0x0800
 blank_line_before = false
 rights = ["READ", "WRITE"]
 refusals = ["BadPointer", "OutOfMemory", "NotPermitted", "NoSuchSlot", "WrongObject"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
-    { name = "writable", bits = "1", type = "bool" },
+    { name = "mode", values = "address_space::MAP_READ_ONLY, address_space::MAP_READ_WRITE" },
     { name = "memory_region_slot", bits = "u64::MAX" },
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP, virtual_address, writable, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
-caller's own address space. `writable` != 0 maps it read/write (needs `WRITE` on the frame); `0`
-maps it read-only (needs `READ`). Page tables to reach `virtual_address` come from the memory region named by
+`invoke(capability, MAP, virtual_address, mode, memory_region_slot)` -> 0. Map this frame at `virtual_address` in the
+caller's own address space. `mode` is [`MAP_READ_WRITE`](super::address_space::MAP_READ_WRITE)
+to map it read/write (needs `WRITE` on the frame) or [`MAP_READ_ONLY`](super::address_space::MAP_READ_ONLY)
+to map it read-only (needs `READ`); [`MAP_CODE`](super::address_space::MAP_CODE) and any other
+value fault the caller. Page tables to reach `virtual_address` come from the memory region named by
 `memory_region_slot`, so the kernel allocates nothing. `BadPointer` for a misaligned or high
 `virtual_address`, `OutOfMemory` when that memory region is exhausted, and `NotPermitted` for a writable mapping of
 a page this space already maps as code (W^X: no page is writable through one mapping and
@@ -484,7 +500,7 @@ meant to outlive the memory region needs its tables from a region that lives as 
 [[method]]
 object = "page_frame"
 name = "REVOKE"
-number = 1
+number = 0x0801
 rights = ["GRANT"]
 refusals = []
 arguments = []
@@ -504,9 +520,9 @@ device.
 [[method]]
 object = "page_frame"
 name = "SLICE"
-number = 2
+number = 0x0802
 rights = ["GRANT"]
-refusals = ["BadPointer", "OutOfMemory"]
+refusals = ["InvalidArgument", "TableFull"]
 arguments = [
     { name = "first", bits = "u64::MAX" },
     { name = "count", bits = "u64::MAX" },
@@ -519,24 +535,25 @@ pool's holder hands a client exactly its window, as a run-naming Frame foresaw.
 
 - Needs `GRANT`: a revoke is scoped to the exact run (what `page_frame::REVOKE` owes an
   overlapping run), so a slice escapes its source's revoke, a delegation-class power.
-- [`crate::Error::BadPointer`] for `count` of 0 or a range past the run's end.
+- [`crate::Error::InvalidArgument`] for `count` of 0 or a range past the run's end.
+- [`crate::Error::TableFull`] when the caller's capability table is full.
 '''
 
 [[method]]
 object = "address_space"
 name = "MAP_INTO"
-number = 0
+number = 0x0200
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["OutOfMemory", "NotPermitted", "NoSuchSlot", "WrongObject", "BadPointer"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
+    { name = "mode", values = "MAP_READ_ONLY, MAP_READ_WRITE, MAP_CODE" },
     { name = "frame_slot", bits = "u64::MAX" },
-    { name = "mode", bits = "MAP_READ_ONLY | MAP_READ_WRITE | MAP_CODE" },
 ]
 answers = []
 doc = '''
-`invoke(capability, MAP_INTO, virtual_address, frame_slot, mode)` -> 0. Map the frame in `frame_slot` into THIS
+`invoke(capability, MAP_INTO, virtual_address, mode, frame_slot)` -> 0. Map the frame in `frame_slot` into THIS
 address space at `virtual_address`, read-only or read/write. Needs `WRITE` on the address-space capability;
 the frame capability needs `READ` for a read-only mapping, `WRITE` for a writable one, the
 [`page_frame::MAP`](super::page_frame::MAP) rule verbatim. Page tables and the revocation record are paid from the space's own
@@ -545,9 +562,9 @@ invisible to revocation. A `MAP_READ_WRITE` of a page the space already maps as 
 one it already maps writable, is refused with `NotPermitted`: no page is writable through one
 mapping and executable through another in one address space (W^X). The same frame
 writable in one space and code in another maps.
-A `DeviceFrame` maps device-typed and never executable, and is shaped by its rights, not by
-`mode`: with `WRITE` it maps read/write whatever `mode` says, and with `READ` alone it maps
-read-only, where `mode` must be `MAP_READ_ONLY` and anything else is `NotPermitted`.
+A `DeviceFrame` maps device-typed and never executable, as `mode` says, under the frame rule:
+`MAP_READ_WRITE` needs `WRITE`, `MAP_READ_ONLY` needs `READ` and maps read-only even when the
+capability holds `WRITE`, and `MAP_CODE` is `NotPermitted`.
 '''
 
 [[value]]
@@ -555,7 +572,8 @@ object = "address_space"
 name = "MAP_READ_ONLY"
 number = 0
 doc = '''
-`MAP_INTO`'s third argument: how to map the frame. Read-only, read/write, or executable
+The mode of a map, in word 3 of [`MAP_INTO`], [`page_frame::MAP`](super::page_frame::MAP) and
+[`memory_region::MAP`](super::memory_region::MAP): how to map the page. Read-only, read/write, or executable
 code. Code is W^X: mapped read and execute,
 never writable, and the kernel makes the I-cache coherent with the loader's data writes.
 '''
@@ -581,9 +599,9 @@ Map executable code: readable and executable, never writable (W^X).
 [[method]]
 object = "address_space"
 name = "LIST"
-number = 1
+number = 0x0201
 rights = ["ENUMERATE"]
-refusals = ["BadPointer"]
+refusals = ["InvalidArgument"]
 arguments = [
     { name = "cursor", bits = "u64::MAX" },
 ]
@@ -596,16 +614,16 @@ mappings one entry per call, changing none, with `rendezvous::SURVEY`'s cursors 
   [`MAP_READ_WRITE`] or [`MAP_CODE`]. A `DeviceFrame` mapping reads as `MAP_READ_WRITE` or
   `MAP_READ_ONLY`, as it was mapped.
 - Start with `cursor = 0` and feed each `next_cursor` back; `moho_abi::survey::DONE` means finished.
-  A cursor this space's log never minted is [`crate::Error::BadPointer`], and any other negative first word is an [`crate::Error`].
+  A cursor this space's log never minted is [`crate::Error::InvalidArgument`], and any other negative first word is an [`crate::Error`].
 - Needs [`rights::ENUMERATE`](super::rights::ENUMERATE), not `WRITE`.
 '''
 
 [[method]]
 object = "address_space"
 name = "UNMAP"
-number = 2
+number = 0x0202
 rights = ["WRITE"]
-refusals = ["BadPointer"]
+refusals = ["BadPointer", "InvalidArgument"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
 ]
@@ -615,8 +633,8 @@ doc = '''
 at `virtual_address`, and no other holder is touched.** Needs `WRITE`, the authority [`MAP_INTO`] takes.
 
 - One page per call; unmapping one page of a run leaves the rest mapped.
-- A `virtual_address` with nothing mapped, misaligned or in the kernel half is [`crate::Error::BadPointer`]
-  and changes nothing. Not idempotent, deliberately. No capability is consumed or changed.
+- A `virtual_address` misaligned or in the kernel half is [`crate::Error::BadPointer`], and one
+  with nothing mapped is [`crate::Error::InvalidArgument`]; either changes nothing. Not idempotent, deliberately. No capability is consumed or changed.
 - The page is gone from every core's translation lookaside buffer (TLB) and from the mapping record before this returns.
 - It reaches a running space: the capability keeps naming a space after a thread runs in it.
 '''
@@ -624,12 +642,12 @@ at `virtual_address`, and no other holder is touched.** Needs `WRITE`, the autho
 [[method]]
 object = "address_space"
 name = "ADDRESS_WAIT"
-number = 3
+number = 0x0203
 rights = ["READ"]
-refusals = ["BadMethod", "WrongObject", "BadPointer", "Gone"]
+refusals = ["InvalidArgument", "BadPointer", "Gone"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
-    { name = "flags", bits = "address_wait::PRIVATE | address_wait::WIDTH_MASK" },
+    { name = "flags", values = "address_wait::PRIVATE | address_wait::WIDTH_32_BITS" },
     { name = "expected", bits = "0xFFFF_FFFF" },
 ]
 answers = ["mismatched"]
@@ -639,22 +657,23 @@ doc = '''
 thread on the word at `virtual_address` in its own space if it still holds `expected`**, checked and parked
 as one step against [`ADDRESS_WAKE`]. Semantics follow the thread system calls as built.
 
-- `flags` is [`super::address_wait::PRIVATE`] `|` [`super::address_wait::WIDTH_32_BITS`], or else `BadMethod`.
-- The capability must name the caller's own space (`WrongObject`) with `READ` (`NotPermitted`).
+- `flags` is [`super::address_wait::PRIVATE`] `|` [`super::address_wait::WIDTH_32_BITS`]; any
+  other value, another width or the shared form included, faults the caller.
+- The capability must name the caller's own space (`InvalidArgument`) with `READ` (`NotPermitted`).
 - `virtual_address` must be 4-aligned, in the user half and mapped readable, else `BadPointer`.
 - `Gone` if ended without a wake. A `0` may be spurious, so a caller re-checks its word. No
-  timeout yet. *(Name and number provisional.)*
+  timeout yet. *(Name provisional; number stable.)*
 '''
 
 [[method]]
 object = "address_space"
 name = "ADDRESS_WAKE"
-number = 4
+number = 0x0204
 rights = ["READ"]
-refusals = ["BadMethod", "WrongObject", "BadPointer"]
+refusals = ["InvalidArgument", "BadPointer"]
 arguments = [
     { name = "virtual_address", bits = "u64::MAX" },
-    { name = "flags", bits = "address_wait::PRIVATE | address_wait::WIDTH_MASK" },
+    { name = "flags", values = "address_wait::PRIVATE | address_wait::WIDTH_32_BITS" },
     { name = "count", bits = "u64::MAX" },
 ]
 answers = ["woken"]
@@ -662,16 +681,16 @@ doc = '''
 `invoke(capability, ADDRESS_WAKE, virtual_address, flags, count)` -> the number of threads woken. **Address wake: release up to `count` threads parked
 by [`ADDRESS_WAIT`] on the word at `virtual_address` in the caller's own space**, oldest first. `u64::MAX` wakes all.
 Refuses what [`ADDRESS_WAIT`] refuses, except that the word need not be mapped: a wake reads no memory.
-*(Name and number provisional.)*
+*(Name provisional; number stable.)*
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "CONFIGURE"
-number = 0
+number = 0x0300
 blank_line_before = false
 rights = ["WRITE"]
-refusals = ["WrongObject", "OutOfMemory", "BadPointer", "NoSuchSlot", "NotPermitted", "Gone"]
+refusals = ["WrongObject", "WrongState", "TableFull", "BadPointer", "NoSuchSlot", "NotPermitted", "Gone"]
 arguments = [
     { name = "entry", bits = "u64::MAX" },
     { name = "user_stack_pointer", bits = "u64::MAX" },
@@ -685,18 +704,18 @@ address, never negative (zero if none could be given). Bind the space in `addres
 and set the EL0 entry and user stack of an embryo thread control block. Needs `WRITE` on both capabilities.
 Semantics follow the thread system calls as built.
 
-- **The capability is consumed; the space's name is not**. A space that already has a holder is refused with `WrongObject`.
+- **The capability is consumed; the space's name is not**. A space that already has a holder is refused with `WrongState`.
 - **A process capability with [`rights::BIND`](super::rights::BIND)** instead joins that process,
-  unconsumed; `OutOfMemory` when it already has as many threads as a current-CPU page admits.
+  unconsumed; `TableFull` when it already has as many threads as a current-CPU page admits.
 - Word 5 (the sixth) is the first thread pointer: zero or a user address, else `BadPointer`.
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "CAPABILITY_INSERT"
-number = 1
+number = 0x0301
 rights = ["WRITE"]
-refusals = ["OutOfMemory", "NoSuchSlot", "WrongObject", "NotPermitted"]
+refusals = ["TableFull", "SlotOccupied", "InvalidArgument", "NoSuchSlot", "WrongObject", "NotPermitted"]
 arguments = [
     { name = "capability_slot", bits = "u64::MAX" },
     { name = "rights", bits = "rights::ALL" },
@@ -713,15 +732,16 @@ before it runs. Needs `WRITE` on the thread control block capability and `GRANT`
 original behavior, so every existing caller is unchanged), and `n` places it in slot
 `n - 1`. The explicit target exists for the supervision rendezvous, which a supervisor puts
 in the reserved [`fault::FAULT_RENDEZVOUS_SLOT`](super::fault::FAULT_RENDEZVOUS_SLOT) rather than wherever
-first-free happened to fall. `OutOfMemory` if the chosen slot is occupied or out of range.
+first-free happened to fall. `SlotOccupied` if the chosen slot is occupied, `InvalidArgument` if it is
+past the table, and `TableFull` if `target` is 0 and the child's table has no free slot.
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "START"
-number = 2
+number = 0x0302
 rights = ["WRITE"]
-refusals = ["NoSuchSlot", "WrongObject", "NotPermitted", "OutOfMemory", "Gone"]
+refusals = ["WrongState", "SystemTableFull", "Gone", "NoSuchSlot"]
 arguments = [
     { name = "argument_0", bits = "u64::MAX" },
     { name = "argument_1", bits = "u64::MAX" },
@@ -735,16 +755,17 @@ an entry context and joins the run queue. **The four arguments are the child's f
 words**, `x0` to `x3` on aarch64, `a0` to `a3` on RISC-V, and `rdi`, `rsi`, `rdx` and `rcx` on
 `x86_64`, passed through unconditionally, which is how a builder hands a worker its input. Word 5
 (the sixth) is the fourth argument, start word 3. A caller with nothing to pass sends zeros.
-**Refuses a half-built thread** (no bound address space, or no entry): a thread control block
-must be whole before it runs. Needs `WRITE`.
+**Refuses a half-built thread** (no bound address space, or no entry) and a started one with
+`WrongState`: a thread control block must be whole before it runs, and runs once.
+`SystemTableFull` when the kernel has no kernel stack to give it. Needs `WRITE`.
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "SET_THREAD_POINTER"
-number = 3
+number = 0x0303
 rights = ["WRITE"]
-refusals = ["WrongObject", "BadPointer", "NoSuchSlot"]
+refusals = ["WrongState", "BadPointer", "NoSuchSlot"]
 arguments = [
     { name = "value", bits = "u64::MAX" },
 ]
@@ -754,19 +775,19 @@ doc = '''
 names**: `TPIDR_EL0` on aarch64, `tp` on riscv64, the `FS` base on `x86_64`. Needs `WRITE`.
 
 - The target is an embryo, which takes the value when it first runs, or the caller, which takes
-  it before this returns; any other started thread is `WrongObject`.
+  it before this returns; any other started thread is `WrongState`.
 - `value` is zero or a user address, else `BadPointer` and nothing changes. The kernel keeps it
   per thread; a program writing its own register is outside this contract.
 
-*(Name and number provisional.)*
+*(Name provisional; number stable.)*
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "SUSPEND"
-number = 4
+number = 0x0304
 rights = ["WRITE"]
-refusals = ["WrongObject", "Gone", "NoSuchSlot"]
+refusals = ["WrongState", "Gone", "NoSuchSlot"]
 arguments = []
 answers = []
 doc = '''
@@ -777,16 +798,16 @@ registers. Needs `WRITE`: the thread control block capability is the whole autho
 - **Stopped when it returns**, even when the thread was running on another core.
 - A thread blocked in IPC stays in it, and stops before its next user instruction once it ends.
 - A thread may suspend itself; the call returns 0 once somebody resumes it. Suspending a
-  suspended thread is 0; an embryo is `WrongObject`. A thread that has exited, died or been doomed
+  suspended thread is 0; an embryo is `WrongState`. A thread that has exited, died or been doomed
   by a `DESTROY`, and is not yet reaped, is `Gone`; once it is reaped, the capability is `NoSuchSlot`.
 '''
 
 [[method]]
 object = "thread_control_block"
 name = "RESUME"
-number = 5
+number = 0x0305
 rights = ["WRITE"]
-refusals = ["WrongObject", "Gone", "NoSuchSlot"]
+refusals = ["WrongState", "Gone", "NoSuchSlot"]
 arguments = []
 answers = []
 doc = '''
@@ -794,7 +815,7 @@ doc = '''
 thread run on from where it stopped**: the saved program counter, every register as it was. Not a re-run.
 Needs `WRITE`.
 
-Resuming a thread that is not suspended is 0 and changes nothing. An embryo is `WrongObject`; a thread that
+Resuming a thread that is not suspended is 0 and changes nothing. An embryo is `WrongState`; a thread that
 has exited, died or been doomed by a `DESTROY`, and is not yet reaped, is `Gone`; once it is reaped, the
 capability is `NoSuchSlot`.
 '''
@@ -802,7 +823,7 @@ capability is `NoSuchSlot`.
 [[method]]
 object = "process"
 name = "DESTROY"
-number = 0
+number = 0x0600
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["Gone"]
@@ -812,13 +833,13 @@ doc = '''
 `invoke(capability, DESTROY, _, _, _)` -> 0. **End the process and every thread in it**: the
 supervisor's kill. Needs `WRITE`. A caller that is itself a member ends with
 it and does not return, as [`SYSTEM_CALL_EXIT`](super::SYSTEM_CALL_EXIT) would. The page stays the region's
-until that region is destroyed; an ended process answers `Gone` to a join.
+until that region is destroyed; an ended process answers `Gone` to a join. *(Number stable.)*
 '''
 
 [[method]]
 object = "notification"
 name = "SIGNAL"
-number = 0
+number = 0x0400
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["Gone"]
@@ -836,7 +857,7 @@ notification has been destroyed. Needs `WRITE`.
 [[method]]
 object = "notification"
 name = "WAIT"
-number = 1
+number = 0x0401
 rights = ["READ"]
 refusals = ["Gone"]
 arguments = []
@@ -854,7 +875,7 @@ not use a word that can land there.
 [[method]]
 object = "notification"
 name = "POLL"
-number = 2
+number = 0x0402
 rights = ["READ"]
 refusals = ["Gone"]
 arguments = []
@@ -867,9 +888,9 @@ nothing was pending. Needs `READ`.
 [[method]]
 object = "notification"
 name = "BIND"
-number = 3
+number = 0x0403
 rights = ["WRITE"]
-refusals = ["NotPermitted", "WrongObject", "Gone", "NoSuchSlot"]
+refusals = ["WrongState", "NotPermitted", "WrongObject", "Gone", "NoSuchSlot"]
 arguments = [
     { name = "thread_control_block_slot", bits = "u64::MAX" },
 ]
@@ -877,7 +898,7 @@ answers = []
 doc = '''
 `invoke(capability, BIND, thread_control_block_slot, _, _)` -> 0. Bind this notification to the thread named by the
 `ThreadControlBlock` capability in `thread_control_block_slot`, embryo or running. Needs `WRITE` on both.
-`NotPermitted` if either is already bound; `WrongObject` if the slot is not a thread;
+`WrongState` if either is already bound; `WrongObject` if the slot is not a thread;
 `Gone` if either object has been destroyed. If the thread is already blocked receiving and
 the word is non-zero, the bind delivers it at once rather than leaving it for later.
 '''
@@ -899,7 +920,7 @@ value there.
 [[method]]
 object = "timer"
 name = "ARM"
-number = 0
+number = 0x0500
 blank_line_before = false
 rights = ["WRITE"]
 refusals = ["WrongObject", "NotPermitted", "NoSuchSlot", "Gone"]
@@ -924,7 +945,7 @@ there is nobody left to tell.
 [[method]]
 object = "timer"
 name = "CANCEL"
-number = 1
+number = 0x0501
 rights = ["WRITE"]
 refusals = ["Gone"]
 arguments = []
@@ -940,22 +961,22 @@ one.
 [[method]]
 object = "interrupt"
 name = "WAIT"
-number = 0
+number = 0x0A00
 blank_line_before = false
 rights = ["READ"]
-refusals = ["WrongObject"]
+refusals = ["WrongState"]
 arguments = []
 answers = ["fired"]
 doc = '''
 `invoke(capability, WAIT, _, _, _)` -> 1. **Blocks until the interrupt fires.** The kernel masks
 the interrupt when it fires and hands it to us as a message; nothing device-specific
-happens in the kernel.
+happens in the kernel. `WrongState` when no rendezvous is routed to the interrupt.
 '''
 
 [[method]]
 object = "interrupt"
 name = "ACKNOWLEDGE"
-number = 1
+number = 0x0A01
 rights = ["READ"]
 refusals = []
 arguments = []
@@ -968,17 +989,17 @@ have quieted the device. Until we call this, the interrupt stays masked and cann
 [[method]]
 object = "virtual_io"
 name = "READ_REGISTER"
-number = 0
+number = 0x0B00
 blank_line_before = false
 rights = ["WRITE"]
-refusals = ["WrongObject"]
+refusals = ["InvalidArgument"]
 arguments = [
     { name = "offset", bits = "u64::MAX" },
 ]
 answers = ["value"]
 doc = '''
 `invoke(capability, READ_REGISTER, offset, _, _)` -> register value. Reads are DMA-safe, so any register
-in the device's own slot; an offset outside the slot, or not word-aligned, is `WrongObject`. The
+in the device's own slot; an offset outside the slot, or not word-aligned, is `InvalidArgument`. The
 kernel offers only modern (version 2) devices on either bus, so the `Version` register always
 reads 2 here.
 '''
@@ -986,10 +1007,10 @@ reads 2 here.
 [[method]]
 object = "virtual_io"
 name = "WRITE_REGISTER"
-number = 1
+number = 0x0B01
 blank_line_before = false
 rights = ["WRITE"]
-refusals = ["WrongObject"]
+refusals = ["InvalidArgument"]
 arguments = [
     { name = "offset", bits = "u64::MAX" },
     { name = "value", bits = "u64::MAX" },
@@ -997,17 +1018,17 @@ arguments = [
 answers = []
 doc = '''
 `invoke(capability, WRITE_REGISTER, offset, value, _)` -> 0. Only DMA-*safe* registers (status, features,
-interrupt-ack); the queue-address and notify registers are refused (they go through the
-validated paths below).
+interrupt-ack); the queue-address and notify registers, and an offset outside the slot, are
+`InvalidArgument` (those registers go through the validated paths below).
 '''
 
 [[method]]
 object = "virtual_io"
 name = "SETUP_QUEUE"
-number = 2
+number = 0x0B02
 blank_line_before = false
 rights = ["WRITE"]
-refusals = ["WrongObject"]
+refusals = ["InvalidArgument"]
 arguments = [
     { name = "entries", bits = "u64::MAX" },
     { name = "queue", bits = "u64::MAX" },
@@ -1018,16 +1039,16 @@ doc = '''
 addresses to the fixed offsets of that queue's ring block in the driver's DMA region, so the
 driver never chooses them. `queue` selects the virtqueue (a virtio-net device uses receive =
 0, transmit = 1; the disk uses only queue 0, and passing 0 keeps its ABI byte-identical).
-`WrongObject` when `queue` is out of range, the block does not fit the region, or the queue was never set up.
+`InvalidArgument` when `queue` is out of range or the block does not fit the region.
 '''
 
 [[method]]
 object = "virtual_io"
 name = "NOTIFY"
-number = 3
+number = 0x0B03
 blank_line_before = false
 rights = ["WRITE"]
-refusals = ["DeviceRefused", "WrongObject"]
+refusals = ["DeviceRefused", "InvalidArgument", "WrongState"]
 arguments = [
     { name = "queue", bits = "u64::MAX" },
 ]
@@ -1035,6 +1056,7 @@ answers = []
 doc = '''
 `invoke(capability, NOTIFY, queue, _, _)` -> 0, or `DeviceRefused` if a newly-published descriptor on
 that queue points outside the driver's DMA region. On refusal the device is NOT told to go.
+`InvalidArgument` when `queue` is out of range, and `WrongState` when it was never set up.
 `queue` selects the virtqueue, as for `SETUP_QUEUE`; each queue keeps its own validated
 high-water mark, so receive and transmit submits never interfere.
 '''
@@ -1042,7 +1064,7 @@ high-water mark, so receive and transmit submits never interfere.
 [[method]]
 object = "port_range"
 name = "REVOKE"
-number = 1
+number = 0x0C01
 blank_line_before = false
 rights = ["GRANT"]
 refusals = []
@@ -1060,24 +1082,28 @@ a port capability once, at boot, so a symmetric revoke would strand the device f
 [[method]]
 object = "reboot"
 name = "REBOOT"
-number = 0
+number = 0x0D00
 blank_line_before = false
-returns = "refusal"
+feature = "unstable"
 rights = []
-refusals = ["NoResetMechanism", "ResetNotSupported", "ResetDenied", "ResetDidNotHappen"]
+refusals = []
 arguments = []
-answers = []
+answers = ["reset", "reason"]
 doc = '''
 `invoke(capability, REBOOT, _, _, _)`. **On success it does not return**: the kernel asks the firmware
-for a cold reset (PSCI `SYSTEM_RESET` on aarch64, the SBI's system reset (SRST) extension,
+for a cold reset (the Power State Coordination Interface (PSCI) `SYSTEM_RESET` on aarch64, the Supervisor Binary Interface (SBI) system reset (SRST) extension,
 type 1, on riscv64, and on `x86_64` the reset register that the firmware's Advanced
-Configuration and Power Interface (ACPI) tables describe, then port `0xCF9`, then the 8042). When every route was refused it
-returns the reason, one of the four `Reset…` values of [`crate::Error`], and the firmware's raw
-code is on the kernel console just before.
+Configuration and Power Interface (ACPI) tables describe, then port `0xCF9`, then the 8042).
+
+**When every route was refused it returns an answer, not a refusal**: word 0 is 0 (the machine
+did not reset) and word 1 the reason, one of [`NO_RESET_MECHANISM`], [`RESET_NOT_SUPPORTED`],
+[`RESET_DENIED`] and [`RESET_DID_NOT_HAPPEN`]. The firmware's raw code is on the kernel console
+just before. A refusal of the call itself, such as `WrongObject`, is a negative word 0 with zeros
+after it.
 
 **It syncs nothing**: a caller with a writable filesystem asks it to sync
 and waits for the reply first. A firmware that accepts the call and hangs looks the same as a
-slow reset from inside the machine.
+slow reset from inside the machine. It is built only with the `unstable` feature.
 '''
 
 [[method]]
@@ -1096,6 +1122,44 @@ kernel's `Console` object. That object is gone, so no object type in [`crate::ob
 names a console, no capability reaches one and no kernel dispatches this number. It is never
 reused for another method of a console.
 
-A program that invokes method 0 on a capability reaches that object's own method 0, not a
-console write. A method that a kernel object does not serve answers `Error::BadMethod`.
+No live method has number 0, because kind 0 names no object. A method number that no object
+defines faults the caller, as an undefined argument word does.
+'''
+
+[[value]]
+object = "reboot"
+name = "NO_RESET_MECHANISM"
+number = 1
+doc = '''
+[`REBOOT`]'s word 1: **no route exists to ask for a reset**, such as an aarch64 device tree with
+no usable `/psci`. *(Name provisional.)*
+'''
+
+[[value]]
+object = "reboot"
+name = "RESET_NOT_SUPPORTED"
+number = 2
+blank_line_before = false
+doc = '''
+**The firmware does not offer a reset**: `NOT_SUPPORTED` from PSCI or the SBI.
+*(Name provisional.)*
+'''
+
+[[value]]
+object = "reboot"
+name = "RESET_DENIED"
+number = 3
+blank_line_before = false
+doc = '''
+**The firmware refused this caller** (PSCI or SBI `DENIED`). *(Name provisional.)*
+'''
+
+[[value]]
+object = "reboot"
+name = "RESET_DID_NOT_HAPPEN"
+number = 4
+blank_line_before = false
+doc = '''
+**The reset was asked for and the machine is still running** (every `x86_64` route tried, or
+any other PSCI or SBI code). *(Name provisional.)*
 '''
