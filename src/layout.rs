@@ -380,14 +380,14 @@ impl fmt::Debug for Window {
 /// const _: () = assert_disjoint(&[RING, DOORBELL]);
 /// ```
 pub const fn assert_disjoint(windows: &[Window]) {
-    let mut i = 0;
-    while i < windows.len() {
-        let mut j = i + 1;
-        while j < windows.len() {
-            assert!(!windows[i].overlaps(windows[j]), "two windows overlap");
-            j += 1;
+    let mut rest = windows;
+    while let [first, later @ ..] = rest {
+        let mut others = later;
+        while let [other, beyond @ ..] = others {
+            assert!(!first.overlaps(*other), "two windows overlap");
+            others = beyond;
         }
-        i += 1;
+        rest = later;
     }
 }
 
@@ -688,13 +688,13 @@ const _: () = {
         at == CODE_MODEL_CEILING_VIRTUAL_ADDRESS,
         "the bands do not end at the code-model ceiling"
     );
-    let mut i = 0;
-    while i < LOW_HALF_SPLIT_SHIFTS.len() {
+    let mut shifts = LOW_HALF_SPLIT_SHIFTS;
+    while let [(_, shift), later @ ..] = shifts {
         assert!(
-            (CODE_MODEL_CEILING_VIRTUAL_ADDRESS - 1) >> LOW_HALF_SPLIT_SHIFTS[i].1 == 0,
+            (CODE_MODEL_CEILING_VIRTUAL_ADDRESS - 1) >> *shift == 0,
             "the layout reaches past an architecture's user half"
         );
-        i += 1;
+        shifts = later;
     }
     assert_disjoint(RESERVED_WINDOWS);
 };

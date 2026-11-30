@@ -7,12 +7,15 @@ Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reache
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -382,7 +382,7 @@
+@@ -382,7 +382,10 @@
  pub const fn assert_disjoint(windows: &[Window]) {
-     let mut i = 0;
-     while i < windows.len() {
--        let mut j = i + 1;
-+        let mut j = i + 2;
-         while j < windows.len() {
-             assert!(!windows[i].overlaps(windows[j]), "two windows overlap");
-             j += 1;
+     let mut rest = windows;
+     while let [first, later @ ..] = rest {
+-        let mut others = later;
++        let mut others = match later {
++            [_, beyond @ ..] => beyond,
++            [] => later,
++        };
+         while let [other, beyond @ ..] = others {
+             assert!(!first.overlaps(*other), "two windows overlap");
+             others = beyond;

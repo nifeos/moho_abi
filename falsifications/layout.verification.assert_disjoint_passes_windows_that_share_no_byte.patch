@@ -8,14 +8,14 @@ diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
 @@ -384,7 +384,10 @@
-     while i < windows.len() {
-         let mut j = i + 1;
-         while j < windows.len() {
--            assert!(!windows[i].overlaps(windows[j]), "two windows overlap");
+     while let [first, later @ ..] = rest {
+         let mut others = later;
+         while let [other, beyond @ ..] = others {
+-            assert!(!first.overlaps(*other), "two windows overlap");
 +            assert!(
-+                windows[i].end < windows[j].start || windows[j].end < windows[i].start,
++                first.end < other.start || other.end < first.start,
 +                "two windows overlap"
 +            );
-             j += 1;
+             others = beyond;
          }
-         i += 1;
+         rest = later;
