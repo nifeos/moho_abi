@@ -205,6 +205,19 @@ fn reserved_error_codes_are_never_reused() {
     }
 }
 
+/// A retired interface id is never reused. Id 2 named the user address-space layout, which
+/// [`layout`](crate::layout) now holds under [`INTERFACE_ID`](crate::INTERFACE_ID) 1, so a program
+/// that still declares id 2 names an interface no kernel serves.
+#[test]
+#[allow(clippy::assertions_on_constants)]
+fn retired_interface_ids_are_never_reused() {
+    const RETIRED: &[u64] = &[2];
+    assert!(
+        !RETIRED.contains(&crate::INTERFACE_ID),
+        "a retired interface id is never reused"
+    );
+}
+
 macro_rules! pinned {
     ($($path:path => $expected:expr,)*) => {
         $(assert_eq!($path, $expected, stringify!($path));)*
@@ -387,6 +400,53 @@ fn every_error_is_pinned_to_its_number() {
     }
 }
 
+/// **Every number of the user address-space layout is pinned as a literal**, and every band by
+/// its two ends. A program carries these in its binary, so a band, a page size or a fixed address
+/// that moves bumps [`VERSION_BREAKING`](crate::VERSION_BREAKING).
+#[test]
+fn the_layout_numbers_and_bands_are_pinned() {
+    use crate::layout;
+    pinned! {
+        crate::layout::PAGE_BYTES => 4096,
+        crate::layout::CODE_MODEL_CEILING_VIRTUAL_ADDRESS => 0x8000_0000,
+        crate::layout::IMAGE_BASE_VIRTUAL_ADDRESS => 0x6000_0000,
+        crate::layout::STACK_TOP_VIRTUAL_ADDRESS => 0x7FFF_0000,
+        crate::layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS => 0x7FFE_F000,
+        crate::layout::MAXIMUM_STACK_PAGES => 4079,
+        crate::layout::CURRENT_CPU_PAGE_VIRTUAL_ADDRESS => 0x7FFF_F000,
+        crate::layout::STARTUP_PAGE_VIRTUAL_ADDRESS => 0x1800_0000,
+        crate::layout::INITIAL_RAMDISK_VIRTUAL_ADDRESS => 0x2000_0000,
+        crate::layout::INITIAL_RAMDISK_MAXIMUM_BYTES => 0x1000_0000,
+    }
+    let bands: [(u64, u64); 8] = [
+        (0, 0x20_0000),
+        (0x20_0000, 0x1000_0000),
+        (0x1000_0000, 0x4000_0000),
+        (0x4000_0000, 0x5000_0000),
+        (0x5000_0000, 0x6000_0000),
+        (0x6000_0000, 0x7F00_0000),
+        (0x7F00_0000, 0x7FFF_0000),
+        (0x7FFF_0000, 0x8000_0000),
+    ];
+    assert_eq!(layout::BANDS.len(), bands.len());
+    for (&(name, band), (start, end)) in layout::BANDS.iter().zip(bands) {
+        assert_eq!((band.start(), band.end()), (start, end), "{name}");
+    }
+    let reserved: [(u64, u64); 3] = [
+        (0x1800_0000, 0x1800_1000),
+        (0x2000_0000, 0x3000_0000),
+        (0x7FFF_F000, 0x8000_0000),
+    ];
+    assert_eq!(layout::RESERVED_WINDOWS.len(), reserved.len());
+    for (window, (start, end)) in layout::RESERVED_WINDOWS.iter().zip(reserved) {
+        assert_eq!((window.start(), window.end()), (start, end));
+    }
+    assert_eq!(
+        layout::LOW_HALF_SPLIT_SHIFTS,
+        &[("aarch64", 48), ("x86_64", 47), ("riscv64", 38)]
+    );
+}
+
 /// **A public number nobody pinned fails here.** The lists above claim to be exhaustive; this
 /// counts. It reads every source file of the crate, finds each `pub const NAME: u64` and
 /// `pub const NAME: u32` (the types a number on the wire takes), and fails unless the name
@@ -409,6 +469,7 @@ fn every_public_number_is_pinned() {
         "cycle_counter",
         "fault",
         "interrupt",
+        "layout",
         "memory_region",
         "notification",
         "object_type",

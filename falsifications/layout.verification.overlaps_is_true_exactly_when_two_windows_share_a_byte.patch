@@ -1,0 +1,18 @@
+Falsifies `moho_abi::layout::verification::overlaps_is_true_exactly_when_two_windows_share_a_byte`.
+
+The defect: `Window::overlaps` counts two windows that only touch, one ending where the other starts, as overlapping.
+
+Expected to fail: the harness's `assert_eq!(a.overlaps(b), is_any_byte_in_both(a, b))`, for two windows that touch.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -348,7 +348,7 @@
+     /// assert!(!two.overlaps(PAIR_PAGES.page(0x60_2000)));
+     /// ```
+     pub const fn overlaps(&self, other: Window) -> bool {
+-        self.start < other.end && other.start < self.end
++        self.start <= other.end && other.start <= self.end
+     }
+ }
+ 

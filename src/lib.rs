@@ -42,7 +42,8 @@ struct ReadmeExample;
 /// The interface's version, as one word of two parts: the breaking part
 /// ([`VERSION_BREAKING`]) in bits 31 to 16 and the additions part ([`VERSION_ADDITIONS`]) in
 /// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the
-/// system call numbers, the method numbers and the error codes, all one surface.
+/// system call numbers, the method numbers, the error codes and the user address-space layout
+/// ([`layout`]), all one surface.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -77,6 +78,10 @@ pub const VERSION_ADDITIONS: u16 = 0;
 /// This interface's identity in a program's `INTERFACES` note: 1, naming the system call surface. The number
 /// is the crate's to keep across a rename and no other interface ever reuses it; the ids of every
 /// interface crate must differ. A program declares the pair of this id and [`VERSION`].
+///
+/// Interface id 2 is retired: it named the user address-space layout, which [`layout`] now holds
+/// under this id and [`VERSION`]. It is never reused;
+/// `tests::retired_interface_ids_are_never_reused` pins it.
 // Index exception (2026-10-31): the identity stays beside `VERSION`, the pair a program declares
 // in its `INTERFACES` note; one line, and every consumer reads the two together.
 pub const INTERFACE_ID: u64 = 1;
@@ -299,6 +304,8 @@ pub mod port_range;
 /// **How far apart the registers of the console's universal asynchronous receiver-transmitter (UART) are**. Not a capability's methods: the start word the kernel passes the progenitor,
 /// and the progenitor its console and input drivers.
 pub mod uart;
+
+pub mod layout;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its
 /// argument words. A call is a [`Call`](system_call::Call): the number and six words to trap with,

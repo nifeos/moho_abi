@@ -1,0 +1,21 @@
+Falsifies `moho_abi::layout::verification::assert_disjoint_passes_windows_that_share_no_byte`.
+
+The defect: `assert_disjoint` stops on two windows that only touch, which share no address.
+
+Expected to fail: the panic inside `assert_disjoint`, for two windows of which one ends where the other starts.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -384,7 +384,10 @@
+     while let [first, later @ ..] = rest {
+         let mut others = later;
+         while let [other, beyond @ ..] = others {
+-            assert!(!first.overlaps(*other), "two windows overlap");
++            assert!(
++                first.end < other.start || other.end < first.start,
++                "two windows overlap"
++            );
+             others = beyond;
+         }
+         rest = later;

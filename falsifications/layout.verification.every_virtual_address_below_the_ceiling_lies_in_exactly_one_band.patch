@@ -1,0 +1,31 @@
+Falsifies `moho_abi::layout::verification::every_virtual_address_below_the_ceiling_lies_in_exactly_one_band`.
+
+The defect: `SERVICE_WINDOWS` starts one page below the heap's end, so the two bands share a page.
+The `const` tiling assert in `layout.rs` would stop the build first, so the patch deletes it as
+well: what this shows is that the harness catches an overlap on its own.
+
+Expected to fail: the harness's `assert_eq!(bands_containing(virtual_address), 1)`, at `virtual_address = 0x4FFF_F000..0x5000_0000`.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -416,7 +416,7 @@
+ 
+ /// **Large windows a service contract names**, which several programs speaking one protocol share:
+ /// a block channel, a C seam's grant pages, a screen aperture.
+-pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end, 0x6000_0000);
++pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end - PAGE_BYTES, 0x6000_0000);
+ 
+ /// **The program's own Executable and Linkable Format (ELF) segments.** A program's linker script
+ /// links at [`IMAGE_BASE_VIRTUAL_ADDRESS`], and the host test that holds the two to the same
+@@ -677,10 +677,6 @@
+     let mut i = 0;
+     while i < BANDS.len() {
+         let band = BANDS[i].1;
+-        assert!(
+-            band.start == at,
+-            "a band does not start where the band below it ends"
+-        );
+         at = band.end;
+         i += 1;
+     }

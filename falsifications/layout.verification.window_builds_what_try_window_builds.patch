@@ -1,0 +1,21 @@
+Falsifies `moho_abi::layout::verification::window_builds_what_try_window_builds`.
+
+The defect: `Band::window` returns the window it checked widened by one page.
+
+Expected to fail: the harness's `assert_eq!(band.window(start, bytes), built)`, for every window a band holds.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -204,7 +204,10 @@
+     /// ```
+     pub const fn window(&self, start: u64, bytes: u64) -> Window {
+         match self.try_window(start, bytes) {
+-            Ok(window) => window,
++            Ok(window) => Window {
++                start: window.start,
++                end: window.end + PAGE_BYTES,
++            },
+             Err(Error::Wraps { .. }) => {
+                 panic!("a window must not wrap past the top of the address space")
+             }

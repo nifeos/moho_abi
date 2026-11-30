@@ -1,0 +1,21 @@
+Falsifies `moho_abi::layout::verification::check_image_places_exactly_what_the_image_band_holds`.
+
+The defect: `check_image` no longer refuses a bound off a page, so an image ending mid-page inside the band is placed.
+
+Expected to fail: the harness's `assert_eq!(check_image(start, end), expected)`, for bounds off a page inside the image band.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -640,11 +640,6 @@
+             start_virtual_address: start,
+             end_virtual_address: end,
+         })
+-    } else if !start.is_multiple_of(PAGE_BYTES) || !end.is_multiple_of(PAGE_BYTES) {
+-        Err(Error::NotOnAPage {
+-            start_virtual_address: start,
+-            end_virtual_address: end,
+-        })
+     } else if IMAGE.contains_range(start, end) {
+         Ok(())
+     } else if IMAGE.contains(start) {
