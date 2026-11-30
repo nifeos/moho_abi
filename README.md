@@ -58,6 +58,12 @@ sides of the system call boundary.
   changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
   so a changed pinned line fails until the breaking part moves and a new record joins it. The
   set that makes breaking part 2 is not whole yet, so its record is not written.
+- `version-table.txt` records the table a compiled program depends on (every pinned number, the
+  error codes, the layout's bands and windows, and each call's defined words, answer words and
+  rights) with its digest and the version pair it stood at. A test rebuilds the table and fails
+  when it differs from the record at the same pair, naming the part the difference owes: a change
+  or removal owes the breaking part and an addition the additions part. A re-pin that moves no
+  part states its reason in the record.
 
 | module | what it holds |
 |---|---|

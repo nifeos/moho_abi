@@ -1,5 +1,7 @@
 use super::Error;
 
+mod version_table;
+
 /// **A firmware's refusal reaches the caller as the reason it is**. No QEMU machine this tree boots can be made to refuse a
 /// reset (`virt` always has PSCI and SRST, and `q35` resets or exits), so the mapping is pinned
 /// here: each firmware code to its reason, and each reason back through the answer a caller
