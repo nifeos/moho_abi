@@ -1,0 +1,26 @@
+Falsifies `moho_abi::layout::verification::window_stops_on_every_window_try_window_refuses`.
+
+The defect: `Band::window` builds a window off a page instead of stopping on it.
+
+Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reached, an unwinding failure, for a window off a page.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -209,9 +209,13 @@
+                 panic!("a window must not wrap past the top of the address space")
+             }
+             Err(Error::Empty { .. }) => panic!("a window must hold at least one page"),
+-            Err(Error::NotOnAPage { .. }) => {
+-                panic!("a window must start on a page and be a whole number of pages")
+-            }
++            Err(Error::NotOnAPage {
++                start_virtual_address,
++                end_virtual_address,
++            }) => Window {
++                start: start_virtual_address,
++                end: end_virtual_address,
++            },
+             Err(Error::OutsideBand { .. } | Error::TooLarge { .. }) => {
+                 panic!("a window must lie wholly inside its band")
+             }

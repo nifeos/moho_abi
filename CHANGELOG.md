@@ -6,6 +6,8 @@ sentence beside it.
 ## 0.1.0-pre.1
 
 - First version.
+- Add the `layout` module, the user address-space layout, so every program checks its fixed
+  addresses against one set of bands. Interface id 2 is retired.
 
 ## BUGS
 

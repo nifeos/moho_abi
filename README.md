@@ -7,8 +7,9 @@
 
 The application binary interface (ABI) between a program and a capability kernel. It holds the
 five system call numbers, the method number of every operation on every kind of capability, the error
-codes, the rights bits and the shapes of the replies. The crate is `no_std` with no dependencies,
-and carries no code beyond constants, a handful of `const fn` helpers and tests. A kernel and the
+codes, the rights bits, the shapes of the replies and the user address-space layout. The crate is
+`no_std` with no dependencies, and carries no code beyond constants, a handful of `const fn`
+helpers and tests. A kernel and the
 programs that run on it share this one definition, so a number cannot mean two things on the two
 sides of the system call boundary.
 
@@ -44,6 +45,14 @@ sides of the system call boundary.
   dual-serves. A change that alters or removes a public number moves the breaking part in the
   same pull request, and a new number moves only the additions part. A retired number stays in
   the crate as reserved and is never reused; the console's `WRITE` is one, and a test holds it.
+- `layout` is the user address-space layout: eight bands that tile the low 2 GiB of every
+  process, the same on all three architectures, and the fixed addresses inside them. Those are the
+  image base, the stack top, the startup page, the initial ramdisk and the current-CPU page.
+  A program writes its own fixed addresses as `Band::page` or `Band::window`, which stop the build
+  on an address outside the band, and holds the windows one process maps apart with
+  `assert_disjoint`. A band, `PAGE_BYTES` or a fixed address that moves raises the breaking part;
+  a new fixed window inside a band raises the additions part. Interface id 2 named the layout
+  before this crate held it, is retired and is never reused.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see
   that the pinned lists name each one. Changing a number fails the tests until its pinned line
   changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
@@ -58,6 +67,7 @@ sides of the system call boundary.
 | `thread_control_block`, `process`, `fault`, `survey` | threads and processes; the death message; the survey records |
 | `notification`, `timer`, `interrupt`, `cycle_counter` | doorbells, deadlines, interrupts and what a cycle read counts |
 | `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number; `reboot` is built only with the `unstable` feature) |
+| `layout` | the bands of a process's address space, its fixed addresses, checked windows and `check_image` |
 
 ## EXAMPLES
 
@@ -75,18 +85,47 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 ## What is proven
 
-Nothing is machine-checked: there are no Kani harnesses. The pinned-values tests carry the
-compatibility claim.
+The pinned-values tests carry the compatibility claim for every number. The address-space
+layout is also machine-checked by Kani harnesses in `src/layout/verification.rs`:
+
+- every address below 2 GiB lies in exactly one band, whole pages and in address order, and no
+  address above it in any;
+- `Band::try_window` and `Band::try_page` build exactly the windows a band holds and refuse every
+  other with the reason their docs give, and `Band::window` stops on exactly those;
+- `Window::overlaps` is true exactly when two windows share an address, and `assert_disjoint`
+  stops exactly when two of its windows overlap;
+- `check_image` places exactly the images the image band holds.
+
+Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
+`cargo kani`. All ten harnesses finish in under a minute; one runs alone with
+`cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
+A passing run prints `Complete - 10 successfully verified harnesses, 0 failures, 10 total.` as its last line.
+Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
+harness that expects a panic, and an `internal error: entered unreachable code` description are
+all normal; only the final summary counts.
+
+Each harness has a patch in `falsifications/` that plants the defect it catches. Apply one, run
+its harness and see it fail, then revert it:
+
+```sh
+git apply falsifications/layout.verification.overlaps_is_true_exactly_when_two_windows_share_a_byte.patch
+cargo kani --harness layout::verification::overlaps_is_true_exactly_when_two_windows_share_a_byte --exact
+git apply -R falsifications/layout.verification.overlaps_is_true_exactly_when_two_windows_share_a_byte.patch
+```
 
 ## Building and testing
 
 ```sh
 cargo test
-cargo build --lib --target x86_64-unknown-none   # also aarch64-unknown-none-softfloat, riscv64imac-unknown-none-elf
+rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac-unknown-none-elf
+cargo build --lib --target x86_64-unknown-none   # and the other two targets
 ```
 
 ## BUGS
 
+- `layout`: the layout never moves, so there is no address-space layout randomization.
+- `layout`: the compiler checks a pair page against its band, not against other pair pages; a
+  program with several holds them apart with `assert_disjoint` itself.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
@@ -96,7 +135,8 @@ cargo build --lib --target x86_64-unknown-none   # also aarch64-unknown-none-sof
 
 ## Minimum Rust version
 
-Rust 1.88.
+Rust 1.88. With that toolchain installed (`rustup toolchain install 1.88`), `cargo +1.88 test`
+checks it.
 
 ## License
 

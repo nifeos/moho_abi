@@ -1,0 +1,18 @@
+Falsifies `moho_abi::layout::verification::a_page_of_a_band_lies_in_no_other_band`.
+
+The defect: `Band::contains_range` lets a range end one page past the band, so `try_page` builds the first page of the band above.
+
+Expected to fail: the harness's `assert!(allowed)`, for `start` equal to the band's end.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -163,7 +163,7 @@
+     /// assert!(!IMAGE.contains_range(IMAGE.start(), IMAGE.start()));
+     /// ```
+     pub const fn contains_range(&self, start: u64, end: u64) -> bool {
+-        start < end && start >= self.start && end <= self.end
++        start < end && start >= self.start && end <= self.end + PAGE_BYTES
+     }
+ 
+     /// **One page of the band at `start`, checked at compile time when used in a `const`.** The

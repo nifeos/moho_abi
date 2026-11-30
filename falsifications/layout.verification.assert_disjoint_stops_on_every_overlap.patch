@@ -1,0 +1,18 @@
+Falsifies `moho_abi::layout::verification::assert_disjoint_stops_on_every_overlap`.
+
+The defect: `assert_disjoint` compares each window only with those two or more places after it, so two neighbors in the list that overlap pass.
+
+Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reached, an unwinding failure, for an overlap between neighbors in the list.
+
+diff --git a/src/layout.rs b/src/layout.rs
+--- a/src/layout.rs
++++ b/src/layout.rs
+@@ -382,7 +382,7 @@
+ pub const fn assert_disjoint(windows: &[Window]) {
+     let mut i = 0;
+     while i < windows.len() {
+-        let mut j = i + 1;
++        let mut j = i + 2;
+         while j < windows.len() {
+             assert!(!windows[i].overlaps(windows[j]), "two windows overlap");
+             j += 1;
