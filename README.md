@@ -7,11 +7,12 @@
 
 The application binary interface (ABI) between a program and a capability kernel. It holds the
 five system call numbers, the method number of every operation on every kind of capability, the error
-codes, the rights bits, the shapes of the replies and the user address-space layout. The crate is
-`no_std` with no dependencies, and carries no code beyond constants, a handful of `const fn`
-helpers and tests. A kernel and the
-programs that run on it share this one definition, so a number cannot mean two things on the two
-sides of the system call boundary.
+codes, the rights bits, the shapes of the replies and the user address-space layout. It also
+holds the contracts between programs that ride beside that boundary, each as a module with its own
+interface id and version: today the argument page. The crate is `no_std` with no dependencies, and
+carries constants, a handful of `const fn` helpers, the argument page's writer and reader, and
+tests. A kernel and the programs that run on it share this one definition, so a number cannot mean
+two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -53,6 +54,14 @@ sides of the system call boundary.
   `assert_disjoint`. A band, `PAGE_BYTES` or a fixed address that moves raises the breaking part;
   a new fixed window inside a band raises the additions part. Interface id 2 named the layout
   before this crate held it, is retired and is never reused.
+- `program_argument` is the argument page: one read-only 4 KiB page that carries a program's argv
+  as length-prefixed bytes. Whoever spawns the program writes it with `PageBuilder`, and the
+  program's runtime reads it with `ArgumentPage`. The builder refuses an argument that does not
+  fit whole, and the reader refuses a page that does not parse with the check it failed, never
+  reading it as a partial argv. It is a
+  contract, not part of the system call surface: it keeps its own `INTERFACE_ID` (18) and
+  `VERSION` (2.0), which the crate's `VERSION` does not cover, and pins its numbers in its own
+  tests. A test holds every interface id the crate carries distinct.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see
   that the pinned lists name each one. Changing a number fails the tests until its pinned line
   changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
@@ -75,6 +84,7 @@ sides of the system call boundary.
 | `notification`, `timer`, `interrupt`, `cycle_counter` | doorbells, deadlines, interrupts and what a cycle read counts |
 | `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number; `reboot` is built only with the `unstable` feature) |
 | `layout` | the bands of a process's address space, its fixed addresses, checked windows and `check_image` |
+| `program_argument` | the argument page: its layout, `PageBuilder`, `ArgumentPage` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -104,10 +114,20 @@ layout is also machine-checked by Kani harnesses in `src/layout/verification.rs`
   stops exactly when two of its windows overlap;
 - `check_image` places exactly the images the image band holds.
 
+The argument page is machine-checked by Kani harnesses in `src/program_argument/verification.rs`:
+
+- `ArgumentPage::parse` never panics, its iterator yields exactly `len()` arguments, and a page
+  that parses holds exactly the records its header states, on a symbolic 48-byte page that
+  carries the magic;
+- what `PageBuilder` writes over a page of stale bytes, `ArgumentPage` reads back, and `finish`
+  zeros every byte past the last record;
+- once the builder refuses one argument, every later push and `finish` answer that refusal and
+  the page carries no magic.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All ten harnesses finish in under a minute; one runs alone with
+`cargo kani`. All fifteen harnesses finish in a few minutes; one runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 10 successfully verified harnesses, 0 failures, 10 total.` as its last line.
+A passing run prints `Complete - 15 successfully verified harnesses, 0 failures, 15 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -134,6 +154,9 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 - `layout`: the layout never moves, so there is no address-space layout randomization.
 - `layout`: the compiler checks a pair page against its band, not against other pair pages; a
   program with several holds them apart with `assert_disjoint` itself.
+- `program_argument`: a secret on a command line is plain bytes on the page.
+- `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
+  page carries no checksum.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

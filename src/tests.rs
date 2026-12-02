@@ -539,12 +539,7 @@ fn every_public_number_is_pinned() {
             (m, read(&file))
         })
         .collect();
-    // A contract module pins its numbers in its own tests, since its own `VERSION` covers them
-    // and the crate's does not; the version table reads only this file, so they stay out of it.
-    let mut pinned_text = read("tests.rs");
-    for module in CONTRACT_MODULES {
-        pinned_text.push_str(&read(&format!("{module}/tests.rs")));
-    }
+    let pinned_text = pinned_lines(&read);
     // A module file this list leaves out would hide its numbers from the count.
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
@@ -595,6 +590,25 @@ fn every_public_number_is_pinned() {
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
     );
+}
+
+/// The standard library, for [`pinned_lines`], which names its types in its signature.
+mod pinned_text {
+    extern crate std;
+    pub(super) use std::format;
+    pub(super) use std::string::String;
+}
+
+/// The text `every_public_number_is_pinned` looks for pinned lines in: this file, and each
+/// contract module's own tests. A contract module pins its numbers there, since its own `VERSION`
+/// covers them and the crate's does not; the version table reads only this file, so they stay out
+/// of it.
+fn pinned_lines(read: &dyn Fn(&str) -> pinned_text::String) -> pinned_text::String {
+    let mut text = read("tests.rs");
+    for module in CONTRACT_MODULES {
+        text.push_str(&read(&pinned_text::format!("{module}/tests.rs")));
+    }
+    text
 }
 
 /// The breaking part whose pinned numbers may still change without a new record: the set that
