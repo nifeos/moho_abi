@@ -14,6 +14,9 @@ sentence beside it.
 - Add the `block_roster` module, the page that lists the attached block devices, folded from its
   own crate. It keeps its interface id 5 and its version 1.0, which the crate's `VERSION` does not
   cover.
+- Add the `environment` module, the page that carries a process's time zone, locale and terminal
+  type, folded from its own crate. It keeps its interface id 13 and its version 1.0, which the
+  crate's `VERSION` does not cover.
 
 ## BUGS
 

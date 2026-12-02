@@ -226,13 +226,14 @@ fn retired_interface_ids_are_never_reused() {
 /// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
-const CONTRACT_MODULES: &[&str] = &["block_roster", "program_argument"];
+const CONTRACT_MODULES: &[&str] = &["block_roster", "environment", "program_argument"];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
+    ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -495,6 +496,7 @@ const MODULES: &[&str] = &[
     "block_roster",
     "console",
     "cycle_counter",
+    "environment",
     "fault",
     "interrupt",
     "layout",
@@ -519,9 +521,15 @@ const MODULES: &[&str] = &[
     "virtual_io",
 ];
 
-/// A contract module's public constants that hold no number of the page: each is a value built
-/// from the module's types, and its own tests cover what it holds.
-const CONTRACT_VALUES: &[&str] = &["program_argument::ArgumentPage::EMPTY"];
+/// A contract module's public constants that hold no number of the page: a value built from the
+/// module's types, or a list of the strings a field may hold. The module's own tests state what
+/// each holds; `environment`'s `the_lists_hold_exactly_their_members` names every member.
+const CONTRACT_VALUES: &[&str] = &[
+    "environment::domain::KNOWN_LOCALES",
+    "environment::domain::KNOWN_TERMINAL_TYPES",
+    "environment::domain::KNOWN_TIME_ZONES",
+    "program_argument::ArgumentPage::EMPTY",
+];
 
 /// The pins a contract module's `the_identity_is_pinned` asserts, as the compiler read them: each
 /// path with the literal it holds. A pin counts only if it is here, so a pin that is commented
@@ -529,6 +537,7 @@ const CONTRACT_VALUES: &[&str] = &["program_argument::ArgumentPage::EMPTY"];
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "block_roster" => crate::block_roster::tests::PINS,
+        "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }
@@ -545,9 +554,10 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
 /// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a `Kind::new(<number>)`;
-/// no path is pinned twice. What the scan cannot place fails rather than going uncounted: an inline
-/// module, a public constant in a trait or a trait's `impl`, however its header is laid out, a
-/// declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
+/// no path is pinned twice. A column-0 `pub mod <name> {` is read as a module of its own
+/// ([`inline_submodules`]). What the scan cannot place fails rather than going uncounted: any other
+/// inline module, a public constant in a trait or a trait's `impl`, however its header is laid out,
+/// a declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
 /// declared twice, an enum variant with an explicit value, an enum with an integer representation,
 /// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
 #[test]
@@ -595,7 +605,16 @@ fn every_public_number_is_pinned() {
                     "{pin} is pinned twice"
                 );
             }
-            for path in contract_constants(module, source) {
+            // An inline submodule's numbers belong to the contract and pin in its tests.
+            let (outside, submodules) = inline_submodules(source);
+            let mut scanned = std::vec![(String::from(*module), outside)];
+            for (submodule, body) in submodules {
+                scanned.push((format!("{module}::{submodule}"), body));
+            }
+            let constants = scanned
+                .iter()
+                .flat_map(|(path, text)| contract_constants(path, text));
+            for path in constants {
                 if CONTRACT_VALUES.contains(&path.as_str()) {
                     seen_values.push(path);
                     continue;
@@ -631,7 +650,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 142, "the scan found only {counted} numbers");
+    assert!(counted >= 156, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
@@ -685,6 +704,51 @@ fn every_source_file_is_counted(source_directory: &str) {
     }
 }
 
+/// A contract module's source split into the text outside its inline submodules and, for each
+/// column-0 `pub mod <name> {` up to its column-0 `}`, the name and the body moved four spaces left,
+/// so [`contract_constants`] reads the body as a module of its own. A module kept inline stays one
+/// file, the form a copy of this crate built as one file takes. A submodule nested deeper keeps its
+/// `mod` line in the body, where `hides_a_number` refuses it.
+fn inline_submodules(
+    source: &str,
+) -> (
+    std::string::String,
+    std::vec::Vec<(&str, std::string::String)>,
+) {
+    use std::string::String;
+    let mut outside = String::new();
+    let mut submodules = std::vec::Vec::new();
+    let mut open: Option<(&str, String)> = None;
+    for line in source.lines() {
+        if let Some((name, body)) = open.as_mut() {
+            if line == "}" {
+                submodules.push((*name, core::mem::take(body)));
+                open = None;
+            } else {
+                body.push_str(line.strip_prefix("    ").unwrap_or(line));
+                body.push('\n');
+            }
+            continue;
+        }
+        let name = line
+            .strip_prefix("pub mod ")
+            .and_then(|rest| rest.strip_suffix(" {"))
+            .filter(|name| is_identifier(name));
+        match name {
+            Some(name) => open = Some((name, String::new())),
+            None => {
+                outside.push_str(line);
+                outside.push('\n');
+            }
+        }
+    }
+    assert!(
+        open.is_none(),
+        "an inline module has no column-0 closing brace"
+    );
+    (outside, submodules)
+}
+
 /// The name a line of the system call surface declares, when it is a public `u64`, `u32` or `u16`
 /// constant.
 fn surface_number(line: &str) -> Option<&str> {
@@ -706,8 +770,8 @@ enum Block<'s> {
     Free,
     /// An inherent `impl` of the named type.
     Inherent(&'s str),
-    /// A trait, a trait's `impl`, an inline module or an enum: the scan cannot place a constant
-    /// or an explicit value inside it.
+    /// A trait, a trait's `impl`, an inline module not split out by [`inline_submodules`], or an
+    /// enum: the scan cannot place a constant or an explicit value inside it.
     Unplaced,
 }
 
@@ -736,8 +800,9 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         }
         // A line one level into a trait, a trait's `impl` or an enum is where an associated
         // constant or a variant sits; a deeper one that is not public is inside a function body or
-        // a variant's fields, where a constant is no number of the interface. An inline module,
-        // whose deeper lines would be items, is refused outright by `hides_a_number`.
+        // a variant's fields, where a constant is no number of the interface. An inline module that
+        // `inline_submodules` did not split out, whose deeper lines would be items, is refused
+        // outright by `hides_a_number`.
         let depth = line.len() - code.len();
         let in_unplaced = matches!(block, Block::Unplaced) && indented;
         if in_unplaced && depth > 4 && !visibility(code).0 {
@@ -805,9 +870,10 @@ fn visibility(code: &str) -> (bool, &str) {
 }
 
 /// Whether a line of a contract module makes numbers the scan does not read as constants: a
-/// macro, which can declare constants the source does not spell, a re-export, an inline module,
-/// whose items the scan does not follow, an enum on one line with an explicit value, or an enum
-/// with an integer representation, whose variants are numbers on the page.
+/// macro, which can declare constants the source does not spell, a re-export, an inline module
+/// [`inline_submodules`] did not split out (private, nested, or not opened as a column-0
+/// `pub mod <name> {`), whose items the scan does not follow, an enum on one line with an explicit
+/// value, or an enum with an integer representation, whose variants are numbers on the page.
 fn hides_a_number(code: &str) -> bool {
     let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
         kinds
