@@ -155,8 +155,8 @@ fn the_version_is_two_and_its_digit_ends_the_magic() {
 
 /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
 /// lists, because this module's [`VERSION`] covers them and the crate's does not.
-/// `every_public_number_is_pinned` reads only this file for this module's numbers, its sizes and
-/// its magic, so a public one added to this module without a line here fails there.
+/// `every_public_number_is_pinned` reads only this file for this module's public constants, and
+/// each needs a line here with a literal, so one added to this module without its line fails there.
 #[test]
 fn the_identity_is_pinned() {
     macro_rules! pinned {

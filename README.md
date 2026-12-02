@@ -72,16 +72,17 @@ two things on the two sides of the system call boundary.
   crate's `VERSION` does not cover, and pins them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see
   that the pinned lists name each one. Changing a number fails the tests until its pinned line
-  changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
-  so a changed pinned line fails until the breaking part moves and a new record joins it. The
-  set that makes breaking part 2 is not whole yet, so its record is not written.
+  changes with it. `pinned-at-version-<N>.txt` records every pinned line of the system call
+  surface and `layout` at breaking part `N`, so a changed pinned line fails until the breaking
+  part moves and a new record joins it. The set that makes breaking part 2 is not whole yet, so
+  its record is not written. A contract module's pins are not in it.
 - `version-table.txt` records the table a compiled program depends on, with its digest and the
-  version pair it stood at. The table holds every pinned number, the error codes, the services'
-  refusal codes, the layout's bands and windows, and each call's defined words, answer words and
-  rights. A test rebuilds the table and fails when it differs from the record at the same pair,
-  naming the part the difference owes: a change or removal owes the breaking part and an addition
-  the additions part. A re-pin that moves no
-  part states its reason in the record.
+  version pair it stood at. The table holds every number the system call surface and `layout` pin,
+  the error codes, the services' refusal codes, the layout's bands and windows, and each call's
+  defined words, answer words and rights. A test rebuilds the table and fails when it differs from
+  the record at the same pair, naming the part the difference owes: a change or removal owes the
+  breaking part and an addition the additions part. A re-pin that moves no part states its reason in
+  the record.
 
 | module | what it holds |
 |---|---|
@@ -186,6 +187,9 @@ cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/see
 - `program_argument`: a secret on a command line is plain bytes on the page.
 - `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
   page carries no checksum.
+- A contract module's pinned numbers are not tied to its own `VERSION`: a number changed
+  together with its pinned line passes the tests although the module's `VERSION` stayed. Only
+  review catches it, until each contract has a record of its own like `pinned-at-version-<N>.txt`.
 - `program_argument`: the round-trip proof fixes the argument lengths at three and two bytes and
   leaves the bytes symbolic, since with symbolic lengths over the whole 4,096-byte page the solver
   ran out of memory. The tests cover other lengths, the empty argument included.
