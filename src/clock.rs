@@ -11,7 +11,7 @@
 //! Every word of the page is an `AtomicU64`, so the module needs a target with 64-bit atomics; on
 //! a target without them the crate leaves this module out, and the rest of it still builds.
 //! Every page word past the magic is in the machine's own byte order, since no page leaves the
-//! machine that writes it. *(Provisional ruling.)*
+//! machine that writes it.
 //!
 //! The page's loom models run only in the crate's own test build under `--cfg loom`, where loom is
 //! a development dependency, so no other build links it. *(Provisional ruling.)*
@@ -19,14 +19,18 @@
 //! A request the service refuses before its policy judges it is answered with a
 //! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
 //! the wire spends no status on a malformed request, and every service's refusals read alike.
-//! [`Status::from_reply`] and [`State::from_reply`] tell the two apart. *(Provisional ruling.)*
+//! [`DecodeError::code`] names the code for each refusal.
 //!
-//! [`Operation::decode`] refuses an opcode this contract does not define before it looks at the
-//! reserved bits, as the byte-sink framing's decoder does, then a reserved bit of the first word,
-//! then a non-zero second word of a [`STATE`](Operation::STATE) request, and [`DecodeError::code`] names the
-//! code the service answers each refusal with. A refusal's reply carries that code's word first
-//! and 0 second. *(Provisional ruling.)*
-
+//! [`Status::from_reply`] and [`State::from_reply`] tell a refusal from an answer, carrying a
+//! refusal as a [`Decoded`](crate::service_error::Decoded). *(Provisional ruling.)*
+//!
+//! A [`STATE`](Operation::STATE) request's second word is reserved, so the service refuses one
+//! that is not zero; a [`PROPOSE`](Operation::PROPOSE) request's second word is the proposed time.
+//!
+//! [`Operation::decode`] refuses an opcode this contract does not define first, as the byte-sink
+//! framing's decoder does, then a reserved bit of the first word, then a reserved bit of the
+//! second. A refusal's reply carries the code's word first and 0 second. *(Provisional ruling.)*
+//!
 //! # Examples
 //!
 //! A writer stamps a frame and publishes to it, and a reader reads the same seven words. Here the
