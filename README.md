@@ -91,13 +91,12 @@ number cannot mean two things on the two sides of the system call boundary.
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
   one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
-- `clock` is the wall-clock page, the protocol for proposing a new time, and the policy a proposal
-  must meet. Wall-clock time is the monotonic counter plus an offset the page carries in two copies,
-  so stepping the clock cannot disturb a monotonic instant. `ClockPage` reads without waiting on a
-  writer, and `ClockWriter` publishes under a claim word. A request the service cannot decode is
-  refused with a `service_error` code. It keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0),
-  which the crate's `VERSION` does not cover, and pins them in its own tests. It exists only where
-  the target has 64-bit atomics.
+- `clock` is the wall-clock page, the propose protocol, and the policy a proposal must meet.
+  Wall-clock time is the monotonic counter plus an offset, so stepping the clock cannot disturb a
+  monotonic instant. `ClockPage` reads without waiting on a writer, and `ClockWriter` publishes
+  under a claim word. A request the service cannot decode is refused with a `service_error` code. It
+  keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
+  and pins them in its own tests. It exists only where the target has 64-bit atomics.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -213,15 +212,16 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
 
 - `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
   and accepts every plausible proposal when the time is unknown;
-- the request word and the offset arithmetic round trip, and `Operation::decode` refuses any
-  other opcode first, then a set reserved bit;
+- the request word and the offset round trip, and `Operation::decode` refuses an unknown
+  opcode first, then a reserved bit;
 - `decode` refuses a `STATE` request exactly when its second word is not zero;
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
 The loom models in `src/clock/interleavings.rs` check that a reader never returns a torn pair or
-waits on a stopped writer, and that two writers never interleave. Each page ordering made relaxed
-fails a model, except one `initialize` does not need. loom checks the C11 model, not the Arm or
-RISC-V one. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
+waits on a stopped writer, and that two writers never interleave. Making any acquire or release
+relaxed, or reducing any fence to a compiler fence, fails a model, except the compare-exchange in
+`initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
+them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
