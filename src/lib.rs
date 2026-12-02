@@ -307,6 +307,8 @@ pub mod uart;
 
 pub mod layout;
 
+pub mod service_error;
+
 /// **Every system call and method as a typed call**, and the bits each method defines in its
 /// argument words. A call is a [`Call`](system_call::Call): the number and six words to trap with,
 /// and how to read the six words the kernel answers. This crate makes no call, so a program keeps

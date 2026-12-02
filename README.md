@@ -59,9 +59,9 @@ sides of the system call boundary.
   so a changed pinned line fails until the breaking part moves and a new record joins it. The
   set that makes breaking part 2 is not whole yet, so its record is not written.
 - `version-table.txt` records the table a compiled program depends on (every pinned number, the
-  error codes, the layout's bands and windows, and each call's defined words, answer words and
-  rights) with its digest and the version pair it stood at. A test rebuilds the table and fails
-  when it differs from the record at the same pair, naming the part the difference owes: a change
+  error codes, the services' refusal codes, the layout's bands and windows, and each call's
+  defined words, answer words and rights) with its digest and the version pair it stood at. A test
+  rebuilds the table and fails when it differs from the record at the same pair, naming the part the difference owes: a change
   or removal owes the breaking part and an addition the additions part. A re-pin that moves no
   part states its reason in the record.
 
@@ -74,6 +74,7 @@ sides of the system call boundary.
 | `notification`, `timer`, `interrupt`, `cycle_counter` | doorbells, deadlines, interrupts and what a cycle read counts |
 | `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number; `reboot` is built only with the `unstable` feature) |
 | `layout` | the bands of a process's address space, its fixed addresses, checked windows and `check_image` |
+| `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
 

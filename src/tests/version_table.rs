@@ -88,6 +88,17 @@ fn errors(table: &mut Table) {
     }
 }
 
+/// Every word [`crate::service_error::Code::from_word`] decodes to a code, found by decoding as
+/// [`errors`] is, so a new code joins the table without an edit here.
+fn service_codes(table: &mut Table) {
+    use crate::service_error::{Code, Decoded};
+    for word in crate::service_error::LAST_SERVICE_CODE..0 {
+        if let Some(Decoded::Code(code)) = Code::from_word(word) {
+            insert(table, format!("service code {code:?}"), word.to_string());
+        }
+    }
+}
+
 /// The layout's bands and windows, and the other words a program decodes by a rule rather than
 /// by a constant.
 fn layout_and_words(table: &mut Table) {
@@ -233,6 +244,7 @@ fn current() -> Table {
     let mut table = Table::new();
     pinned_numbers(&mut table, &unstable_modules());
     errors(&mut table);
+    service_codes(&mut table);
     layout_and_words(&mut table);
     call_shapes(&mut table);
     table
