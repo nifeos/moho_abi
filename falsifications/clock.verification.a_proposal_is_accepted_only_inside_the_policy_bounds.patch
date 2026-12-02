@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(proposed - current <= ...MAXIMUM_STEP_F
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -1044,7 +1044,7 @@
+@@ -1045,7 +1045,7 @@
          // At most one of the two is non-zero, so each limit sees only its own direction.
          let forward = proposed_unix_nanoseconds.saturating_sub(current_unix_nanoseconds);
          let backward = current_unix_nanoseconds.saturating_sub(proposed_unix_nanoseconds);
