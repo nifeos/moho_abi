@@ -555,7 +555,8 @@ impl ClockWriter {
         // on, the stopped writer's count, reaches it through the stop, not the magic (BUGS). Its
         // release orders nothing, since this writer has stored nothing before it, and a reader
         // that acquires the magic synchronizes with that first store either way, because a
-        // read-modify-write continues its release sequence. AcqRel is kept: it costs one restart.
+        // read-modify-write continues its release sequence. AcqRel is kept: it runs once per
+        // restart, so the cost is nothing.
         if self
             .word(MAGIC_WORD_INDEX)
             .compare_exchange(MAGIC_WORD, MAGIC_WORD, Ordering::AcqRel, Ordering::Acquire)
@@ -726,8 +727,8 @@ impl Operation {
     /// `CALL(request(Operation::PROPOSE), proposed_unix_nanoseconds)`. Ask the service to move the
     /// wall clock to `proposed_unix_nanoseconds`. Reply `r0` is a [`Status`] and `r1` is the
     /// wall-clock nanoseconds in force afterwards (0 when the state is unknown), so a proposer
-    /// learns what happened without needing a read mapping. A request the service refuses before
-    /// its policy gets the refusal's code in `r0` and 0 in `r1`.
+    /// learns what happened without needing a read mapping. A request the service cannot decode
+    /// gets the refusal's code in `r0` and 0 in `r1`.
     pub const PROPOSE: Self = Self(1);
 
     /// `CALL(request(Operation::STATE), 0)`. Ask what the clock knows. Reply `r0` is a [`State`]
