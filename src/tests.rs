@@ -226,13 +226,19 @@ fn retired_interface_ids_are_never_reused() {
 /// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
-const CONTRACT_MODULES: &[&str] = &["block_roster", "environment", "program_argument"];
+const CONTRACT_MODULES: &[&str] = &[
+    "block_roster",
+    "byte_sink",
+    "environment",
+    "program_argument",
+];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
+    ("byte_sink", crate::byte_sink::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
@@ -494,6 +500,7 @@ const MODULES: &[&str] = &[
     "address_space",
     "address_wait",
     "block_roster",
+    "byte_sink",
     "console",
     "cycle_counter",
     "environment",
@@ -537,6 +544,7 @@ const CONTRACT_VALUES: &[&str] = &[
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "block_roster" => crate::block_roster::tests::PINS,
+        "byte_sink" => crate::byte_sink::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -553,12 +561,15 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
-/// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a `Kind::new(<number>)`;
-/// no path is pinned twice. A column-0 `pub mod <name> {` is read as a module of its own
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic, or a `Kind::new(<number>)`
+/// or `Kind::from(<number>)`; no path is pinned twice. A variant of a public enum opened on its own
+/// line after a column-0 integer representation counts too, as `module::Kind::Variant`, and must
+/// give its value. A column-0 `pub mod <name> {` is read as a module of its own
 /// ([`inline_submodules`]). What the scan cannot place fails rather than going uncounted: any other
 /// inline module, a public constant in a trait or a trait's `impl`, however its header is laid out,
 /// a declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
-/// declared twice, an enum variant with an explicit value, an enum with an integer representation,
+/// declared twice, an enum variant with an explicit value outside such an enum, a variant of one
+/// without its value, an integer representation laid out any other way,
 /// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
 #[test]
 fn every_public_number_is_pinned() {
@@ -650,7 +661,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 156, "the scan found only {counted} numbers");
+    assert!(counted >= 174, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
@@ -773,15 +784,21 @@ enum Block<'s> {
     /// A trait, a trait's `impl`, an inline module not split out by [`inline_submodules`], or an
     /// enum: the scan cannot place a constant or an explicit value inside it.
     Unplaced,
+    /// A public enum with an integer representation, opened on its own line: each variant is a
+    /// number of the interface, read as `module::Kind::Variant`, and must give its value.
+    Valued(&'s str),
 }
 
 /// Every public constant or static a contract module declares, as `module::NAME`, or
-/// `module::Kind::NAME` inside an inherent `impl Kind`. A declaration the scan cannot place comes
+/// `module::Kind::NAME` inside an inherent `impl Kind`, and every variant of a public enum with an
+/// integer representation, as `module::Kind::Variant`. A declaration the scan cannot place comes
 /// back as `module: cannot place <line>`, which no pin matches, so it fails.
 fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::String> {
     use std::format;
     let cannot_place = |code: &str| format!("{module}: cannot place {code}");
     let mut block = Block::Free;
+    // A column-0 integer representation, waiting for the enum it must open.
+    let mut representation: Option<&str> = None;
     let mut found = std::vec::Vec::new();
     for line in source.lines() {
         let code = line.trim_start();
@@ -789,8 +806,35 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
             continue;
         }
         let indented = line.starts_with(' ');
+        if !indented && is_integer_representation(code) && is_attribute_alone(code) {
+            representation = Some(code);
+            continue;
+        }
+        if let Block::Valued(kind) = block
+            && (indented || !(code.is_empty() || code.starts_with('}')))
+        {
+            match valued_variant(line, code) {
+                Some(Some(name)) => found.push(format!("{module}::{kind}::{name}")),
+                Some(None) => {}
+                None => found.push(cannot_place(code)),
+            }
+            continue;
+        }
         if !indented {
             block = column_zero_block(code, block);
+            // Only an attribute alone on its line may sit between the representation and its enum.
+            if let Some(attribute) = representation.filter(|_| !is_attribute_alone(code)) {
+                representation = None;
+                match opened_enum(code) {
+                    Some(name) => {
+                        block = Block::Valued(name);
+                        continue;
+                    }
+                    None => found.push(cannot_place(&format!("{attribute} {code}"))),
+                }
+            }
+        }
+        if !indented {
             let header = code.strip_prefix("unsafe ").unwrap_or(code);
             let inherent = header.starts_with("impl") && !code.contains(" for ");
             if inherent && matches!(block, Block::Unplaced) {
@@ -843,6 +887,9 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         };
         found.push(path);
     }
+    if let Some(attribute) = representation {
+        found.push(cannot_place(attribute));
+    }
     let mut sorted = found.clone();
     sorted.sort();
     for pair in sorted.windows(2).filter(|pair| pair[0] == pair[1]) {
@@ -852,6 +899,52 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         ));
     }
     found
+}
+
+/// The name a column-0 `pub enum <Name> {` opens, on a line of its own.
+fn opened_enum(code: &str) -> Option<&str> {
+    code.strip_prefix("pub enum ")
+        .and_then(|rest| rest.strip_suffix(" {"))
+        .filter(|name| is_identifier(name))
+}
+
+/// A line inside a [`Block::Valued`] enum: `Some(Some(name))` for a variant at depth four with its
+/// value (`Name = 3,`), `Some(None)` for a blank line or an attribute alone on its line, and `None`
+/// for anything else, which the scan cannot place.
+fn valued_variant<'s>(line: &str, code: &'s str) -> Option<Option<&'s str>> {
+    if code.is_empty() || is_attribute_alone(code) {
+        return Some(None);
+    }
+    code.strip_suffix(',')
+        .filter(|_| line.len() - code.len() == 4)
+        .and_then(|variant| variant.split_once(" = "))
+        .map(|(name, _)| name)
+        .filter(|name| is_identifier(name))
+        .map(Some)
+}
+
+/// Whether a line holds one attribute and nothing else: it opens with `#[`, and the `]` that closes
+/// that bracket ends the line, outside any string or trailing comment.
+fn is_attribute_alone(code: &str) -> bool {
+    let kept = code_only(code);
+    let kept = kept.trim_end();
+    if !kept.starts_with("#[") {
+        return false;
+    }
+    let mut depth = 0usize;
+    for (at, c) in kept.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return at + 1 == kept.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether a line is public and the item after its visibility. `pub(crate)` and the like are taken
@@ -873,23 +966,40 @@ fn visibility(code: &str) -> (bool, &str) {
 /// macro, which can declare constants the source does not spell, a re-export, an inline module
 /// [`inline_submodules`] did not split out (private, nested, or not opened as a column-0
 /// `pub mod <name> {`), whose items the scan does not follow, an enum on one line with an explicit
-/// value, or an enum with an integer representation, whose variants are numbers on the page.
+/// value, or an integer representation [`contract_constants`] did not take as opening a public
+/// enum, whose variants are numbers on the page.
 fn hides_a_number(code: &str) -> bool {
-    let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
+    is_integer_representation(code)
+        || code.starts_with("macro_rules!")
+        || visibility(code).0 && visibility(code).1.starts_with("use ")
+        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
+        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
+}
+
+/// Whether a line is an integer representation attribute (`#[repr(u8)]`), whose enum's variants
+/// are numbers. [`contract_constants`] reads one alone on a column-0 line before a public enum it
+/// opens, and [`hides_a_number`] refuses any other.
+fn is_integer_representation(code: &str) -> bool {
+    code.strip_prefix("#[repr(").is_some_and(|kinds| {
         kinds
             .split(|c: char| !c.is_ascii_alphanumeric())
             .any(|kind| {
                 matches!(
                     kind,
-                    "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
+                    "u8" | "u16"
+                        | "u32"
+                        | "u64"
+                        | "u128"
+                        | "usize"
+                        | "i8"
+                        | "i16"
+                        | "i32"
+                        | "i64"
+                        | "i128"
+                        | "isize"
                 )
             })
-    });
-    integer_representation
-        || code.starts_with("macro_rules!")
-        || visibility(code).0 && visibility(code).1.starts_with("use ")
-        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
-        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
+    })
 }
 
 /// Whether a line invokes a macro where an item goes (`name! {`, `path::name!(`, `include!(`),
@@ -1013,7 +1123,8 @@ fn has_explicit_value(code: &str) -> bool {
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
 /// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
-/// `*b"..."` magic or a `Kind::new(<number>)`.
+/// `*b"..."` magic, or a `Kind::new(<number>)` or `Kind::from(<number>)`. The last two are literals
+/// only as far as `new` and `From` keep the number; the module's tests pin that each does.
 fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
         let value = value.strip_prefix('-').map_or(value, str::trim_start);
@@ -1036,8 +1147,10 @@ fn is_literal(value: &str) -> bool {
         || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
         || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
         || matches!(value, "true" | "false")
-        || value.split_once("::new(").is_some_and(|(kind, inner)| {
-            is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+        || ["::new(", "::from("].iter().any(|call| {
+            value.split_once(call).is_some_and(|(kind, inner)| {
+                is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+            })
         })
 }
 
@@ -1153,5 +1266,31 @@ fn every_error_prints_a_distinct_sentence() {
         let text = error.to_string();
         assert!(!text.is_empty());
         assert!(seen.insert(text));
+    }
+}
+
+/// **The scan refuses every layout of an integer-represented enum that it cannot read whole**, so a
+/// variant cannot hide from the pins by sharing a line with an attribute or another item. The
+/// well-formed enum beside each layout still reads, so a refusal is the layout's and not the file's.
+#[test]
+fn the_scan_refuses_an_enum_it_cannot_read_whole() {
+    let well_formed = "pub enum Other {\n    X = 1,\n}\n";
+    let layouts = [
+        "#[repr(u8)]\n#[derive(Debug)] pub enum Hidden { A = 1 }\n",
+        "#[repr(u8)] pub enum Hidden { A = 1 } #[repr(u8)]\n",
+        "#[repr(u8)]\npub enum K {\n    #[allow(dead_code)] Hidden = 9,\n}\n",
+        "#[repr(u8)]\npub enum K {\n    #[a] Hidden = 9, #[cfg(all())]\n}\n",
+        "#[repr(u8)]\npub enum K {\nHidden = 9,\n}\n",
+        "#[repr(u8)]\npub enum K {\n    Hidden,\n}\n",
+        "#[repr(u8)]\n",
+    ];
+    for layout in layouts {
+        let source = std::format!("#[repr(u8)]\n{well_formed}{layout}");
+        let found = contract_constants("m", &source);
+        assert!(found.iter().any(|path| path == "m::Other::X"), "{layout}");
+        assert!(
+            found.iter().any(|path| path.contains("cannot place")),
+            "{layout} read as {found:?}"
+        );
     }
 }

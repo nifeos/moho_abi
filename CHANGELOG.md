@@ -7,7 +7,7 @@ sentence beside it.
 
 - First version.
 - Add the `layout` module, the user address-space layout, so every program checks its fixed
-  addresses against one set of bands. Interface id 2 is retired.
+  addresses against one set of bands. No interface takes id 2 again.
 - Add the `program_argument` module, the argument page, folded from its own crate so the page's
   writer and reader share this crate. It keeps its interface id 18 and its version 2.0, which the
   crate's `VERSION` does not cover.
@@ -17,6 +17,10 @@ sentence beside it.
 - Add the `environment` module, the page that carries a process's time zone, locale and terminal
   type, folded from its own crate. It keeps its interface id 13 and its version 1.0, which the
   crate's `VERSION` does not cover.
+- Add the `byte_sink` module, the framing a writer sends bytes to a sink in, folded from its own
+  crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
+  cover. A contract module's scan now reads each variant of a public enum with an integer
+  representation as a number to pin.
 
 ## BUGS
 
