@@ -155,8 +155,8 @@ fn the_version_is_two_and_its_digit_ends_the_magic() {
 
 /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
 /// lists, because this module's [`VERSION`] covers them and the crate's does not.
-/// `every_public_number_is_pinned` reads this file for the lines below, so a public number added
-/// to this module without a line here fails there.
+/// `every_public_number_is_pinned` reads only this file for this module's numbers, its sizes and
+/// its magic, so a public one added to this module without a line here fails there.
 #[test]
 fn the_identity_is_pinned() {
     macro_rules! pinned {
@@ -167,10 +167,11 @@ fn the_identity_is_pinned() {
     pinned! {
         crate::program_argument::INTERFACE_ID => 18,
         crate::program_argument::VERSION => 0x0002_0000,
+        crate::program_argument::MAGIC => *b"PROGARG2",
+        crate::program_argument::PAGE_BYTES => 4096,
+        crate::program_argument::HEADER_BYTES => 16,
+        crate::program_argument::MAXIMUM_RECORDS_BYTES => 4080,
     }
-    assert_eq!(PAGE_BYTES, 4096);
-    assert_eq!(HEADER_BYTES, 16);
-    assert_eq!(MAXIMUM_RECORDS_BYTES, 4080);
 }
 
 /// The page holds exactly `MAXIMUM_RECORDS_BYTES` bytes of records, and one more is refused whole rather

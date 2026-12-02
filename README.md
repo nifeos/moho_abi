@@ -58,10 +58,11 @@ two things on the two sides of the system call boundary.
   as length-prefixed bytes. Whoever spawns the program writes it with `PageBuilder`, and the
   program's runtime reads it with `ArgumentPage`. The builder refuses an argument that does not
   fit whole, and the reader refuses a page that does not parse with the check it failed, never
-  reading it as a partial argv. It is a
-  contract, not part of the system call surface: it keeps its own `INTERFACE_ID` (18) and
-  `VERSION` (2.0), which the crate's `VERSION` does not cover, and pins its numbers in its own
-  tests. A test holds every interface id the crate carries distinct.
+  reading it as a partial argv. It is a contract, not part of the system call surface: it keeps
+  its own `INTERFACE_ID` (18) and `VERSION` (2.0), which the crate's `VERSION` does not cover. It
+  pins its numbers, sizes and magic in its own tests and nowhere else. A test holds every
+  interface id the crate carries distinct. `ArgumentPage::from_pointer` is the crate's one
+  `unsafe` function: the caller promises that the pointer names a mapped page.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see
   that the pinned lists name each one. Changing a number fails the tests until its pinned line
   changes with it. `pinned-at-version-<N>.txt` records every pinned line of breaking part `N`,
@@ -124,6 +125,9 @@ The argument page is machine-checked by Kani harnesses in `src/program_argument/
 - once the builder refuses one argument, every later push and `finish` answer that refusal and
   the page carries no magic.
 
+No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
+mapped page, because Kani cannot see a mapping.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All fifteen harnesses finish in a few minutes; one runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
@@ -157,6 +161,9 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 - `program_argument`: a secret on a command line is plain bytes on the page.
 - `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
   page carries no checksum.
+- `program_argument`: the round-trip proof fixes the argument lengths at three and two bytes and
+  leaves the bytes symbolic, since with symbolic lengths over the whole 4,096-byte page the solver
+  ran out of memory. The tests cover other lengths, the empty argument included.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
