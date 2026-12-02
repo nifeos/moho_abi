@@ -9,7 +9,6 @@ Expected to fail: `assert!(HEADER_BYTES + capacity * ENTRY_BYTES <= len)`, on
 any length that holds the header.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..89e2312 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -251,7 +251,7 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {

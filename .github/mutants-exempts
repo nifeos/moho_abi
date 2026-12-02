@@ -2,8 +2,8 @@
 #   src/lib.rs:4 # swapping the operand order is the same arithmetic
 # A line without a reason is refused, and a line naming a survivor that no longer exists is
 # refused too, so this list can only shrink by a diff that says why.
-src/block_roster.rs:251 # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
 src/address_wait.rs:17 # PRIVATE is bit 7 and WIDTH_32_BITS is bit 1, so `|` and `^` build the same flags word
+src/block_roster.rs:251 # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
 src/lib.rs:66 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
 src/rights.rs:2 # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
 src/rights.rs:22 # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL

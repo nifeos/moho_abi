@@ -7,7 +7,6 @@ Expected to fail: the harness's assertion that `read` answers `OtherVersion` exa
 first seven bytes are `blkrosv` and the eighth is another digit.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..761eb39 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -515,7 +515,7 @@ impl<'a> Roster<'a> {

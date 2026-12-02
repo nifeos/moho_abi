@@ -9,7 +9,6 @@ Expected to fail: a `split_at` past the entries in `read`, on a page whose
 header names a capacity and a count of more than 510 entries.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..93a7efd 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -521,7 +521,7 @@ impl<'a> Roster<'a> {

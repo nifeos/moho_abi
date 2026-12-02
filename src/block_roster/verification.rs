@@ -1,9 +1,9 @@
-//! **Machine-checked proofs (Kani) of the block roster page**: the reader is total on any bytes
-//! and on a whole page with any header, `entry_capacity` never claims more room than a page has,
-//! the writer is total on any page length, another version reads apart from a foreign page, and
-//! what the writer lays out reads back in order. Behind `#[cfg(kani)]`, so only `cargo kani`
-//! compiles them. The bounds are small on purpose: a page of up to three entries exercises every
-//! branch of the header checks and the entry indexing.
+//! **Machine-checked proofs (Kani) of the block roster page**: the reader is total on any bytes and
+//! on a whole page with any header, `entry_capacity` never claims more room than a page has, the
+//! writer is total on any page length up to `PAGE` bytes, another version reads apart from a
+//! foreign page, and what the writer lays out reads back in order. Behind `#[cfg(kani)]`, so only
+//! `cargo kani` compiles them. The bounds are small on purpose: a page of up to three entries
+//! exercises every branch of the header checks and the entry indexing.
 
 use super::*;
 
@@ -117,8 +117,8 @@ fn write_is_total_on_any_page_length() {
 /// Falsification: replayable `falsifications/block_roster.verification.entry_capacity_fits_the_page_for_every_length.patch`
 /// **`entry_capacity` never claims more room than the page has**: for every page length that holds
 /// the header, the header and `entry_capacity(len)` entries fit in `len` bytes, and what is left
-/// over is too short for one entry more. This is the arithmetic both `write` and `read` bound their indexing by, checked at
-/// every length rather than up to `PAGE`.
+/// over is too short for one entry more. This is the arithmetic both `write` and `read` bound their
+/// indexing by, checked at every length rather than up to `PAGE`.
 #[kani::proof]
 fn entry_capacity_fits_the_page_for_every_length() {
     let len: usize = kani::any();

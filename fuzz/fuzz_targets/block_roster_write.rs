@@ -1,4 +1,5 @@
-//! Fuzz the roster writer with an arbitrary page length and device list, and read back what it wrote.
+//! Fuzz the roster writer with an arbitrary page length and device list, and read back what it
+//! wrote.
 //!
 //! The first two input bytes (little-endian) are the page length, taken modulo 1024 so a page holds
 //! up to 126 entries. Every eight bytes after them are one device: its ordinal, then its transport.

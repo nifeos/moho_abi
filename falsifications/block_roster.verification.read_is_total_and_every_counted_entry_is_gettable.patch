@@ -10,7 +10,6 @@ header accepts with room past its count, or a `split_at` past the entries inside
 `read` when the accepted page has exactly `count` entries of room.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..3a2a0a0 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -536,7 +536,7 @@ impl<'a> Roster<'a> {

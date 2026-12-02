@@ -9,7 +9,6 @@ Expected to fail: a `split_at_mut` past the page's end in `write`'s header
 stores, on any page of 0 to 15 bytes with no devices.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..70e2484 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -295,9 +295,6 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {

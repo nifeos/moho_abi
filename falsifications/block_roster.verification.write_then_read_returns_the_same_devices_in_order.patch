@@ -10,7 +10,6 @@ Expected to fail: `assert_eq!(roster.get(i), Some(devices[i]))`, on any list who
 ordinal differs from its transport.
 
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index 5e051ab..f91f3f1 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
 @@ -320,7 +320,7 @@ pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError
