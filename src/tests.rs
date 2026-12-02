@@ -214,10 +214,41 @@ fn reserved_error_codes_are_never_reused() {
 #[allow(clippy::assertions_on_constants)]
 fn retired_interface_ids_are_never_reused() {
     const RETIRED: &[u64] = &[2];
-    assert!(
-        !RETIRED.contains(&crate::INTERFACE_ID),
-        "a retired interface id is never reused"
-    );
+    for &(module, id) in INTERFACE_IDS {
+        assert!(
+            !RETIRED.contains(&id),
+            "{module}: a retired interface id is never reused"
+        );
+    }
+}
+
+/// The modules that are contracts folded into this crate: each keeps its own `INTERFACE_ID` and
+/// `VERSION`, pins its numbers in its own `tests.rs`, and stays out of the version table, which
+/// covers only the system call surface and [`layout`](crate::layout).
+const CONTRACT_MODULES: &[&str] = &["program_argument"];
+
+/// Every interface this crate holds, by module, with its id: the system call surface first, then
+/// each contract module.
+const INTERFACE_IDS: &[(&str, u64)] = &[
+    ("", crate::INTERFACE_ID),
+    ("program_argument", crate::program_argument::INTERFACE_ID),
+];
+
+/// **Every interface this crate holds has an id of its own**, and every contract module is listed
+/// with its id, so a program's `INTERFACES` note never names two interfaces with one number.
+#[test]
+fn every_interface_id_is_distinct() {
+    for (index, &(module, id)) in INTERFACE_IDS.iter().enumerate() {
+        for &(other, other_id) in &INTERFACE_IDS[index + 1..] {
+            assert_ne!(id, other_id, "{module} and {other} share an interface id");
+        }
+    }
+    for module in CONTRACT_MODULES {
+        assert!(
+            INTERFACE_IDS.iter().any(|&(listed, _)| listed == *module),
+            "{module} is a contract module with no entry in INTERFACE_IDS"
+        );
+    }
 }
 
 macro_rules! pinned {
@@ -478,6 +509,7 @@ fn every_public_number_is_pinned() {
         "page_frame",
         "port_range",
         "process",
+        "program_argument",
         "reboot",
         "rendezvous",
         "reply",
@@ -507,7 +539,12 @@ fn every_public_number_is_pinned() {
             (m, read(&file))
         })
         .collect();
-    let pinned_text = read("tests.rs");
+    // A contract module pins its numbers in its own tests, since its own `VERSION` covers them
+    // and the crate's does not; the version table reads only this file, so they stay out of it.
+    let mut pinned_text = read("tests.rs");
+    for module in CONTRACT_MODULES {
+        pinned_text.push_str(&read(&format!("{module}/tests.rs")));
+    }
     // A module file this list leaves out would hide its numbers from the count.
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
