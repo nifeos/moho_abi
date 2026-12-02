@@ -668,7 +668,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 200, "the scan found only {counted} numbers");
+    assert!(counted >= 199, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"

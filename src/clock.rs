@@ -9,6 +9,11 @@
 //! The identity is frozen: [`MAGIC`] is `CLOCKv01`, [`VERSION`] is 1.0 and [`INTERFACE_ID`] is
 //! 8, and the layout is the seven words [`WORDS`] counts, in the order its documentation gives.
 //! Every word of the page is an `AtomicU64`, so the module needs a target with 64-bit atomics.
+//!
+//! A request the service refuses before its policy judges it is answered with a
+//! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
+//! the wire spends no status on a malformed request, and every service's refusals read alike.
+//! [`Status::from_reply`] and [`State::from_reply`] tell the two apart. *(Provisional ruling.)*
 
 //! # Examples
 //!
@@ -131,7 +136,8 @@ pub const fn offset_for(unix_nanoseconds: u64, monotonic_nanoseconds: u64) -> u6
 /// reads as known, since only [`State::UNKNOWN`] says the clock does not know.
 ///
 /// The reply to [`Operation::STATE`] carries a state in the word that carries a refusal, so no
-/// state ever takes a value a refusal code takes: -4095 to -1, read as a two's-complement word.
+/// state ever takes a word that is negative as an `i64`, which
+/// [`Code::from_word`](crate::service_error::Code::from_word) reads as a refusal.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct State(u64);
@@ -158,6 +164,29 @@ impl State {
     /// Whether this state means the machine actually knows the time.
     pub const fn is_known(self) -> bool {
         self.0 != Self::UNKNOWN.0
+    }
+
+    /// Read an [`Operation::STATE`] reply's first word: the state, or the refusal it carries
+    /// instead. *(Name provisional.)*
+    ///
+    /// # Errors
+    ///
+    /// What [`Code::from_word`](crate::service_error::Code::from_word) decodes the word to when it
+    /// is negative as an `i64`: the service refused the request.
+    ///
+    /// ```
+    /// use moho_abi::clock::State;
+    /// use moho_abi::service_error::{Code, Decoded};
+    ///
+    /// assert_eq!(State::from_reply(3), Ok(State::SYNCHRONIZED));
+    /// let refusal = Code::InvalidInput.word().cast_unsigned();
+    /// assert_eq!(State::from_reply(refusal), Err(Decoded::Code(Code::InvalidInput)));
+    /// ```
+    pub const fn from_reply(word: u64) -> Result<Self, crate::service_error::Decoded> {
+        match crate::service_error::Code::from_word(word.cast_signed()) {
+            Some(refusal) => Err(refusal),
+            None => Ok(Self(word)),
+        }
     }
 }
 
@@ -762,8 +791,11 @@ impl core::fmt::Display for ReservedBitsSet {
 
 impl core::error::Error for ReservedBitsSet {}
 
-/// The reply's first word for an [`Operation::PROPOSE`]. Every refusal here is a policy answer
-/// rather than a failure. A value this module does not name survives a read.
+/// The reply's first word for an [`Operation::PROPOSE`] the service judged. Every refusal here is
+/// a policy answer rather than a failure. A request the service refuses before its policy, one it
+/// cannot decode, takes a [`service_error`](crate::service_error) code in the same word instead,
+/// and [`Status::from_reply`] tells the two apart. A value this module does not name survives a
+/// read.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Status(u64);
@@ -781,8 +813,29 @@ impl Status {
     /// behind what the clock already believes. The asymmetry with forward is deliberate; see
     /// [`policy`].
     pub const REFUSED_TOO_FAR_BACKWARD: Self = Self(3);
-    /// The request was not one this contract defines.
-    pub const BAD_REQUEST: Self = Self(4);
+
+    /// Read an [`Operation::PROPOSE`] reply's first word: the status, or the refusal it carries
+    /// instead. *(Name provisional.)*
+    ///
+    /// # Errors
+    ///
+    /// What [`Code::from_word`](crate::service_error::Code::from_word) decodes the word to when it
+    /// is negative as an `i64`: the service refused the request before its policy judged it.
+    ///
+    /// ```
+    /// use moho_abi::clock::Status;
+    /// use moho_abi::service_error::{Code, Decoded};
+    ///
+    /// assert_eq!(Status::from_reply(0), Ok(Status::ACCEPTED));
+    /// let refusal = Code::UnknownOperation.word().cast_unsigned();
+    /// assert_eq!(Status::from_reply(refusal), Err(Decoded::Code(Code::UnknownOperation)));
+    /// ```
+    pub const fn from_reply(word: u64) -> Result<Self, crate::service_error::Decoded> {
+        match crate::service_error::Code::from_word(word.cast_signed()) {
+            Some(refusal) => Err(refusal),
+            None => Ok(Self(word)),
+        }
+    }
 }
 
 impl From<u64> for Status {

@@ -102,7 +102,9 @@ two things on the two sides of the system call boundary.
   state: a machine with no usable clock says so rather than reporting 1970 plus uptime. A
   proposal is `request(Operation::PROPOSE)` with the time as the second word, and
   `policy::decide` refuses one outside 2026-01-01 to 2100-01-01, or, once the time is known, one
-  that steps more than an hour forward or a second backward. Every word of the page is an
+  that steps more than an hour forward or a second backward. The reply's first word is a `Status`
+  or a `State`, or, for a request the service refuses before its policy, a `service_error` code;
+  `Status::from_reply` and `State::from_reply` tell them apart. Every word of the page is an
   `AtomicU64`, so the module needs a target with 64-bit atomics. It keeps its own `INTERFACE_ID`
   (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins them in its own
   tests.

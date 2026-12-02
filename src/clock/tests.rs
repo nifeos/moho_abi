@@ -35,7 +35,6 @@ pinned_contract! {
     crate::clock::Status::REFUSED_IMPLAUSIBLE => Status::from(1u64),
     crate::clock::Status::REFUSED_TOO_FAR_FORWARD => Status::from(2u64),
     crate::clock::Status::REFUSED_TOO_FAR_BACKWARD => Status::from(3u64),
-    crate::clock::Status::BAD_REQUEST => Status::from(4u64),
     crate::clock::policy::NOT_BEFORE_NANOSECONDS => 1_767_225_600_000_000_000,
     crate::clock::policy::NOT_AFTER_NANOSECONDS => 4_102_444_800_000_000_000,
     crate::clock::policy::MAXIMUM_STEP_FORWARD_NANOSECONDS => 3_600_000_000_000,
@@ -219,9 +218,8 @@ fn every_named_word_has_its_frozen_number() {
         Status::REFUSED_IMPLAUSIBLE,
         Status::REFUSED_TOO_FAR_FORWARD,
         Status::REFUSED_TOO_FAR_BACKWARD,
-        Status::BAD_REQUEST,
     ];
-    assert_eq!(statuses.map(u64::from), [0, 1, 2, 3, 4]);
+    assert_eq!(statuses.map(u64::from), [0, 1, 2, 3]);
     assert_eq!(u64::from(Status::from(7)), 7);
 }
 
@@ -241,22 +239,53 @@ fn a_reading_gives_a_wall_time_only_when_the_clock_is_known() {
     }
 }
 
-/// The reply to `STATE` carries a state where a refusal carries its code, so no state may take
-/// a value from -4095 to -1 as a two's-complement word, the refusal codes' range.
+/// A reply's first word carries a state or a status where a refusal carries its code, so no named
+/// state or status may be negative as an `i64`: each reads back as itself, not as a refusal.
 #[test]
-fn no_state_takes_a_refusal_code() {
-    const FIRST_REFUSAL_CODE: u64 = -4095_i64 as u64;
+fn no_state_or_status_reads_as_a_refusal() {
     for state in [
         State::UNKNOWN,
         State::REAL_TIME_CLOCK,
         State::SET,
         State::SYNCHRONIZED,
     ] {
-        assert!(
-            u64::from(state) < FIRST_REFUSAL_CODE,
-            "{state:?} is a refusal code"
-        );
+        assert_eq!(State::from_reply(u64::from(state)), Ok(state));
     }
+    for status in [
+        Status::ACCEPTED,
+        Status::REFUSED_IMPLAUSIBLE,
+        Status::REFUSED_TOO_FAR_FORWARD,
+        Status::REFUSED_TOO_FAR_BACKWARD,
+    ] {
+        assert_eq!(Status::from_reply(u64::from(status)), Ok(status));
+    }
+}
+
+/// A refusal word reads as the service-error code it carries, never as a state or a status; a
+/// word past the services' range is a protocol violation; and a non-negative word this module
+/// does not name survives as itself.
+#[test]
+fn a_reply_word_is_a_state_or_status_or_a_refusal() {
+    use crate::service_error::{Code, Decoded};
+    for code in [Code::UnknownOperation, Code::InvalidInput] {
+        let word = code.word().cast_unsigned();
+        assert_eq!(Status::from_reply(word), Err(Decoded::Code(code)));
+        assert_eq!(State::from_reply(word), Err(Decoded::Code(code)));
+    }
+    let past_range = (-4096_i64).cast_unsigned();
+    assert_eq!(
+        Status::from_reply(past_range),
+        Err(Decoded::ProtocolViolation)
+    );
+    assert_eq!(
+        State::from_reply(past_range),
+        Err(Decoded::ProtocolViolation)
+    );
+    assert_eq!(Status::from_reply(u64::MAX), Err(Decoded::Unrecognized(-1)));
+    let largest = i64::MAX.cast_unsigned();
+    assert_eq!(Status::from_reply(4), Ok(Status::from(4)));
+    assert_eq!(Status::from_reply(largest), Ok(Status::from(largest)));
+    assert_eq!(State::from_reply(largest), Ok(State::from(largest)));
 }
 
 /// The frozen identity, written out as literals. A reader built against another value reads
