@@ -91,26 +91,13 @@ two things on the two sides of the system call boundary.
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
   one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
-- `clock` is the wall clock as a contract between a clock service and everything that reads or
-  sets the time: a page of seven 64-bit words, the protocol for proposing a new time, and the
-  policy a proposal must meet. Word 0 is `MAGIC` (`CLOCKv01`), word 1 the publish count, word 2
-  the writers' claim, and words 3 and 4, then 5 and 6, two copies of the state and the offset in
-  nanoseconds; the count's low bit names the copy readers use. Every page word past the magic is
-  in the machine's own byte order. Wall-clock time is the monotonic
-  counter plus the offset, and only the offset is written, so stepping the clock cannot disturb a
-  monotonic instant. `ClockPage` only reads and never waits on a writer; `ClockWriter` publishes
-  under a claim word, and `try_publish` gives up when another writer holds it. `UNKNOWN` is a real
-  state: a machine with no usable clock says so rather than reporting 1970 plus uptime. A
-  proposal is `request(Operation::PROPOSE)` with the time as the second word, and
-  `policy::decide` refuses one outside 2026-01-01 to 2100-01-01, or, once the time is known, one
-  that steps more than an hour forward or a second backward. The reply's first word is a `Status`
-  or a `State`, or, for a request the service refuses before its policy, a `service_error` code
-  and then 0; `Status::from_reply` and `State::from_reply` tell them apart. `Operation::decode`
-  refuses an unknown opcode before a set reserved bit, as `byte_sink` does, and
-  `DecodeError::code` names the code for each refusal. Every word of the page is an
-  `AtomicU64`, so the module needs a target with 64-bit atomics. It keeps its own `INTERFACE_ID`
-  (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins them in its own
-  tests.
+- `clock` is the wall-clock page, the protocol for proposing a new time, and the policy a
+  proposal must meet. Wall-clock time is the monotonic counter plus an offset the page carries in
+  two copies, so stepping the clock cannot disturb a monotonic instant. `ClockPage` reads without
+  waiting on a writer, and `ClockWriter` publishes under a claim word. `UNKNOWN` is a real state.
+  A request the service cannot decode is refused with a `service_error` code. It keeps its own
+  `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
+  them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -226,18 +213,13 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
 
 - `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
   and accepts every plausible proposal when the time is unknown;
-- the request word's opcode and the offset arithmetic round trip, and `Operation::decode` takes
-  exactly the two defined operations with no reserved bit set, refusing any other opcode first;
+- the request word and the offset arithmetic round trip, and `Operation::decode` refuses any
+  other opcode first, then a set reserved bit;
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
-The clock page's loom models, in `src/clock/interleavings.rs`, check it against the C11 model, not
-against the Arm or RISC-V memory models. A reader never returns a torn pair, including a reader
-that sleeps across two publishes and one that reads while the page is initialized. A writer
-stopped at any point inside a publish never makes a reader wait, and a restart that clears its
-claim keeps the last publish. Two writers never interleave. Weakening any ordering on the page
-fails one of them, except the release that gives the claim back, which loom passes and the
-argument in the source carries. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`;
-loom is a development dependency, so no build of the crate for a user links it.
+The clock page's loom models in `src/clock/interleavings.rs` check, against the C11 model, that a
+reader never returns a torn pair or waits on a stopped writer and that two writers never
+interleave. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All thirty-six harnesses finish in about ten minutes on a shared 80-core host,
