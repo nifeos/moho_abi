@@ -2,8 +2,8 @@
 
 #![no_main]
 
-use moho_abi::block_roster::{Roster, Transport, entry_capacity};
 use libfuzzer_sys::fuzz_target;
+use moho_abi::block_roster::{Roster, Transport, entry_capacity};
 
 fuzz_target!(|page: &[u8]| {
     let Ok(roster) = Roster::read(page) else {

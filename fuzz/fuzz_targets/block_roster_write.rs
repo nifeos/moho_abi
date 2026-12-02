@@ -5,10 +5,10 @@
 
 #![no_main]
 
+use libfuzzer_sys::fuzz_target;
 use moho_abi::block_roster::{
     Device, ENTRY_BYTES, HEADER_BYTES, Roster, Transport, entry_capacity, write,
 };
-use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let Some((length, rest)) = data.split_first_chunk::<2>() else {

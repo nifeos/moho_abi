@@ -12,7 +12,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..70e2484 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -296,9 +296,6 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
+@@ -295,9 +295,6 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
  /// # }
  /// ```
  pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError> {

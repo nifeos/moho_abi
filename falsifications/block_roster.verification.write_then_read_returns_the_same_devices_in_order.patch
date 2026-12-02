@@ -13,7 +13,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..f91f3f1 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -321,7 +321,7 @@ pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError
+@@ -320,7 +320,7 @@ pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError
      while index < devices.len() {
          let at = HEADER_BYTES + index * ENTRY_BYTES;
          store(page, at, &devices[index].ordinal.to_le_bytes());

@@ -10,7 +10,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..761eb39 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -516,7 +516,7 @@ impl<'a> Roster<'a> {
+@@ -515,7 +515,7 @@ impl<'a> Roster<'a> {
          }
          let digit = page[MAGIC.len() - 1];
          if digit != MAGIC[MAGIC.len() - 1] {

@@ -5,14 +5,14 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/nifeos/moho_abi#license)
 [![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/nifeos/moho_abi/blob/main/Cargo.toml)
 
-The application binary interface (ABI) between a program and a capability kernel. It holds the
-five system call numbers, the method number of every operation on every kind of capability, the error
-codes, the rights bits, the shapes of the replies and the user address-space layout. It also
-holds the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page and the block roster. The crate is `no_std`
-with no dependencies, and carries constants, a handful of `const fn` helpers, the writer and
-reader of each page, and tests. A kernel and the programs that run on it share this one definition, so a number cannot mean
-two things on the two sides of the system call boundary.
+The application binary interface (ABI) between a program and a capability kernel. It holds the five
+system call numbers, the method number of every operation on every kind of capability, the error
+codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
+the contracts between programs that ride beside that boundary, each as a module with its own
+interface id and version: today the argument page and the block roster. The crate is `no_std` with
+no dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of
+each page, and tests. A kernel and the programs that run on it share this one definition, so a
+number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -140,8 +140,8 @@ The block roster is machine-checked by Kani harnesses in `src/block_roster/verif
   4,096-byte page with any header, and every entry it counts can be fetched;
 - `read` tells a roster of another version from a foreign page;
 - `entry_capacity` keeps every entry inside the page at every length;
-- `write` is total on any page length, and what it writes, `read` returns, the same devices in
-  order.
+- `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
+  same devices in order.
 
 No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
 mapped page, because Kani cannot see a mapping.

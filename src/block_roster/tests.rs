@@ -6,7 +6,9 @@ use super::*;
 /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
 /// lists, because this module's [`VERSION`] covers them and the crate's does not.
 /// `every_public_number_is_pinned` reads only this file for this module's numbers, its sizes and
-/// its magic, so a public one added to this module without a line here fails there.
+/// its magic, so a public one added to this module without a line here fails there. The magic
+/// is a fixed byte string on the page, not whatever `u64::from_le_bytes` happens to produce, so a
+/// page written by one build reads on another built on a different endianness.
 #[test]
 fn the_identity_is_pinned() {
     macro_rules! pinned {
@@ -20,10 +22,10 @@ fn the_identity_is_pinned() {
         crate::block_roster::MAGIC => *b"blkrosv1",
         crate::block_roster::ENTRY_BYTES => 8,
         crate::block_roster::HEADER_BYTES => 16,
+        crate::block_roster::Transport::VIRTUAL_IO_MEMORY_MAPPED_IO => Transport::new(0),
+        crate::block_roster::Transport::VIRTUAL_IO_PCI => Transport::new(1),
+        crate::block_roster::Transport::NON_VOLATILE_MEMORY_EXPRESS => Transport::new(2),
     }
-    assert_eq!(Transport::VIRTUAL_IO_MEMORY_MAPPED_IO.get(), 0);
-    assert_eq!(Transport::VIRTUAL_IO_PCI.get(), 1);
-    assert_eq!(Transport::NON_VOLATILE_MEMORY_EXPRESS.get(), 2);
 }
 
 fn sample() -> [Device; 4] {
@@ -352,16 +354,6 @@ fn a_transport_prints_its_name_or_its_number() {
     assert_eq!(&message[..length], b"nvme");
     let length = render(&Transport::new(99), &mut message);
     assert_eq!(&message[..length], b"transport 99");
-}
-
-/// The magic is a fixed byte string on disk, not whatever `u64::from_le_bytes` happens to
-/// produce today. Spelling it out is what makes a page written by one build readable by
-/// another built on a different endianness.
-#[test]
-fn the_identity_keeps_its_frozen_values() {
-    assert_eq!(INTERFACE_ID, 5);
-    assert_eq!(VERSION, 0x0001_0000);
-    assert_eq!(MAGIC, *b"blkrosv1");
 }
 
 /// A roster magic that differs only in its version digit is a roster of another layout, told

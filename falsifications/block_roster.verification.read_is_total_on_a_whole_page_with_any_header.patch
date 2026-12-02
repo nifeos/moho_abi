@@ -12,7 +12,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..93a7efd 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -522,7 +522,7 @@ impl<'a> Roster<'a> {
+@@ -521,7 +521,7 @@ impl<'a> Roster<'a> {
                  ReadError::NotARoster
              });
          }

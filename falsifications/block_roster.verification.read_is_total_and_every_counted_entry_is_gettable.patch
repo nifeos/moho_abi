@@ -13,7 +13,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..3a2a0a0 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -537,7 +537,7 @@ impl<'a> Roster<'a> {
+@@ -536,7 +536,7 @@ impl<'a> Roster<'a> {
          let (_, body) = page.split_at(HEADER_BYTES);
          let (entries, _) = body.as_chunks::<ENTRY_BYTES>();
          // Both words fit `room`, a `usize`, so the conversions keep every bit.

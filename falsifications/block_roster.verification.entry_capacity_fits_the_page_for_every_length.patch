@@ -12,7 +12,7 @@ diff --git a/src/block_roster.rs b/src/block_roster.rs
 index 5e051ab..89e2312 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -252,7 +252,7 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
+@@ -251,7 +251,7 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
      if page_bytes < HEADER_BYTES {
          0
      } else {

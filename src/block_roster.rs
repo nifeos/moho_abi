@@ -59,8 +59,7 @@
 //! 5 for good. A layout break is a new version, which re-mints the magic in the same change; it is
 //! never a new id, and a retired value is never reused.
 //!
-//! The id is drawn from this crate's one list of interface ids, which a test holds distinct, so
-//! a program of this binary interface that declares 5 names this page and nothing else.
+//! A test of this crate holds every interface id the crate carries distinct.
 //!
 //! The page is its own interface inside this crate, apart from the system call surface. The
 //! crate's own [`VERSION`](crate::VERSION) does not cover this module, and a change here moves this
@@ -83,9 +82,9 @@ pub const VERSION: u32 = 1 << 16;
 
 const _: () = assert!(VERSION >> 16 <= 9 && MAGIC[7] == b'0' + (VERSION >> 16) as u8);
 
-/// This interface's identity: 5, naming the block roster page. The number is this interface's to keep
-/// across a rename and no other interface ever reuses it; the ids of the interfaces a program links
-/// must all differ. A program that links this interface declares the pair of this id and
+/// This interface's identity: 5, naming the block roster page. The number is this interface's to
+/// keep across a rename and no other interface ever reuses it; the ids of the interfaces a program
+/// links must all differ. A program that links this interface declares the pair of this id and
 /// [`VERSION`].
 pub const INTERFACE_ID: u64 = 5;
 
