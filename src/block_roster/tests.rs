@@ -519,3 +519,15 @@ fn a_header_only_page_is_an_empty_roster_not_a_short_one() {
         Some(ReadError::TooShort)
     );
 }
+
+#[test]
+fn a_reader_names_the_transport_of_each_device_it_walks() {
+    let mut page = [0u8; 4096];
+    write(&mut page, &[Device::new(Transport::VIRTUAL_IO_PCI, 0)]).unwrap();
+    let roster = Roster::read(&page).unwrap();
+    assert_eq!(roster.len(), 1);
+    for device in &roster {
+        assert_eq!(device.transport().name(), Some("virtio-pci"));
+    }
+    assert_eq!(roster.count_by_transport(Transport::VIRTUAL_IO_PCI), 1);
+}
