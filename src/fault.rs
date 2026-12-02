@@ -2,9 +2,11 @@
 /// supervision rendezvous in this reserved slot, by [`crate::thread_control_block::CAPABILITY_INSERT`] with
 /// an explicit target. At `START` the kernel reads
 /// it: a `Rendezvous` capability makes the thread supervised, is recorded as its fault target and
-/// is cleared, so the child cannot forge fault messages on it. An empty slot means unsupervised:
-/// the thread dies and is reaped at once. It is the last slot, away from the low slots a child's
-/// grants fill, so an unsupervised child never lands a working rendezvous here by accident.
+/// is cleared, so the child does not keep it. The child can then send words shaped like a death
+/// there only if it is given `WRITE` on that rendezvous another way. An empty slot means
+/// unsupervised: the thread dies and is reaped at once. It is the last slot, away from the low
+/// slots a child's grants fill, so an unsupervised child never lands a working rendezvous here by
+/// accident.
 pub const FAULT_RENDEZVOUS_SLOT: u64 = super::CAPABILITY_TABLE_SLOTS - 1;
 
 // "The last slot" is the whole claim above; a wrong operator in the line before would still
@@ -15,14 +17,21 @@ const _: () = assert!(FAULT_RENDEZVOUS_SLOT + 1 == super::CAPABILITY_TABLE_SLOTS
 /// of a death gets five words, and `r5` the label (resolved by asking the kernel).
 /// ```text
 ///   w0  event            FAULT, EXIT or ARGUMENT
-///   w1  thread id        the dead thread's id. A holder of WRITE on the rendezvous can send these
-///                        same words, so a thread id here is proved by REAP taking it
+///   w1  thread id        the dead thread's id, when the kernel sent the message (see below)
 ///   w2  program counter  the faulting instruction (0 for a clean exit)
 ///   w3  address          the faulting address (0 for a clean exit, or a fault with no address);
 ///                        for ARGUMENT, what was wrong (see EVENT_ARGUMENT)
 ///   w4  0                reserved; a fault-reply protocol arrives here additively
 ///   r5  label            x5, a5 or r9: the BADGE on the child's supervision capability, 0 if none
 /// ```
+///
+/// **These words do not prove that the kernel sent them.** Any holder of
+/// [`WRITE`](crate::rights::WRITE) on the rendezvous can [`SEND`](crate::rendezvous::SEND) a
+/// `w0`, `w1` and `w2` of its choice; `w3` is then the badge on its capability and `w4` is 0. No
+/// send writes `r5`, so an `r5` other than 0 after a plain `RECEIVE` means the kernel sent the
+/// message; an `r5` of 0 does not tell. [`REAP`](crate::rendezvous::REAP) answers 0, or
+/// [`WrongState`](crate::Error::WrongState), only for a dead thread this rendezvous supervises.
+/// That proves the thread is dead, and not the event, program counter or address in the message.
 pub const EVENT_FAULT: u64 = 1;
 /// `w0`: the thread called `exit` (or was reaped), rather than faulting.
 pub const EVENT_EXIT: u64 = 2;
