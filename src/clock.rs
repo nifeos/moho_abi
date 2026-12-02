@@ -861,9 +861,9 @@ impl core::error::Error for DecodeError {}
 
 /// The reply's first word for an [`Operation::PROPOSE`] the service judged. Every refusal here is
 /// a policy answer rather than a failure. A request the service refuses before its policy, one it
-/// cannot decode, takes a [`service_error`](crate::service_error) code in the same word instead,
-/// [`DecodeError::code`], and [`Status::from_reply`] tells the two apart. A value this module does not name survives a
-/// read.
+/// cannot decode, takes a [`service_error`](crate::service_error) code in the same word instead
+/// (see [`DecodeError::code`]), and [`Status::from_reply`] tells the two apart. A value this module
+/// does not name survives a read.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Status(u64);
