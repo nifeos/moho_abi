@@ -481,14 +481,59 @@ fn the_layout_numbers_and_bands_are_pinned() {
     );
 }
 
+// The scan reads files and builds strings, which the `no_std` crate does not have.
+extern crate std;
+
+/// Every source file of the crate by module, `""` for `lib.rs`. `every_public_number_is_pinned`
+/// reads them at run time, not with `include_str!`, which the orphan-source lint reads as a module
+/// declaration of the same file.
+const MODULES: &[&str] = &[
+    "",
+    "address_space",
+    "address_wait",
+    "console",
+    "cycle_counter",
+    "fault",
+    "interrupt",
+    "layout",
+    "memory_region",
+    "notification",
+    "object_type",
+    "page_frame",
+    "port_range",
+    "process",
+    "program_argument",
+    "reboot",
+    "rendezvous",
+    "reply",
+    "rights",
+    "service_error",
+    "survey",
+    "system_call",
+    "thread_control_block",
+    "timer",
+    "uart",
+    "usage",
+    "virtual_io",
+];
+
+/// A contract module's public constants that hold no number of the page: each is a value built
+/// from the module's types, and its own tests cover what it holds.
+const CONTRACT_VALUES: &[&str] = &["program_argument::ArgumentPage::EMPTY"];
+
 /// **A public number nobody pinned fails here.** The lists above claim to be exhaustive; this
-/// counts. It reads every source file of the crate, finds each `pub const NAME: u64`,
-/// `pub const NAME: u32` and `pub const NAME: u16` (the types a number on the wire takes), and
-/// fails unless the name appears in a pinned list or an `assert_eq!` of this file under its
-/// module's path. A contract module's numbers, and also its `usize` sizes and its `[u8; N]` magic,
-/// are looked up only in its own `tests.rs`, and every other module's only in this file, which the
-/// version table reads. So a number added without a pinned line, a line deleted with its number
-/// left behind, or a pin in the wrong file, cannot pass.
+/// counts. It reads every source file of the crate and finds each `pub const NAME: u64`,
+/// `pub const NAME: u32` and `pub const NAME: u16` (the types a number on the wire takes). Each
+/// must appear in a pinned list or an `assert_eq!` of this file under its module's path, which the
+/// version table reads.
+///
+/// A contract module pins in its own `tests.rs` instead, and there the rule is stricter: every
+/// public constant counts, whatever its type, an associated one by its type's path, unless
+/// [`CONTRACT_VALUES`] names it. Each needs a line of its own that reads
+/// `crate::<module>::<path> => <literal>,`, where the literal is a number, a `*b"..."` magic or a
+/// `Kind::new(<number>)`. A comment, a mention elsewhere or a pin against the constant's own name
+/// does not count. So a number added without a pinned line, a line deleted with its number left
+/// behind, or a pin in the wrong file, cannot pass.
 #[test]
 fn every_public_number_is_pinned() {
     extern crate std;
@@ -496,37 +541,6 @@ fn every_public_number_is_pinned() {
     use std::string::String;
     use std::vec::Vec;
 
-    // Read at run time, not with `include_str!`, which the orphan-source lint reads as a module
-    // declaration of the same file.
-    const MODULES: &[&str] = &[
-        "",
-        "address_space",
-        "address_wait",
-        "console",
-        "cycle_counter",
-        "fault",
-        "interrupt",
-        "layout",
-        "memory_region",
-        "notification",
-        "object_type",
-        "page_frame",
-        "port_range",
-        "process",
-        "program_argument",
-        "reboot",
-        "rendezvous",
-        "reply",
-        "rights",
-        "service_error",
-        "survey",
-        "system_call",
-        "thread_control_block",
-        "timer",
-        "uart",
-        "usage",
-        "virtual_io",
-    ];
     let source_directory = concat!(env!("CARGO_MANIFEST_DIR"), "/src/");
     let read = |file: &str| {
         std::fs::read_to_string(std::format!("{source_directory}{file}"))
@@ -544,17 +558,7 @@ fn every_public_number_is_pinned() {
         })
         .collect();
     let surface_pins = read("tests.rs");
-    // A module file this list leaves out would hide its numbers from the count.
-    for entry in std::fs::read_dir(source_directory).unwrap() {
-        let name = entry.unwrap().file_name().into_string().unwrap();
-        if let Some(stem) = name.strip_suffix(".rs") {
-            let known = matches!(stem, "lib" | "tests") || MODULES.contains(&stem);
-            assert!(
-                known,
-                "{name} is not in MODULES, so its numbers are not counted"
-            );
-        }
-    }
+    every_source_file_is_counted(source_directory);
     // A module with an interface identity of its own is a contract, and pins in its own tests.
     for (module, source) in &sources {
         let contract = CONTRACT_MODULES.contains(module);
@@ -567,18 +571,17 @@ fn every_public_number_is_pinned() {
     let mut unpinned: Vec<String> = Vec::new();
     let mut counted = 0;
     for (module, source) in &sources {
-        let contract = CONTRACT_MODULES.contains(module);
-        let contract_pins;
-        let pinned_text = if contract {
-            contract_pins = read(&format!("{module}/tests.rs"));
-            &contract_pins
-        } else {
-            &surface_pins
-        };
-        for name in source
-            .lines()
-            .filter_map(|line| counted_constant(line, contract))
-        {
+        if CONTRACT_MODULES.contains(module) {
+            let pins = read(&format!("{module}/tests.rs"));
+            for path in contract_constants(module, source) {
+                counted += 1;
+                if !pinned_as_literal(&pins, &path) {
+                    unpinned.push(path);
+                }
+            }
+            continue;
+        }
+        for name in source.lines().filter_map(surface_number) {
             counted += 1;
             let direct = if module.is_empty() {
                 format!("crate::{name} =>")
@@ -587,31 +590,125 @@ fn every_public_number_is_pinned() {
             };
             let nested = format!("crate::{module}::record::{name} =>");
             // The crate's own `VERSION` is pinned by `assert_eq!(crate::VERSION, ..)`.
-            let version = module.is_empty() && pinned_text.contains(&format!("crate::{name}, "));
-            if !(pinned_text.contains(&direct) || pinned_text.contains(&nested) || version) {
+            let version = module.is_empty() && surface_pins.contains(&format!("crate::{name}, "));
+            if !(surface_pins.contains(&direct) || surface_pins.contains(&nested) || version) {
                 unpinned.push(format!("{module}::{name}"));
             }
         }
     }
-    assert!(counted >= 99, "the scan found only {counted} numbers");
+    assert!(counted >= 134, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
     );
 }
 
-/// The name a source line declares, when `every_public_number_is_pinned` counts it: a public
-/// `u64`, `u32` or `u16` constant, and in a contract module also a `usize` size or a `[u8; N]`
-/// magic.
-fn counted_constant(line: &str, contract: bool) -> Option<&str> {
+/// A source file the scan does not read would hide its numbers: every top-level file is a module
+/// of [`MODULES`] or this file, and a module's directory holds only its `tests.rs` and
+/// `verification.rs`.
+fn every_source_file_is_counted(source_directory: &str) {
+    for entry in std::fs::read_dir(source_directory).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().into_string().unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            if !MODULES.contains(&name.as_str()) {
+                continue;
+            }
+            for inner in std::fs::read_dir(entry.path()).unwrap() {
+                let inner = inner.unwrap().file_name().into_string().unwrap();
+                assert!(
+                    matches!(inner.as_str(), "tests.rs" | "verification.rs"),
+                    "{name}/{inner} is not read, so its numbers are not counted"
+                );
+            }
+        } else if let Some(stem) = name.strip_suffix(".rs") {
+            let known = matches!(stem, "lib" | "tests") || MODULES.contains(&stem);
+            assert!(
+                known,
+                "{name} is not in MODULES, so its numbers are not counted"
+            );
+        }
+    }
+}
+
+/// The name a line of the system call surface declares, when it is a public `u64`, `u32` or `u16`
+/// constant.
+fn surface_number(line: &str) -> Option<&str> {
     let rest = line.trim_start().strip_prefix("pub const ")?;
     let (name, kind) = rest.split_once(": ")?;
-    if name.starts_with("fn ") {
+    let wire = kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16");
+    (wire && !name.starts_with("fn ")).then_some(name)
+}
+
+/// Every public constant a contract module declares, as `module::NAME`, or `module::Kind::NAME`
+/// inside an inherent `impl Kind`, less the values [`CONTRACT_VALUES`] names.
+fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::String> {
+    use std::format;
+    let mut owner: Option<&str> = None;
+    let mut found = std::vec::Vec::new();
+    for line in source.lines() {
+        if let Some(header) = line.strip_prefix("impl") {
+            owner = inherent_type(header);
+        } else if line.starts_with('}') {
+            owner = None;
+        }
+        let Some(rest) = line.trim_start().strip_prefix("pub const ") else {
+            continue;
+        };
+        let Some((name, _)) = rest
+            .split_once(": ")
+            .filter(|(name, _)| !name.starts_with("fn "))
+        else {
+            continue;
+        };
+        let path = match owner.filter(|_| line.starts_with(' ')) {
+            Some(kind) => format!("{module}::{kind}::{name}"),
+            None => format!("{module}::{name}"),
+        };
+        if !CONTRACT_VALUES.contains(&path.as_str()) {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// The type an `impl` header names, when the block is inherent (`impl<'a> Kind<'a> {`) and not a
+/// trait's.
+fn inherent_type(header: &str) -> Option<&str> {
+    if header.contains(" for ") {
         return None;
     }
-    let wire = kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16");
-    let contract_size = contract && (kind.starts_with("usize") || kind.starts_with("[u8; "));
-    (wire || contract_size).then_some(name)
+    let header = match header.strip_prefix('<') {
+        Some(generic) => generic.split_once('>')?.1,
+        None => header,
+    };
+    let header = header.trim_start();
+    let end = header
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(header.len());
+    (end > 0).then(|| &header[..end])
+}
+
+/// Whether `pins` holds a line of its own that reads `crate::<path> => <literal>,`.
+fn pinned_as_literal(pins: &str, path: &str) -> bool {
+    let lead = std::format!("crate::{path} => ");
+    let number = |value: &str| {
+        value.starts_with(|c: char| c.is_ascii_digit())
+            && value
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || c == '_' || c == 'x')
+    };
+    let literal = |value: &str| {
+        number(value)
+            || (value.starts_with("*b\"") && value.ends_with('"'))
+            || value.split_once("::new(").is_some_and(|(kind, inner)| {
+                kind.chars().all(|c| c.is_ascii_alphanumeric())
+                    && inner.strip_suffix(')').is_some_and(number)
+            })
+    };
+    pins.lines()
+        .filter_map(|line| line.trim().strip_prefix(lead.as_str())?.strip_suffix(','))
+        .any(literal)
 }
 
 /// The breaking part whose pinned numbers may still change without a new record: the set that
