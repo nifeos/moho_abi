@@ -540,10 +540,11 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// A contract module pins in its own `tests.rs` instead, and there the rule is stricter. Every
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
-/// pins [`contract_pins`] returns, with a literal: a number, which may be negative, a string, a
-/// `*b"..."` magic or a `Kind::new(<number>)`; no path is pinned twice. What the scan cannot place
-/// fails rather than going uncounted: a public constant in a trait, a trait's `impl` or an inline
-/// module, a declaration behind an attribute or a brace on its line, an `impl` header it cannot
+/// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a
+/// `Kind::new(<number>)`; no path is pinned twice. What the scan cannot place
+/// fails rather than going uncounted: an inline module, a public constant in a trait or a trait's
+/// `impl`, however its header is laid out, a declaration behind an attribute or a brace on its line, an `impl` header it cannot
 /// read, a name declared twice, an enum variant with an explicit value, an enum with an integer
 /// representation, a macro invoked or defined where an item goes, `include!` among them, and a
 /// `pub use`.
@@ -731,9 +732,10 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
                 found.push(cannot_place(code));
             }
         }
-        // A line one level into a trait, a trait's `impl`, an inline module or an enum is where an
-        // associated constant or a variant sits; a deeper one that is not public is inside a
-        // function body, where a local constant is no number of the interface.
+        // A line one level into a trait, a trait's `impl` or an enum is where an associated
+        // constant or a variant sits; a deeper one that is not public is inside a function body or
+        // a variant's fields, where a constant is no number of the interface. An inline module,
+        // whose deeper lines would be items, is refused outright by `hides_a_number`.
         let depth = line.len() - code.len();
         let in_unplaced = matches!(block, Block::Unplaced) && indented;
         if in_unplaced && depth > 4 && !visibility(code).0 {
@@ -801,8 +803,9 @@ fn visibility(code: &str) -> (bool, &str) {
 }
 
 /// Whether a line of a contract module makes numbers the scan does not read as constants: a
-/// macro, which can declare constants the source does not spell, a re-export, or an enum with an
-/// integer representation, whose variants are numbers on the page.
+/// macro, which can declare constants the source does not spell, a re-export, an inline module,
+/// whose items the scan does not follow, an enum on one line with an explicit value, or an enum
+/// with an integer representation, whose variants are numbers on the page.
 fn hides_a_number(code: &str) -> bool {
     let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
         kinds
@@ -817,6 +820,8 @@ fn hides_a_number(code: &str) -> bool {
     integer_representation
         || code.starts_with("macro_rules!")
         || visibility(code).0 && visibility(code).1.starts_with("use ")
+        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
+        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
 }
 
 /// Whether a line invokes a macro where an item goes (`name! {`, `path::name!(`, `include!(`),
@@ -880,24 +885,30 @@ fn declares_inside(code: &str) -> bool {
     })
 }
 
-/// The block a column-0 line opens, or `current` when it opens none. A closing `}` ends the block.
+/// The block a column-0 line starts. An attribute, a `where` and the lone `{` that ends a header
+/// written over several lines keep `current`; a closing `}`, an item that ends on its own line and
+/// any other item start a free block. A trait, a trait's `impl` and an enum start an unplaced one,
+/// as does an inherent `impl` whose header is not on one line.
 fn column_zero_block<'s>(code: &'s str, current: Block<'s>) -> Block<'s> {
-    if code.starts_with('}') {
+    if code == "{" || code.starts_with('#') || code.starts_with("where") {
+        return current;
+    }
+    if code.starts_with('}') || code.ends_with('}') || code.ends_with(';') {
         return Block::Free;
     }
-    let item = code.strip_prefix("pub ").unwrap_or(code);
+    let item = visibility(code).1;
     let item = item.strip_prefix("unsafe ").unwrap_or(item);
     if let Some(header) = item.strip_prefix("impl") {
         return inherent_type(header).map_or(Block::Unplaced, Block::Inherent);
     }
-    let opens = code.ends_with('{');
     let unplaced = ["trait ", "mod ", "enum "]
         .iter()
         .any(|kind| item.starts_with(kind));
-    if unplaced && opens {
-        return Block::Unplaced;
+    if unplaced {
+        Block::Unplaced
+    } else {
+        Block::Free
     }
-    if opens { Block::Free } else { current }
 }
 
 /// The type an `impl` header names, when the block is inherent (`impl<'a> Kind<'a> {`) and not a
@@ -933,10 +944,20 @@ fn has_explicit_value(code: &str) -> bool {
 }
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
-/// negative, a string, a `*b"..."` magic or a `Kind::new(<number>)`.
+/// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
+/// `*b"..."` magic or a `Kind::new(<number>)`.
 fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
         let value = value.strip_prefix('-').map_or(value, str::trim_start);
+        let value = value
+            .find(['u', 'i'])
+            .filter(|&at| {
+                matches!(
+                    &value[at..],
+                    "u8" | "u16" | "u32" | "u64" | "usize" | "i8" | "i16" | "i32" | "i64" | "isize"
+                )
+            })
+            .map_or(value, |at| &value[..at]);
         value.starts_with(|c: char| c.is_ascii_digit())
             && value
                 .chars()
@@ -945,6 +966,8 @@ fn is_literal(value: &str) -> bool {
     number(value)
         || (value.starts_with("*b\"") && value.ends_with('"'))
         || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
+        || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
+        || matches!(value, "true" | "false")
         || value.split_once("::new(").is_some_and(|(kind, inner)| {
             is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
         })
