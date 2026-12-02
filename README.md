@@ -103,8 +103,10 @@ two things on the two sides of the system call boundary.
   proposal is `request(Operation::PROPOSE)` with the time as the second word, and
   `policy::decide` refuses one outside 2026-01-01 to 2100-01-01, or, once the time is known, one
   that steps more than an hour forward or a second backward. The reply's first word is a `Status`
-  or a `State`, or, for a request the service refuses before its policy, a `service_error` code;
-  `Status::from_reply` and `State::from_reply` tell them apart. Every word of the page is an
+  or a `State`, or, for a request the service refuses before its policy, a `service_error` code
+  and then 0; `Status::from_reply` and `State::from_reply` tell them apart. `Operation::decode`
+  refuses an unknown opcode before a set reserved bit, as `byte_sink` does, and
+  `DecodeError::code` names the code for each refusal. Every word of the page is an
   `AtomicU64`, so the module needs a target with 64-bit atomics. It keeps its own `INTERFACE_ID`
   (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins them in its own
   tests.
@@ -223,7 +225,8 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
 
 - `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
   and accepts every plausible proposal when the time is unknown;
-- the request word's opcode and the offset arithmetic round trip;
+- the request word's opcode and the offset arithmetic round trip, and `Operation::decode` takes
+  exactly the two defined operations with no reserved bit set, refusing any other opcode first;
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
 The clock page's loom models, in `src/clock/interleavings.rs`, check it against the C11 model, not

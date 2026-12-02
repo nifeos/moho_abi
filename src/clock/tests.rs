@@ -174,28 +174,39 @@ fn the_request_word_is_the_wire_format_it_claims() {
     assert_eq!(u8::from(Operation::STATE), 2);
 }
 
-/// A request word that sets a reserved bit is refused, and the error carries the bits; an
-/// unknown opcode is not this reader's refusal, so it survives for the service to answer.
+/// The decoder takes the two defined operations, refuses an unknown opcode first, whatever the
+/// reserved bits hold, and then a word that sets any reserved bit; each refusal names the code the
+/// service answers it with.
 #[test]
-fn a_reserved_bit_is_refused_and_an_unknown_opcode_survives() {
-    assert_eq!(
-        Operation::decode(request(Operation::PROPOSE)),
-        Ok(Operation::PROPOSE)
-    );
-    assert_eq!(Operation::decode(0xab << 56), Ok(Operation::from(0xab)));
-    for bit in 0..OPERATION_SHIFT {
-        let word = request(Operation::STATE) | 1 << bit;
-        assert_eq!(
-            Operation::decode(word),
-            Err(ReservedBitsSet {
-                reserved_bits: 1 << bit
-            })
-        );
+fn an_unknown_opcode_is_refused_before_a_reserved_bit() {
+    use crate::service_error::Code;
+    for known in [Operation::PROPOSE, Operation::STATE] {
+        assert_eq!(Operation::decode(request(known)), Ok(known));
+        for bit in 0..OPERATION_SHIFT {
+            let refused = Operation::decode(request(known) | 1 << bit);
+            assert_eq!(refused, Err(DecodeError::ReservedBitsSet { word: 0 }));
+        }
     }
-    let refused = Operation::decode(0x30).unwrap_err();
+    for opcode in [0u8, 3, 0xab, 0xff] {
+        let unknown = DecodeError::UnknownOperation {
+            operation: Operation::from(opcode),
+        };
+        let word = request(Operation::from(opcode));
+        assert_eq!(Operation::decode(word), Err(unknown));
+        assert_eq!(Operation::decode(word | 1), Err(unknown));
+        assert_eq!(Operation::decode(word | 1 << 55), Err(unknown));
+    }
+    let unknown = Operation::decode(0xab << 56 | 0x30).unwrap_err();
+    assert_eq!(unknown.code(), Code::UnknownOperation);
     assert_eq!(
-        refused.to_string(),
-        "the request word sets reserved bits 0x30"
+        unknown.to_string(),
+        "the request's opcode 171 is not defined"
+    );
+    let reserved = Operation::decode(request(Operation::STATE) | 0x30).unwrap_err();
+    assert_eq!(reserved.code(), Code::InvalidInput);
+    assert_eq!(
+        reserved.to_string(),
+        "the request sets a reserved bit in word 0"
     );
 }
 

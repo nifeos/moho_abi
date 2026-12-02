@@ -42,17 +42,27 @@ fn a_proposal_is_accepted_only_inside_the_policy_bounds() {
 
 /// Falsification: replayable `falsifications/clock.verification.the_request_word_and_the_offset_round_trip.patch`
 /// The wire format and the arithmetic the page's readers and writers agree on: the opcode that
-/// `request` puts in the top byte comes back out of `operation` and `Operation::decode`, a word
-/// with any reserved bit set is refused, and the offset `offset_for` computes reads back as the
-/// wall time through `wall_nanoseconds`.
+/// `request` puts in the top byte comes back out of `operation`, `Operation::decode` takes
+/// exactly the two defined operations with no reserved bit set, refuses any other opcode first
+/// and then any set reserved bit, and the offset `offset_for` computes reads back as the wall
+/// time through `wall_nanoseconds`.
 #[kani::proof]
 fn the_request_word_and_the_offset_round_trip() {
     let opcode = Operation::from(kani::any::<u8>());
     assert!(operation(request(opcode)) == opcode);
-    assert!(Operation::decode(request(opcode)) == Ok(opcode));
     let word: u64 = kani::any();
     let reserved_bits = word & ((1 << OPERATION_SHIFT) - 1);
-    assert!(Operation::decode(word).is_ok() == (reserved_bits == 0));
+    let carried = operation(word);
+    let known = carried == Operation::PROPOSE || carried == Operation::STATE;
+    match Operation::decode(word) {
+        Ok(decoded) => assert!(known && reserved_bits == 0 && decoded == carried),
+        Err(DecodeError::UnknownOperation { operation }) => {
+            assert!(!known && operation == carried);
+        }
+        Err(DecodeError::ReservedBitsSet { word }) => {
+            assert!(known && reserved_bits != 0 && word == 0);
+        }
+    }
 
     let wall: u64 = kani::any();
     let monotonic: u64 = kani::any();

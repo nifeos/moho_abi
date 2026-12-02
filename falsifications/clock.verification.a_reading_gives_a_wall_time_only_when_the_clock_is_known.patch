@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(reading.state != State::UNKNOWN)`.
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -276,7 +276,7 @@
+@@ -310,7 +310,7 @@
      /// ```
      #[doc(alias = "wall clock")]
      pub const fn wall_nanoseconds(&self, monotonic_nanoseconds: u64) -> Option<u64> {

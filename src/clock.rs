@@ -14,6 +14,11 @@
 //! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
 //! the wire spends no status on a malformed request, and every service's refusals read alike.
 //! [`Status::from_reply`] and [`State::from_reply`] tell the two apart. *(Provisional ruling.)*
+//!
+//! [`Operation::decode`] refuses an opcode this contract does not define before it looks at the
+//! reserved bits, as the byte-sink framing's decoder does, and [`DecodeError::code`] names the
+//! code the service answers each refusal with. A refusal's reply carries that code's word first
+//! and 0 second. *(Provisional ruling.)*
 
 //! # Examples
 //!
@@ -691,8 +696,9 @@ pub const OPERATION_SHIFT: u32 = 56;
 /// Deliberately tiny, and deliberately **not** a way to set the clock. Everything that arrives here
 /// is a request the service is free to refuse, which is what makes the endpoint safe to hand to a
 /// network time client: a compromised one can lie inside [`policy`]'s bounds and can do nothing
-/// else at all. A value this module does not name survives [`operation`] and
-/// [`Operation::decode`], so the service can answer it as unknown.
+/// else at all. A value this module does not name survives [`operation`], and
+/// [`Operation::decode`] refuses it as [`DecodeError::UnknownOperation`], so the service can answer
+/// it as unknown.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Operation(u8);
@@ -701,7 +707,8 @@ impl Operation {
     /// `CALL(request(Operation::PROPOSE), proposed_unix_nanoseconds)`. Ask the service to move the
     /// wall clock to `proposed_unix_nanoseconds`. Reply `r0` is a [`Status`] and `r1` is the
     /// wall-clock nanoseconds in force afterwards (0 when the state is unknown), so a proposer
-    /// learns what happened without needing a read mapping.
+    /// learns what happened without needing a read mapping. A request the service refuses before
+    /// its policy gets the refusal's code in `r0` and 0 in `r1`.
     pub const PROPOSE: Self = Self(1);
 
     /// `CALL(request(Operation::STATE), 0)`. Ask what the clock knows. Reply `r0` is a [`State`]
@@ -713,17 +720,23 @@ impl Operation {
     /// (in which case its proposal bootstraps) or already running (in which case a step applies).
     pub const STATE: Self = Self(2);
 
-    /// The operation of a request's first word, refusing a word that sets any reserved bit.
+    /// The operation of a request's first word, refusing an opcode this contract does not define
+    /// and then a word that sets any reserved bit.
     ///
     /// # Errors
     ///
-    /// [`ReservedBitsSet`] when any of the low 56 bits is set. It carries those bits.
-    pub const fn decode(request_word: u64) -> Result<Self, ReservedBitsSet> {
-        let reserved_bits = request_word & ((1 << OPERATION_SHIFT) - 1);
-        if reserved_bits != 0 {
-            return Err(ReservedBitsSet { reserved_bits });
+    /// [`DecodeError::UnknownOperation`] when the opcode is neither [`PROPOSE`](Self::PROPOSE) nor
+    /// [`STATE`](Self::STATE), whatever the reserved bits hold, and otherwise
+    /// [`DecodeError::ReservedBitsSet`] when any of the low 56 bits is set.
+    pub const fn decode(request_word: u64) -> Result<Self, DecodeError> {
+        let operation = operation(request_word);
+        if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
+            return Err(DecodeError::UnknownOperation { operation });
         }
-        Ok(operation(request_word))
+        if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
+            return Err(DecodeError::ReservedBitsSet { word: 0 });
+        }
+        Ok(operation)
     }
 }
 
@@ -771,30 +784,71 @@ pub const fn operation(word: u64) -> Operation {
     Operation((word >> OPERATION_SHIFT) as u8)
 }
 
-/// A request word set a reserved bit, which a service refuses.
+/// Why [`Operation::decode`] refused a request word. Each variant is its own cause, in the order
+/// the decoder checks them, the same order as the byte-sink framing's decoder. *(Name
+/// provisional.)*
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub struct ReservedBitsSet {
-    /// The reserved bits the word set, in their places.
-    pub reserved_bits: u64,
+pub enum DecodeError {
+    /// The opcode is one this contract does not define. The decoder checks it first, so a word
+    /// that also sets a reserved bit is refused for this.
+    #[non_exhaustive]
+    UnknownOperation {
+        /// The opcode the first word carries.
+        operation: Operation,
+    },
+    /// A bit the contract reserves is set: one of the low 56 bits of the request's first word.
+    #[non_exhaustive]
+    ReservedBitsSet {
+        /// Which word holds the bit: 0 for the first, the only word the decoder reads.
+        word: u8,
+    },
 }
 
-impl core::fmt::Display for ReservedBitsSet {
-    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(
-            formatter,
-            "the request word sets reserved bits {:#x}",
-            self.reserved_bits
-        )
+impl DecodeError {
+    /// The code the service answers this refusal with, in the reply's first word:
+    /// [`UnknownOperation`](crate::service_error::Code::UnknownOperation) for an unknown opcode and
+    /// [`InvalidInput`](crate::service_error::Code::InvalidInput) for a set reserved bit. *(Name
+    /// provisional.)*
+    ///
+    /// ```
+    /// use moho_abi::clock::Operation;
+    /// use moho_abi::service_error::Code;
+    ///
+    /// let refused = Operation::decode(0xab << 56).unwrap_err();
+    /// assert_eq!(refused.code(), Code::UnknownOperation);
+    /// ```
+    pub const fn code(self) -> crate::service_error::Code {
+        match self {
+            DecodeError::UnknownOperation { .. } => crate::service_error::Code::UnknownOperation,
+            DecodeError::ReservedBitsSet { .. } => crate::service_error::Code::InvalidInput,
+        }
     }
 }
 
-impl core::error::Error for ReservedBitsSet {}
+impl core::fmt::Display for DecodeError {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            DecodeError::UnknownOperation { operation } => {
+                write!(
+                    formatter,
+                    "the request's opcode {} is not defined",
+                    operation.0
+                )
+            }
+            DecodeError::ReservedBitsSet { word } => {
+                write!(formatter, "the request sets a reserved bit in word {word}")
+            }
+        }
+    }
+}
+
+impl core::error::Error for DecodeError {}
 
 /// The reply's first word for an [`Operation::PROPOSE`] the service judged. Every refusal here is
 /// a policy answer rather than a failure. A request the service refuses before its policy, one it
 /// cannot decode, takes a [`service_error`](crate::service_error) code in the same word instead,
-/// and [`Status::from_reply`] tells the two apart. A value this module does not name survives a
+/// [`DecodeError::code`], and [`Status::from_reply`] tells the two apart. A value this module does not name survives a
 /// read.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

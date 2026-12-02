@@ -1,19 +1,19 @@
 Falsifies `moho_abi::clock::verification::the_request_word_and_the_offset_round_trip`.
 
-The defect: `Operation::decode` checks one reserved bit too few, so a word that sets bit 55 reads
-as a request.
+The defect: `Operation::decode` checks one reserved bit too few, so a defined opcode in a word
+that sets bit 55 reads as a request.
 
-Expected to fail: the harness's `assert!(Operation::decode(word).is_ok() == (reserved_bits == 0))`.
+Expected to fail: the harness's `assert!(known && reserved_bits == 0 && decoded == carried)`.
 
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -690,7 +690,7 @@
-     ///
-     /// [`ReservedBitsSet`] when any of the low 56 bits is set. It carries those bits.
-     pub const fn decode(request_word: u64) -> Result<Self, ReservedBitsSet> {
--        let reserved_bits = request_word & ((1 << OPERATION_SHIFT) - 1);
-+        let reserved_bits = request_word & ((1 << (OPERATION_SHIFT - 1)) - 1);
-         if reserved_bits != 0 {
-             return Err(ReservedBitsSet { reserved_bits });
+@@ -733,7 +733,7 @@
+         if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
+             return Err(DecodeError::UnknownOperation { operation });
          }
+-        if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
++        if request_word & ((1 << (OPERATION_SHIFT - 1)) - 1) != 0 {
+             return Err(DecodeError::ReservedBitsSet { word: 0 });
+         }
+         Ok(operation)

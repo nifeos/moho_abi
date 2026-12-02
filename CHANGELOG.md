@@ -29,6 +29,9 @@ sentence beside it.
 - Refuse a clock request the service cannot decode with a `service_error` code rather than the
   clock's own `Status` 4, so every service's refusals read alike; `Status::BAD_REQUEST` is gone,
   and `Status::from_reply` and `State::from_reply` read a reply's first word.
+- Make the clock's `Operation::decode` refuse an unknown opcode first and a set reserved bit
+  second, with a `DecodeError` shaped like the byte-sink framing's, so a service decodes every
+  protocol in one order; a refusal's reply carries the code and then 0.
 
 ## BUGS
 
