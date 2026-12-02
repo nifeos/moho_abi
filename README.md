@@ -12,8 +12,8 @@ the contracts between programs that ride beside that boundary, each as a module 
 interface id and version: today the argument page, the block roster, the environment page, the
 byte-sink framing and the wall-clock page. The crate is `no_std` with no runtime dependencies,
 and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
-message, and tests. A kernel and the programs that run on it share this one definition, so a number cannot mean
-two things on the two sides of the system call boundary.
+message, and tests. A kernel and the programs that run on it share this one definition, so a
+number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 

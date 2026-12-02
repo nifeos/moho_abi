@@ -46,7 +46,7 @@ const NOW: u64 = 1_800_000_000 * NANOSECONDS_PER_SECOND; // 2027-01-15-ish
 
 #[test]
 fn the_sanity_window_rejects_the_two_lies_that_matter() {
-    // 1970 is what a machine with no clock reports, and it is exactly what this crate exists
+    // 1970 is what a machine with no clock reports, and it is exactly what this module exists
     // to stop being mistaken for an answer.
     assert!(!policy::is_plausible(0));
     // The far future is where a clock attack aims: past every certificate's expiry.
