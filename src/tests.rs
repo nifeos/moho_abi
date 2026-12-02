@@ -229,6 +229,7 @@ fn retired_interface_ids_are_never_reused() {
 const CONTRACT_MODULES: &[&str] = &[
     "block_roster",
     "byte_sink",
+    #[cfg(target_has_atomic = "64")]
     "clock",
     "environment",
     "program_argument",
@@ -580,7 +581,15 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// declared twice, an enum variant with an explicit value outside such an enum, a variant of one
 /// without its value, an integer representation laid out any other way,
 /// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
+///
+/// The scan reads every source file, `clock.rs` among them, but the clock's pins exist only where
+/// the module is built, so on a target without 64-bit atomics the scan cannot be exact and is
+/// ignored there. [`MODULES`] still lists `clock`, since its file exists on every target.
 #[test]
+#[cfg_attr(
+    not(target_has_atomic = "64"),
+    ignore = "the clock module and its pins exist only with 64-bit atomics"
+)]
 fn every_public_number_is_pinned() {
     use std::format;
     use std::string::String;
