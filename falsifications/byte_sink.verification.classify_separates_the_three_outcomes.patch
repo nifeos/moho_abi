@@ -1,0 +1,20 @@
+Falsifies `moho_abi::byte_sink::verification::classify_separates_the_three_outcomes`.
+
+The defect: `classify` reads a return of zero as a missing sink, so a delivered message is
+reported as written into the void.
+
+Expected to fail: the harness's claim that `Ok` is exactly a non-negative return; Kani reports it
+failing at a return of 0.
+
+diff --git a/src/byte_sink.rs b/src/byte_sink.rs
+--- a/src/byte_sink.rs
++++ b/src/byte_sink.rs
+@@ -800,7 +800,7 @@
+ /// assert_eq!(classify(-2), Err(SendError::NoSink)); // keep running; the bytes go nowhere
+ /// ```
+ pub const fn classify(returned: i64) -> Result<(), SendError> {
+-    if returned >= 0 {
++    if returned > 0 {
+         Ok(())
+     } else if returned == GONE {
+         Err(SendError::Gone)

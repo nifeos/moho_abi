@@ -17,6 +17,10 @@ sentence beside it.
 - Add the `environment` module, the page that carries a process's time zone, locale and terminal
   type, folded from its own crate. It keeps its interface id 13 and its version 1.0, which the
   crate's `VERSION` does not cover.
+- Add the `byte_sink` module, the framing a writer sends bytes to a sink in, folded from its own
+  crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
+  cover. A contract module's scan now reads each variant of a public enum with an integer
+  representation as a number to pin.
 
 ## BUGS
 

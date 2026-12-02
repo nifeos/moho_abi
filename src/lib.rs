@@ -41,19 +41,20 @@ struct ReadmeExample;
 
 /// Pins a contract module's identity in its tests. It asserts each path equals its literal in the
 /// test `the_identity_is_pinned`, which takes the documentation given first, and lists the same
-/// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. One
-/// definition serves every contract, and the test takes doc comments only, never an attribute that
+/// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. A
+/// variant of an enum with an integer representation is cast first (`Kind::Variant as u8 => 3`).
+/// One definition serves every contract, and the test takes doc comments only, never an attribute that
 /// could skip it, so no module can list a pin it does not assert.
 #[cfg(test)]
 macro_rules! pinned_contract {
-    ($(#[doc = $documentation:literal])* $($path:path => $expected:expr,)*) => {
+    ($(#[doc = $documentation:literal])* $($path:path $(as $integer:ty)? => $expected:expr,)*) => {
         /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
         pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
 
         $(#[doc = $documentation])*
         #[test]
         fn the_identity_is_pinned() {
-            $(assert_eq!($path, $expected, stringify!($path));)*
+            $(assert_eq!($path $(as $integer)?, $expected, stringify!($path));)*
         }
     };
 }
@@ -63,8 +64,8 @@ macro_rules! pinned_contract {
 /// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
-/// [`block_roster`] or [`environment`], keeps its own `INTERFACE_ID` and `VERSION`, and this word
-/// does not cover it.
+/// [`block_roster`], [`environment`] or [`byte_sink`], keeps its own `INTERFACE_ID` and `VERSION`,
+/// and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -333,6 +334,8 @@ pub mod service_error;
 pub mod program_argument;
 
 pub mod block_roster;
+
+pub mod byte_sink;
 
 pub mod environment;
 

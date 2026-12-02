@@ -226,13 +226,19 @@ fn retired_interface_ids_are_never_reused() {
 /// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
-const CONTRACT_MODULES: &[&str] = &["block_roster", "environment", "program_argument"];
+const CONTRACT_MODULES: &[&str] = &[
+    "block_roster",
+    "byte_sink",
+    "environment",
+    "program_argument",
+];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
+    ("byte_sink", crate::byte_sink::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
@@ -494,6 +500,7 @@ const MODULES: &[&str] = &[
     "address_space",
     "address_wait",
     "block_roster",
+    "byte_sink",
     "console",
     "cycle_counter",
     "environment",
@@ -537,6 +544,7 @@ const CONTRACT_VALUES: &[&str] = &[
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "block_roster" => crate::block_roster::tests::PINS,
+        "byte_sink" => crate::byte_sink::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -650,7 +658,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 156, "the scan found only {counted} numbers");
+    assert!(counted >= 174, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
@@ -773,15 +781,21 @@ enum Block<'s> {
     /// A trait, a trait's `impl`, an inline module not split out by [`inline_submodules`], or an
     /// enum: the scan cannot place a constant or an explicit value inside it.
     Unplaced,
+    /// A public enum with an integer representation, opened on its own line: each variant is a
+    /// number of the interface, read as `module::Kind::Variant`, and must give its value.
+    Valued(&'s str),
 }
 
 /// Every public constant or static a contract module declares, as `module::NAME`, or
-/// `module::Kind::NAME` inside an inherent `impl Kind`. A declaration the scan cannot place comes
+/// `module::Kind::NAME` inside an inherent `impl Kind`, and every variant of a public enum with an
+/// integer representation, as `module::Kind::Variant`. A declaration the scan cannot place comes
 /// back as `module: cannot place <line>`, which no pin matches, so it fails.
 fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::String> {
     use std::format;
     let cannot_place = |code: &str| format!("{module}: cannot place {code}");
     let mut block = Block::Free;
+    // A column-0 integer representation, waiting for the enum it must open.
+    let mut representation: Option<&str> = None;
     let mut found = std::vec::Vec::new();
     for line in source.lines() {
         let code = line.trim_start();
@@ -789,8 +803,45 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
             continue;
         }
         let indented = line.starts_with(' ');
+        if !indented && integer_representation(code) {
+            representation = Some(code);
+            continue;
+        }
         if !indented {
             block = column_zero_block(code, block);
+            if let Some(attribute) = representation.filter(|_| !code.starts_with('#')) {
+                representation = None;
+                let opened = code
+                    .strip_prefix("pub enum ")
+                    .and_then(|rest| rest.strip_suffix(" {"))
+                    .filter(|name| is_identifier(name));
+                match opened {
+                    Some(name) => {
+                        block = Block::Valued(name);
+                        continue;
+                    }
+                    None => found.push(cannot_place(&format!("{attribute} {code}"))),
+                }
+            }
+        }
+        if let (true, Block::Valued(kind)) = (indented, block) {
+            // One variant a line, at depth four, with its value: `Name = 3,`.
+            if code.is_empty() || code.starts_with("#[") {
+                continue;
+            }
+            let variant = code
+                .strip_suffix(',')
+                .filter(|_| line.len() - code.len() == 4)
+                .and_then(|variant| variant.split_once(" = "))
+                .map(|(name, _)| name)
+                .filter(|name| is_identifier(name));
+            match variant {
+                Some(name) => found.push(format!("{module}::{kind}::{name}")),
+                None => found.push(cannot_place(code)),
+            }
+            continue;
+        }
+        if !indented {
             let header = code.strip_prefix("unsafe ").unwrap_or(code);
             let inherent = header.starts_with("impl") && !code.contains(" for ");
             if inherent && matches!(block, Block::Unplaced) {
@@ -873,9 +924,21 @@ fn visibility(code: &str) -> (bool, &str) {
 /// macro, which can declare constants the source does not spell, a re-export, an inline module
 /// [`inline_submodules`] did not split out (private, nested, or not opened as a column-0
 /// `pub mod <name> {`), whose items the scan does not follow, an enum on one line with an explicit
-/// value, or an enum with an integer representation, whose variants are numbers on the page.
+/// value, or an integer representation [`contract_constants`] did not take as opening a public
+/// enum, whose variants are numbers on the page.
 fn hides_a_number(code: &str) -> bool {
-    let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
+    integer_representation(code)
+        || code.starts_with("macro_rules!")
+        || visibility(code).0 && visibility(code).1.starts_with("use ")
+        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
+        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
+}
+
+/// Whether a line is an integer representation attribute (`#[repr(u8)]`), whose enum's variants
+/// are numbers. [`contract_constants`] reads one at column 0 that opens a public enum, and
+/// [`hides_a_number`] refuses any other.
+fn integer_representation(code: &str) -> bool {
+    code.strip_prefix("#[repr(").is_some_and(|kinds| {
         kinds
             .split(|c: char| !c.is_ascii_alphanumeric())
             .any(|kind| {
@@ -884,12 +947,7 @@ fn hides_a_number(code: &str) -> bool {
                     "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
                 )
             })
-    });
-    integer_representation
-        || code.starts_with("macro_rules!")
-        || visibility(code).0 && visibility(code).1.starts_with("use ")
-        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
-        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
+    })
 }
 
 /// Whether a line invokes a macro where an item goes (`name! {`, `path::name!(`, `include!(`),
@@ -1013,7 +1071,7 @@ fn has_explicit_value(code: &str) -> bool {
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
 /// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
-/// `*b"..."` magic or a `Kind::new(<number>)`.
+/// `*b"..."` magic, or a `Kind::new(<number>)` or `Kind::from(<number>)`.
 fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
         let value = value.strip_prefix('-').map_or(value, str::trim_start);
@@ -1036,8 +1094,10 @@ fn is_literal(value: &str) -> bool {
         || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
         || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
         || matches!(value, "true" | "false")
-        || value.split_once("::new(").is_some_and(|(kind, inner)| {
-            is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+        || ["::new(", "::from("].iter().any(|call| {
+            value.split_once(call).is_some_and(|(kind, inner)| {
+                is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+            })
         })
 }
 

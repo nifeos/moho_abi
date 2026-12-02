@@ -9,9 +9,9 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page, the block roster and the environment page. The
-crate is `no_std` with no dependencies, and carries constants, a handful of `const fn` helpers,
-the writer and reader of each page, and tests. A kernel and the programs that run on it share this
+interface id and version: today the argument page, the block roster, the environment page and the
+byte-sink framing. The crate is `no_std` with no dependencies, and carries constants, a handful of
+`const fn` helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this
 one definition, so a number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
@@ -81,6 +81,15 @@ one definition, so a number cannot mean two things on the two sides of the syste
   own `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout, the magic, the
   three field widths and the three lists, so a new list member raises the breaking part.
   `ConfigurationPage::new` is `unsafe`: the caller promises that the pointer names a mapped page.
+- `byte_sink` is one framing for "write these bytes there", so a terminal, a file and a pipe can sit
+  behind one capability slot. A sink is a rendezvous that grants the write right and nothing else;
+  a writer sends up to sixteen bytes a message in the three message registers, with an opcode, a
+  body kind, a severity and a count in the first word, and gets no reply. A writer packs its bytes
+  with `pack` or `pack_chunks` and ends the stream with one end-of-stream message, and a sink
+  decodes each message with `Message::decode`, which refuses anything the framing does not define
+  and names why. `classify` tells a delivered message from a missing sink and from a destroyed
+  one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
+  crate's `VERSION` does not cover, and pins them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -107,6 +116,7 @@ one definition, so a number cannot mean two things on the two sides of the syste
 | `program_argument` | the argument page: its layout, `PageBuilder`, `ArgumentPage` and their errors |
 | `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
+| `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -175,11 +185,26 @@ That a built page reads back as the members it was given is the host test
 list. No proof covers the caller's promise that the pointer `ConfigurationPage::new` takes names a
 mapped page.
 
+The byte-sink framing is machine-checked by Kani harnesses in `src/byte_sink/verification.rs`:
+
+- any prefix of up to sixteen bytes survives `pack` then `decode`, with a count equal to its
+  length;
+- for any three words, `decode` is total and never reports more bytes than a message holds;
+- `decode` answers end of stream exactly for the one end-of-stream message, both reserved words
+  zero, and the end-of-stream first word equals no bytes message of any length;
+- `decode` refuses a bytes message with a bit set in 55:48, gives the severity refusal exactly
+  when the field is past debug, and takes a text message only with no byte set past its count;
+- a severity written to a first word reads back as the same level and leaves the other fields;
+- `classify` answers `Gone` for the destroyed-sink return only, and `Ok` for any non-negative one.
+
+That a particular sink acts on end of stream, or that a writer sends zero in the reserved words, is
+not proven: the decoder refuses a non-zero reserved word, and the writer's side is a convention.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All twenty-four harnesses finish in about ten minutes on a shared 80-core host,
+`cargo kani`. All thirty-three harnesses finish in about ten minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 24 successfully verified harnesses, 0 failures, 24 total.` as its last line.
+A passing run prints `Complete - 33 successfully verified harnesses, 0 failures, 33 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -238,6 +263,9 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `environment`: a lookup is exact, so a loose spelling such as `utc` or `en_US.utf8` is refused.
   `KNOWN_LOCALES` spells the codeset `UTF-8`, as glibc's `LANG` does, while `locale -a` prints
   `utf8`; nobody has verified whether `setlocale` treats the two alike.
+- `byte_sink`: the contract has no operation that asks a sink for its version. A sink is one-way,
+  so a program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires
+  it compares them.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
