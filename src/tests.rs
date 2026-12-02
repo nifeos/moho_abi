@@ -505,6 +505,7 @@ const MODULES: &[&str] = &[
     "address_wait",
     "block_roster",
     "byte_sink",
+    #[cfg(target_has_atomic = "64")]
     "clock",
     "console",
     "cycle_counter",
@@ -533,12 +534,21 @@ const MODULES: &[&str] = &[
     "virtual_io",
 ];
 
+/// The modules whose source is in `src/` but which this target does not build, each under the
+/// same condition its declaration in `lib.rs` carries: `clock` needs 64-bit atomics. They are left
+/// out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
+const UNBUILT_MODULES: &[&str] = &[
+    #[cfg(not(target_has_atomic = "64"))]
+    "clock",
+];
+
 /// A contract module's public constants that hold no number of the page: a value built from the
 /// module's types or from another pinned constant, or a list of the strings a field may hold. The
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
 /// names every member, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
 /// `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
+    #[cfg(target_has_atomic = "64")]
     "clock::MAGIC_WORD",
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
@@ -582,14 +592,9 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// without its value, an integer representation laid out any other way,
 /// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
 ///
-/// The scan reads every source file, `clock.rs` among them, but the clock's pins exist only where
-/// the module is built, so on a target without 64-bit atomics the scan cannot be exact and is
-/// ignored there. [`MODULES`] still lists `clock`, since its file exists on every target.
+/// A module this target does not build, which [`UNBUILT_MODULES`] names, is not read: its pins are
+/// not compiled, so there is nothing to check it against.
 #[test]
-#[cfg_attr(
-    not(target_has_atomic = "64"),
-    ignore = "the clock module and its pins exist only with 64-bit atomics"
-)]
 fn every_public_number_is_pinned() {
     use std::format;
     use std::string::String;
@@ -679,7 +684,13 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 199, "the scan found only {counted} numbers");
+    // The clock's 25 numbers are read only where the module is built.
+    let floor = if cfg!(target_has_atomic = "64") {
+        199
+    } else {
+        174
+    };
+    assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
@@ -687,7 +698,7 @@ fn every_public_number_is_pinned() {
 }
 
 /// A source file the scan does not read would hide its numbers: every top-level file or directory
-/// is a module of [`MODULES`] or the crate's tests, and a module's directory holds only its
+/// is a module of [`MODULES`], one of [`UNBUILT_MODULES`] or the crate's tests, and a module's directory holds only its
 /// `tests.rs`, `verification.rs` and `interleavings.rs`, each declared under `cfg(test)`,
 /// `cfg(kani)` or `cfg(all(test, loom))`, so it is never built into the crate.
 fn every_source_file_is_counted(source_directory: &str) {
@@ -696,6 +707,9 @@ fn every_source_file_is_counted(source_directory: &str) {
         let name = entry.file_name().into_string().unwrap();
         if entry.file_type().unwrap().is_dir() {
             if name == "tests" {
+                continue;
+            }
+            if UNBUILT_MODULES.contains(&name.as_str()) {
                 continue;
             }
             assert!(
@@ -725,7 +739,9 @@ fn every_source_file_is_counted(source_directory: &str) {
                 );
             }
         } else if let Some(stem) = name.strip_suffix(".rs") {
-            let known = matches!(stem, "lib" | "tests") || MODULES.contains(&stem);
+            let known = matches!(stem, "lib" | "tests")
+                || MODULES.contains(&stem)
+                || UNBUILT_MODULES.contains(&stem);
             assert!(
                 known,
                 "{name} is not in MODULES, so its numbers are not counted"
