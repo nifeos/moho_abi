@@ -91,13 +91,13 @@ two things on the two sides of the system call boundary.
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
   one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
-- `clock` is the wall-clock page, the protocol for proposing a new time, and the policy a
-  proposal must meet. Wall-clock time is the monotonic counter plus an offset the page carries in
-  two copies, so stepping the clock cannot disturb a monotonic instant. `ClockPage` reads without
-  waiting on a writer, and `ClockWriter` publishes under a claim word. `UNKNOWN` is a real state.
-  A request the service cannot decode is refused with a `service_error` code. It keeps its own
-  `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
-  them in its own tests.
+- `clock` is the wall-clock page, the protocol for proposing a new time, and the policy a proposal
+  must meet. Wall-clock time is the monotonic counter plus an offset the page carries in two copies,
+  so stepping the clock cannot disturb a monotonic instant. `ClockPage` reads without waiting on a
+  writer, and `ClockWriter` publishes under a claim word. A request the service cannot decode is
+  refused with a `service_error` code. It keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0),
+  which the crate's `VERSION` does not cover, and pins them in its own tests. It exists only where
+  the target has 64-bit atomics.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -125,7 +125,7 @@ two things on the two sides of the system call boundary.
 | `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
-| `clock` | the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
+| `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
