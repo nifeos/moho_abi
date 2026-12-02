@@ -4,11 +4,11 @@
 //!
 //! The page is inert configuration, so the items below call it the inert-configuration page, and
 //! this crate's README calls it the environment page: settings that change how a program formats
-//! and shows text, and never what it may run or reach. A value reaches the page only as a member of a closed list in
-//! [`domain`], which [`PageBuilder`]'s setters enforce, because once a value is bytes on a page
-//! nothing can tell a password from a time zone. The writer finishes the page before any reader
-//! maps it, and [`ConfigurationView::read`] checks [`MAGIC`] first, so it refuses a zeroed or
-//! foreign frame with a [`ReadError`] before any key is read.
+//! and shows text, and never what it may run or reach. A value reaches the page only as a member of
+//! a closed list in [`domain`], which [`PageBuilder`]'s setters enforce, because once a value is
+//! bytes on a page nothing can tell a password from a time zone. The writer finishes the page
+//! before any reader maps it, and [`ConfigurationView::read`] checks [`MAGIC`] first, so it refuses
+//! a zeroed or foreign frame with a [`ReadError`] before any key is read.
 //!
 //! Every list member fits its field, and a `const` assertion fails the build when a list grows past
 //! it, so the writer never cuts a value short. The reader answers only a member of its key's list,
@@ -54,8 +54,8 @@
 
 /// The curated, validated domains that each declared key must belong to.
 ///
-/// See the `environment` module's `BUGS` section for what "curated" means here: every value listed is real
-/// and checkable, and the lists are short by design rather than by neglect.
+/// See the `environment` module's `BUGS` section for what "curated" means here: every value listed
+/// is real and checkable, and the lists are short by design rather than by neglect.
 pub mod domain {
     /// A non-exhaustive but real subset of IANA timezone identifiers. Grown on demand; see the
     /// `environment` module's `BUGS` section.

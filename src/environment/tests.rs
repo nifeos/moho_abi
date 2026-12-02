@@ -31,8 +31,8 @@ pinned_contract! {
 }
 
 /// Each list holds exactly these members, in this order. The lists are part of [`VERSION`]: a
-/// reader built before a new member refuses a page that carries it, so a member added or removed
-/// here also raises the breaking part and the magic's digit.
+/// reader built before a new member reads that key as absent, so a member added or removed here
+/// also raises the breaking part and the magic's digit.
 #[test]
 fn the_lists_hold_exactly_their_members() {
     assert_eq!(

@@ -11,8 +11,8 @@ codes, the rights bits, the shapes of the replies and the user address-space lay
 the contracts between programs that ride beside that boundary, each as a module with its own
 interface id and version: today the argument page, the block roster and the environment page. The
 crate is `no_std` with no dependencies, and carries constants, a handful of `const fn` helpers,
-the writer and reader of each page, and tests. A kernel and the programs that run on it share this one definition, so a
-number cannot mean two things on the two sides of the system call boundary.
+the writer and reader of each page, and tests. A kernel and the programs that run on it share this
+one definition, so a number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
