@@ -181,9 +181,9 @@ fn the_request_word_is_the_wire_format_it_claims() {
 fn an_unknown_opcode_is_refused_before_a_reserved_bit() {
     use crate::service_error::Code;
     for known in [Operation::PROPOSE, Operation::STATE] {
-        assert_eq!(Operation::decode(request(known)), Ok(known));
+        assert_eq!(Operation::decode(request(known), 0), Ok(known));
         for bit in 0..OPERATION_SHIFT {
-            let refused = Operation::decode(request(known) | 1 << bit);
+            let refused = Operation::decode(request(known) | 1 << bit, 0);
             assert_eq!(refused, Err(DecodeError::ReservedBitsSet { word: 0 }));
         }
     }
@@ -192,21 +192,53 @@ fn an_unknown_opcode_is_refused_before_a_reserved_bit() {
             operation: Operation::from(opcode),
         };
         let word = request(Operation::from(opcode));
-        assert_eq!(Operation::decode(word), Err(unknown));
-        assert_eq!(Operation::decode(word | 1), Err(unknown));
-        assert_eq!(Operation::decode(word | 1 << 55), Err(unknown));
+        assert_eq!(Operation::decode(word, 0), Err(unknown));
+        assert_eq!(Operation::decode(word | 1, 0), Err(unknown));
+        assert_eq!(Operation::decode(word | 1 << 55, 0), Err(unknown));
     }
-    let unknown = Operation::decode(0xab << 56 | 0x30).unwrap_err();
+    let unknown = Operation::decode(0xab << 56 | 0x30, 0).unwrap_err();
     assert_eq!(unknown.code(), Code::UnknownOperation);
     assert_eq!(
         unknown.to_string(),
         "the request's opcode 171 is not defined"
     );
-    let reserved = Operation::decode(request(Operation::STATE) | 0x30).unwrap_err();
+    let reserved = Operation::decode(request(Operation::STATE) | 0x30, 0).unwrap_err();
     assert_eq!(reserved.code(), Code::InvalidInput);
     assert_eq!(
         reserved.to_string(),
         "the request sets a reserved bit in word 0"
+    );
+}
+
+/// A `STATE` request's second word is reserved, so any bit set there is refused, after the opcode
+/// and the first word's reserved bits; a `PROPOSE` request's second word is the proposed time,
+/// and any value is taken.
+#[test]
+fn a_state_request_refuses_a_non_zero_second_word() {
+    use crate::service_error::Code;
+    for bit in 0..64 {
+        let second_word = 1u64 << bit;
+        let state = request(Operation::STATE);
+        let refused = Operation::decode(state, second_word);
+        assert_eq!(refused, Err(DecodeError::ReservedBitsSet { word: 1 }));
+        let propose = request(Operation::PROPOSE);
+        assert_eq!(
+            Operation::decode(propose, second_word),
+            Ok(Operation::PROPOSE)
+        );
+        let first_word_refusal = Operation::decode(state | 1, second_word);
+        assert_eq!(
+            first_word_refusal,
+            Err(DecodeError::ReservedBitsSet { word: 0 })
+        );
+        let unknown = Operation::decode(0xab << 56, second_word).unwrap_err();
+        assert_eq!(unknown.code(), Code::UnknownOperation);
+    }
+    let refused = Operation::decode(request(Operation::STATE), u64::MAX).unwrap_err();
+    assert_eq!(refused.code(), Code::InvalidInput);
+    assert_eq!(
+        refused.to_string(),
+        "the request sets a reserved bit in word 1"
     );
 }
 

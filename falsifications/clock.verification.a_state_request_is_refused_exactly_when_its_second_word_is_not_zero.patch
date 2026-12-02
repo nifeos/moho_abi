@@ -1,0 +1,20 @@
+Falsifies `moho_abi::clock::verification::a_state_request_is_refused_exactly_when_its_second_word_is_not_zero`.
+
+The defect: `Operation::decode` drops the check on a `STATE` request's second word, so a request
+that sets a reserved bit there reads as a well-formed `STATE`.
+
+Expected to fail: the harness's `assert!(state == Err(DecodeError::ReservedBitsSet { word: 1 }))`.
+
+diff --git a/src/clock.rs b/src/clock.rs
+--- a/src/clock.rs
++++ b/src/clock.rs
+@@ -746,9 +746,6 @@
+         if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
+             return Err(DecodeError::ReservedBitsSet { word: 0 });
+         }
+-        if operation.0 == Self::STATE.0 && second_word != 0 {
+-            return Err(DecodeError::ReservedBitsSet { word: 1 });
+-        }
+         Ok(operation)
+     }
+ }

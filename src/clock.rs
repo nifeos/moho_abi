@@ -21,7 +21,8 @@
 //! [`Status::from_reply`] and [`State::from_reply`] tell the two apart. *(Provisional ruling.)*
 //!
 //! [`Operation::decode`] refuses an opcode this contract does not define before it looks at the
-//! reserved bits, as the byte-sink framing's decoder does, and [`DecodeError::code`] names the
+//! reserved bits, as the byte-sink framing's decoder does, then a reserved bit of the first word,
+//! then a non-zero second word of a [`STATE`](Operation::STATE) request, and [`DecodeError::code`] names the
 //! code the service answers each refusal with. A refusal's reply carries that code's word first
 //! and 0 second. *(Provisional ruling.)*
 
@@ -719,28 +720,34 @@ impl Operation {
 
     /// `CALL(request(Operation::STATE), 0)`. Ask what the clock knows. Reply `r0` is a [`State`]
     /// and `r1` the wall-clock nanoseconds now (0 when unknown). The second word is reserved and
-    /// sent as zero.
+    /// sent as zero, and [`Operation::decode`] refuses a request that sets any of its bits.
     ///
     /// Redundant for anyone holding the page, and that is fine: a proposer is exactly the process
     /// that may hold the endpoint and no mapping, and it has to know whether the clock is unknown
     /// (in which case its proposal bootstraps) or already running (in which case a step applies).
     pub const STATE: Self = Self(2);
 
-    /// The operation of a request's first word, refusing an opcode this contract does not define
-    /// and then a word that sets any reserved bit.
+    /// The operation of a request, read from its two words: refusing an opcode this contract does
+    /// not define, then a first word that sets any reserved bit, then a [`STATE`](Self::STATE)
+    /// request whose second word is not zero. A [`PROPOSE`](Self::PROPOSE) request's second word
+    /// is the proposed time, so any value is taken.
     ///
     /// # Errors
     ///
     /// [`DecodeError::UnknownOperation`] when the opcode is neither [`PROPOSE`](Self::PROPOSE) nor
-    /// [`STATE`](Self::STATE), whatever the reserved bits hold, and otherwise
-    /// [`DecodeError::ReservedBitsSet`] when any of the low 56 bits is set.
-    pub const fn decode(request_word: u64) -> Result<Self, DecodeError> {
+    /// [`STATE`](Self::STATE), whatever the other bits hold; otherwise
+    /// [`DecodeError::ReservedBitsSet`] with `word` 0 when any of the first word's low 56 bits is
+    /// set, and with `word` 1 when a `STATE` request's second word is not zero.
+    pub const fn decode(request_word: u64, second_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(request_word);
         if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
             return Err(DecodeError::UnknownOperation { operation });
         }
         if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
             return Err(DecodeError::ReservedBitsSet { word: 0 });
+        }
+        if operation.0 == Self::STATE.0 && second_word != 0 {
+            return Err(DecodeError::ReservedBitsSet { word: 1 });
         }
         Ok(operation)
     }
@@ -776,9 +783,8 @@ impl From<Operation> for u64 {
 /// let word = request(Operation::PROPOSE);
 /// let proposed_unix_nanoseconds = 1_800_000_000 * NANOSECONDS_PER_SECOND;
 /// // The endpoint call carries `word` and `proposed_unix_nanoseconds`; the service reads the word.
-/// assert_eq!(Operation::decode(word), Ok(Operation::PROPOSE));
+/// assert_eq!(Operation::decode(word, proposed_unix_nanoseconds), Ok(Operation::PROPOSE));
 /// assert_eq!(operation(word), Operation::PROPOSE);
-/// # let _ = proposed_unix_nanoseconds;
 /// ```
 pub const fn request(operation: Operation) -> u64 {
     (operation.0 as u64) << OPERATION_SHIFT
@@ -803,10 +809,11 @@ pub enum DecodeError {
         /// The opcode the first word carries.
         operation: Operation,
     },
-    /// A bit the contract reserves is set: one of the low 56 bits of the request's first word.
+    /// A bit the contract reserves is set: one of the low 56 bits of the request's first word, or
+    /// any bit of a [`STATE`](Operation::STATE) request's second word.
     #[non_exhaustive]
     ReservedBitsSet {
-        /// Which word holds the bit: 0 for the first, the only word the decoder reads.
+        /// Which word holds the bit: 0 for the first, 1 for the second.
         word: u8,
     },
 }
@@ -821,7 +828,7 @@ impl DecodeError {
     /// use moho_abi::clock::Operation;
     /// use moho_abi::service_error::Code;
     ///
-    /// let refused = Operation::decode(0xab << 56).unwrap_err();
+    /// let refused = Operation::decode(0xab << 56, 0).unwrap_err();
     /// assert_eq!(refused.code(), Code::UnknownOperation);
     /// ```
     pub const fn code(self) -> crate::service_error::Code {

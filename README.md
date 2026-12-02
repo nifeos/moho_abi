@@ -215,6 +215,8 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
   and accepts every plausible proposal when the time is unknown;
 - the request word and the offset arithmetic round trip, and `Operation::decode` refuses any
   other opcode first, then a set reserved bit;
+- a `STATE` request is refused exactly when its second word is not zero, and a `PROPOSE`
+  request's second word, the proposed time, is never refused;
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
 The clock page's loom models in `src/clock/interleavings.rs` check, against the C11 model, that a
@@ -222,10 +224,10 @@ reader never returns a torn pair or waits on a stopped writer and that two write
 interleave. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All thirty-six harnesses finish in about ten minutes on a shared 80-core host,
+`cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 36 successfully verified harnesses, 0 failures, 36 total.` as its last line.
+A passing run prints `Complete - 37 successfully verified harnesses, 0 failures, 37 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.

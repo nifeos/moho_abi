@@ -43,8 +43,9 @@ fn a_proposal_is_accepted_only_inside_the_policy_bounds() {
 /// Falsification: replayable `falsifications/clock.verification.the_request_word_and_the_offset_round_trip.patch`
 /// The wire format and the arithmetic the page's readers and writers agree on: the opcode that
 /// `request` puts in the top byte comes back out of `operation`, `Operation::decode` takes
-/// exactly the two defined operations with no reserved bit set, refuses any other opcode first
-/// and then any set reserved bit, and the offset `offset_for` computes reads back as the wall
+/// exactly the two defined operations with no reserved bit set in either word, refuses any other
+/// opcode first, then a reserved bit of the first word, then one of a `STATE` request's second
+/// word, and the offset `offset_for` computes reads back as the wall
 /// time through `wall_nanoseconds`.
 #[kani::proof]
 fn the_request_word_and_the_offset_round_trip() {
@@ -54,20 +55,43 @@ fn the_request_word_and_the_offset_round_trip() {
     let reserved_bits = word & ((1 << OPERATION_SHIFT) - 1);
     let carried = operation(word);
     let known = carried == Operation::PROPOSE || carried == Operation::STATE;
-    match Operation::decode(word) {
-        Ok(decoded) => assert!(known && reserved_bits == 0 && decoded == carried),
+    let second_word: u64 = kani::any();
+    let reserved_second = carried == Operation::STATE && second_word != 0;
+    match Operation::decode(word, second_word) {
+        Ok(decoded) => {
+            assert!(known && reserved_bits == 0 && !reserved_second && decoded == carried);
+        }
         Err(DecodeError::UnknownOperation { operation }) => {
             assert!(!known && operation == carried);
         }
-        Err(DecodeError::ReservedBitsSet { word }) => {
-            assert!(known && reserved_bits != 0 && word == 0);
+        Err(DecodeError::ReservedBitsSet { word: 0 }) => assert!(known && reserved_bits != 0),
+        Err(DecodeError::ReservedBitsSet { word: 1 }) => {
+            assert!(known && reserved_bits == 0 && reserved_second);
         }
+        Err(DecodeError::ReservedBitsSet { .. }) => panic!("no third word"),
     }
 
     let wall: u64 = kani::any();
     let monotonic: u64 = kani::any();
     kani::assume(wall >= monotonic);
     assert!(wall_nanoseconds(offset_for(wall, monotonic), monotonic) == wall);
+}
+
+/// Falsification: replayable `falsifications/clock.verification.a_state_request_is_refused_exactly_when_its_second_word_is_not_zero.patch`
+/// A `STATE` request's second word is reserved: `Operation::decode` refuses a well-formed first
+/// word exactly when the second word is not zero, and takes a `PROPOSE` request whatever its
+/// second word, the proposed time, holds.
+#[kani::proof]
+fn a_state_request_is_refused_exactly_when_its_second_word_is_not_zero() {
+    let second_word: u64 = kani::any();
+    let state = Operation::decode(request(Operation::STATE), second_word);
+    if second_word == 0 {
+        assert!(state == Ok(Operation::STATE));
+    } else {
+        assert!(state == Err(DecodeError::ReservedBitsSet { word: 1 }));
+    }
+    let propose = Operation::decode(request(Operation::PROPOSE), second_word);
+    assert!(propose == Ok(Operation::PROPOSE));
 }
 
 /// Falsification: replayable `falsifications/clock.verification.a_reading_gives_a_wall_time_only_when_the_clock_is_known.patch`
