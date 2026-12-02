@@ -30,7 +30,7 @@
 //! [`Operation::decode`] refuses an opcode this contract does not define first, as the byte-sink
 //! framing's decoder does, then a reserved bit of the first word, then a reserved bit of the
 //! second. A refusal's reply carries the code's word first and 0 second. *(Provisional ruling.)*
-//!
+
 //! # Examples
 //!
 //! A writer stamps a frame and publishes to it, and a reader reads the same seven words. Here the
