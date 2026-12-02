@@ -229,6 +229,7 @@ fn retired_interface_ids_are_never_reused() {
 const CONTRACT_MODULES: &[&str] = &[
     "block_roster",
     "byte_sink",
+    "clock",
     "environment",
     "program_argument",
 ];
@@ -239,6 +240,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
+    ("clock", crate::clock::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
@@ -501,6 +503,7 @@ const MODULES: &[&str] = &[
     "address_wait",
     "block_roster",
     "byte_sink",
+    "clock",
     "console",
     "cycle_counter",
     "environment",
@@ -529,9 +532,12 @@ const MODULES: &[&str] = &[
 ];
 
 /// A contract module's public constants that hold no number of the page: a value built from the
-/// module's types, or a list of the strings a field may hold. The module's own tests state what
-/// each holds; `environment`'s `the_lists_hold_exactly_their_members` names every member.
+/// module's types or from another pinned constant, or a list of the strings a field may hold. The
+/// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
+/// names every member, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
+/// `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
+    "clock::MAGIC_WORD",
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
     "environment::domain::KNOWN_TIME_ZONES",
@@ -545,6 +551,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "block_roster" => crate::block_roster::tests::PINS,
         "byte_sink" => crate::byte_sink::tests::PINS,
+        "clock" => crate::clock::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -561,10 +568,10 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
-/// `true` or `false`, a string, a character or byte, a `*b"..."` magic, or a `Kind::new(<number>)`
-/// or `Kind::from(<number>)`; no path is pinned twice. A variant of a public enum opened on its own
-/// line after a column-0 integer representation counts too, as `module::Kind::Variant`, and must
-/// give its value. A column-0 `pub mod <name> {` is read as a module of its own
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic, an array of numbers, or a
+/// `Kind::new(<number>)` or `Kind::from(<number>)`; no path is pinned twice. A variant of a public
+/// enum opened on its own line after a column-0 integer representation counts too, as
+/// `module::Kind::Variant`, and must give its value. A column-0 `pub mod <name> {` is read as a module of its own
 /// ([`inline_submodules`]). What the scan cannot place fails rather than going uncounted: any other
 /// inline module, a public constant in a trait or a trait's `impl`, however its header is laid out,
 /// a declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
@@ -661,7 +668,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 174, "the scan found only {counted} numbers");
+    assert!(counted >= 200, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
@@ -670,8 +677,8 @@ fn every_public_number_is_pinned() {
 
 /// A source file the scan does not read would hide its numbers: every top-level file or directory
 /// is a module of [`MODULES`] or the crate's tests, and a module's directory holds only its
-/// `tests.rs` and `verification.rs`, each declared under `cfg(test)` or `cfg(kani)`, so it is
-/// never built into the crate.
+/// `tests.rs`, `verification.rs` and `interleavings.rs`, each declared under `cfg(test)`,
+/// `cfg(kani)` or `cfg(all(test, loom))`, so it is never built into the crate.
 fn every_source_file_is_counted(source_directory: &str) {
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let entry = entry.unwrap();
@@ -691,6 +698,7 @@ fn every_source_file_is_counted(source_directory: &str) {
                 let condition = match inner.as_str() {
                     "tests.rs" => "#[cfg(test)]",
                     "verification.rs" => "#[cfg(kani)]",
+                    "interleavings.rs" => "#[cfg(all(test, loom))]",
                     _ => panic!("{name}/{inner} is not read, so its numbers are not counted"),
                 };
                 let stem = inner.trim_end_matches(".rs");
@@ -1227,8 +1235,9 @@ fn has_explicit_value(code: &str) -> bool {
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
 /// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
-/// `*b"..."` magic, or a `Kind::new(<number>)` or `Kind::from(<number>)`. The last two are literals
-/// only as far as `new` and `From` keep the number; the module's tests pin that each does.
+/// `*b"..."` magic, an array of numbers, or a `Kind::new(<number>)` or `Kind::from(<number>)`. The
+/// last two are literals only as far as `new` and `From` keep the number; the module's tests pin
+/// that each does.
 fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
         let value = value.strip_prefix('-').map_or(value, str::trim_start);
@@ -1251,6 +1260,10 @@ fn is_literal(value: &str) -> bool {
         || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
         || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
         || matches!(value, "true" | "false")
+        || value
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+            .is_some_and(|inner| inner.split(", ").all(number))
         || ["::new(", "::from("].iter().any(|call| {
             value.split_once(call).is_some_and(|(kind, inner)| {
                 is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)

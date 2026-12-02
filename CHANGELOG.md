@@ -21,6 +21,11 @@ sentence beside it.
   crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
   cover. A contract module's scan now reads each variant of a public enum with an integer
   representation as a number to pin.
+- Add the `clock` module, the wall-clock page and its propose protocol, folded from its own crate
+  so the clock service and its readers share this crate. It keeps its interface id 8, its version
+  1.0 and its magic `CLOCKv01`, which the crate's `VERSION` does not cover. A contract module's
+  scan now reads an array of numbers as a literal, and its loom models run only under
+  `--cfg loom`.
 
 ## BUGS
 

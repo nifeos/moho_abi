@@ -9,11 +9,11 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page, the block roster, the environment page and the
-byte-sink framing. The crate is `no_std` with no dependencies, and carries constants, a handful of
-`const fn` helpers, the writer and reader of each page and message, and tests. A kernel and the
-programs that run on it share this one definition, so a number cannot mean two things on the two
-sides of the system call boundary.
+interface id and version: today the argument page, the block roster, the environment page, the
+byte-sink framing and the wall-clock page. The crate is `no_std` with no dependencies, and carries
+constants, a handful of `const fn` helpers, the writer and reader of each page and message, and
+tests. A kernel and the programs that run on it share this one definition, so a number cannot mean
+two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -91,6 +91,21 @@ sides of the system call boundary.
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
   one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
+- `clock` is the wall clock as a contract between a clock service and everything that reads or
+  sets the time: a page of seven 64-bit words, the protocol for proposing a new time, and the
+  policy a proposal must meet. Word 0 is `MAGIC` (`CLOCKv01`), word 1 the publish count, word 2
+  the writers' claim, and words 3 and 4, then 5 and 6, two copies of the state and the offset in
+  nanoseconds; the count's low bit names the copy readers use. Wall-clock time is the monotonic
+  counter plus the offset, and only the offset is written, so stepping the clock cannot disturb a
+  monotonic instant. `ClockPage` only reads and never waits on a writer; `ClockWriter` publishes
+  under a claim word, and `try_publish` gives up when another writer holds it. `UNKNOWN` is a real
+  state: a machine with no usable clock says so rather than reporting 1970 plus uptime. A
+  proposal is `request(Operation::PROPOSE)` with the time as the second word, and
+  `policy::decide` refuses one outside 2026-01-01 to 2100-01-01, or, once the time is known, one
+  that steps more than an hour forward or a second backward. Every word of the page is an
+  `AtomicU64`, so the module needs a target with 64-bit atomics. It keeps its own `INTERFACE_ID`
+  (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins them in its own
+  tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -118,6 +133,7 @@ sides of the system call boundary.
 | `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
+| `clock` | the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -201,11 +217,27 @@ The byte-sink framing is machine-checked by Kani harnesses in `src/byte_sink/ver
 That a particular sink acts on end of stream, or that a writer sends zero in the reserved words, is
 not proven: the decoder refuses a non-zero reserved word, and the writer's side is a convention.
 
+The wall clock is machine-checked by Kani harnesses in `src/clock/verification.rs`:
+
+- `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
+  and accepts every plausible proposal when the time is unknown;
+- the request word's opcode and the offset arithmetic round trip;
+- `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
+
+The clock page's loom models, in `src/clock/interleavings.rs`, check it against the C11 model, not
+against the Arm or RISC-V memory models. A reader never returns a torn pair, including a reader
+that sleeps across two publishes and one that reads while the page is initialized. A writer
+stopped at any point inside a publish never makes a reader wait, and a restart that clears its
+claim keeps the last publish. Two writers never interleave. Weakening any ordering on the page
+fails one of them, except the release that gives the claim back, which loom passes and the
+argument in the source carries. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`;
+loom is a development dependency, so no build of the crate for a user links it.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All thirty-three harnesses finish in about ten minutes on a shared 80-core host,
+`cargo kani`. All thirty-six harnesses finish in about ten minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 33 successfully verified harnesses, 0 failures, 33 total.` as its last line.
+A passing run prints `Complete - 36 successfully verified harnesses, 0 failures, 36 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -267,6 +299,9 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `byte_sink`: the contract has no operation that asks a sink for its version. A sink is one-way,
   so a program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires
   it compares them.
+- `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
+  clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
+  here clears a claim it did not take.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
