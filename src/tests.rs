@@ -541,12 +541,13 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// version table reads.
 ///
 /// A contract module pins in its own `tests.rs` instead, and there the rule is stricter. Every
-/// public constant or static of the module counts, whatever its type, an associated one of an
+/// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
-/// pins [`contract_pins`] returns, with a literal: a number, a `*b"..."` magic or a
-/// `Kind::new(<number>)`. A declaration the scan cannot place fails rather than going uncounted: a
-/// constant in a trait or a trait's `impl`, one in an inline module, an `impl` header it cannot
-/// read, or an enum variant with an explicit value.
+/// pins [`contract_pins`] returns, once, with a literal: a number, a `*b"..."` magic or a
+/// `Kind::new(<number>)`. What the scan cannot place fails rather than going uncounted: a constant
+/// in a trait, a trait's `impl` or an inline module, a declaration behind an attribute or a brace
+/// on its line, an `impl` header it cannot read, a name declared twice, an enum variant with an
+/// explicit value, an enum with an integer representation, a `macro_rules!` and a `pub use`.
 #[test]
 fn every_public_number_is_pinned() {
     use std::format;
@@ -593,7 +594,7 @@ fn every_public_number_is_pinned() {
                 }
                 counted += 1;
                 let pinned = pins.iter().any(|&(pin, value)| {
-                    pin.strip_prefix("crate::") == Some(path.as_str()) && literal(value)
+                    pin.strip_prefix("crate::") == Some(path.as_str()) && is_literal(value)
                 });
                 if !pinned {
                     unpinned.push(path);
@@ -692,6 +693,7 @@ enum Block<'s> {
 /// back as `module: cannot place <line>`, which no pin matches, so it fails.
 fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::String> {
     use std::format;
+    let cannot_place = |code: &str| format!("{module}: cannot place {code}");
     let mut block = Block::Free;
     let mut found = std::vec::Vec::new();
     for line in source.lines() {
@@ -702,42 +704,103 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         let indented = line.starts_with(' ');
         if !indented {
             block = column_zero_block(code, block);
-            let inherent = code.starts_with("impl") && !code.contains(" for ");
+            let header = code.strip_prefix("unsafe ").unwrap_or(code);
+            let inherent = header.starts_with("impl") && !code.contains(" for ");
             if inherent && matches!(block, Block::Unplaced) {
                 // An inherent `impl` header is read whole, on one line, or it is not placed.
-                found.push(format!("{module}: cannot place {code}"));
+                found.push(cannot_place(code));
             }
         }
-        let public = code.starts_with("pub ") || code.starts_with("pub(");
-        let item = code.split_once(") ").map_or(code, |(_, rest)| rest);
-        let item = item.strip_prefix("pub ").unwrap_or(item);
+        let in_unplaced = matches!(block, Block::Unplaced) && indented;
+        if hides_a_number(code) || (in_unplaced && has_explicit_value(code)) {
+            found.push(cannot_place(code));
+            continue;
+        }
+        let (public, item) = visibility(code);
         let declared = item
             .strip_prefix("const ")
             .or_else(|| item.strip_prefix("static "));
-        if let Some(rest) = declared {
-            if rest.starts_with("fn ") || rest.starts_with("unsafe fn ") {
-                continue;
+        let Some(rest) = declared else {
+            if declares_inside(code) {
+                found.push(cannot_place(code));
             }
-            let name = rest.split(':').next().unwrap_or_default().trim();
-            let path = match (indented, block) {
-                (true, Block::Unplaced) => format!("{module}: cannot place {code}"),
-                (false, _) if public && is_identifier(name) && name != "_" => {
-                    format!("{module}::{name}")
-                }
-                (true, Block::Inherent(kind)) if public && is_identifier(name) => {
-                    format!("{module}::{kind}::{name}")
-                }
-                _ if public => format!("{module}: cannot place {code}"),
-                _ => continue,
-            };
-            found.push(path);
-        } else if (matches!(block, Block::Unplaced) && indented && explicit_value(code))
-            || opens_with_a_constant(code)
-        {
-            found.push(format!("{module}: cannot place {code}"));
+            continue;
+        };
+        if rest.starts_with("fn ") || rest.starts_with("unsafe fn ") {
+            continue;
         }
+        let name = rest.split(':').next().unwrap_or_default().trim();
+        let path = match (indented, block) {
+            (true, Block::Unplaced) => cannot_place(code),
+            (false, _) if public && is_identifier(name) && name != "_" => {
+                format!("{module}::{name}")
+            }
+            (true, Block::Inherent(kind)) if public && is_identifier(name) => {
+                format!("{module}::{kind}::{name}")
+            }
+            _ if public => cannot_place(code),
+            _ => continue,
+        };
+        found.push(path);
+    }
+    let mut sorted = found.clone();
+    sorted.sort();
+    for pair in sorted.windows(2).filter(|pair| pair[0] == pair[1]) {
+        found.push(format!(
+            "{}: declared twice, so one pin covers only one of them",
+            pair[0]
+        ));
     }
     found
+}
+
+/// Whether a line is public and the item after its visibility. `pub(crate)` and the like are taken
+/// off the front only, by matching the parenthesis, and are not public.
+fn visibility(code: &str) -> (bool, &str) {
+    if let Some(rest) = code.strip_prefix("pub ") {
+        return (true, rest);
+    }
+    let Some(restricted) = code.strip_prefix("pub(") else {
+        return (false, code);
+    };
+    match restricted.split_once(')') {
+        Some((_, rest)) => (false, rest.trim_start()),
+        None => (false, restricted),
+    }
+}
+
+/// Whether a line of a contract module makes numbers the scan does not read as constants: a
+/// macro, which can declare constants the source does not spell, a re-export, or an enum with an
+/// integer representation, whose variants are numbers on the page.
+fn hides_a_number(code: &str) -> bool {
+    let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
+        kinds
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|kind| {
+                matches!(
+                    kind,
+                    "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
+                )
+            })
+    });
+    integer_representation
+        || code.starts_with("macro_rules!")
+        || visibility(code).0 && visibility(code).1.starts_with("use ")
+}
+
+/// Whether `const ` or `static ` starts a word anywhere on a line that does not itself begin with
+/// one: a declaration behind an attribute, a macro repetition or an opening brace. A `const fn`,
+/// a `*const` pointer and a `'static` lifetime are not declarations.
+fn declares_inside(code: &str) -> bool {
+    ["const ", "static "].iter().any(|keyword| {
+        code.match_indices(keyword).any(|(at, _)| {
+            let before = code[..at].chars().next_back();
+            let after = &code[at + keyword.len()..];
+            let starts_a_word = before
+                .is_none_or(|c| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '\'' | '*')));
+            starts_a_word && !after.starts_with("fn ") && !after.starts_with("unsafe fn ")
+        })
+    })
 }
 
 /// The block a column-0 line opens, or `current` when it opens none. A closing `}` ends the block.
@@ -746,11 +809,12 @@ fn column_zero_block<'s>(code: &'s str, current: Block<'s>) -> Block<'s> {
         return Block::Free;
     }
     let item = code.strip_prefix("pub ").unwrap_or(code);
+    let item = item.strip_prefix("unsafe ").unwrap_or(item);
     if let Some(header) = item.strip_prefix("impl") {
         return inherent_type(header).map_or(Block::Unplaced, Block::Inherent);
     }
     let opens = code.ends_with('{');
-    let unplaced = ["trait ", "unsafe trait ", "mod ", "enum "]
+    let unplaced = ["trait ", "mod ", "enum "]
         .iter()
         .any(|kind| item.starts_with(kind));
     if unplaced && opens {
@@ -785,25 +849,15 @@ fn inherent_type(header: &str) -> Option<&str> {
     (end > 0).then(|| &rest[..end])
 }
 
-/// Whether a line opens a block and declares a constant or static inside it on the same line.
-fn opens_with_a_constant(code: &str) -> bool {
-    code.split('{').skip(1).any(|inner| {
-        let inner = inner.trim_start();
-        let inner = inner.strip_prefix("pub ").unwrap_or(inner);
-        (inner.starts_with("const ") && !inner.starts_with("const fn "))
-            || inner.starts_with("static ")
-    })
-}
-
 /// Whether an enum variant line gives its variant an explicit value (`Name = 7,`).
-fn explicit_value(code: &str) -> bool {
+fn has_explicit_value(code: &str) -> bool {
     code.split_once(" = ")
         .is_some_and(|(name, _)| is_identifier(name))
 }
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, a `*b"..."`
 /// magic or a `Kind::new(<number>)`.
-fn literal(value: &str) -> bool {
+fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
         value.starts_with(|c: char| c.is_ascii_digit())
             && value

@@ -153,26 +153,12 @@ fn the_version_is_two_and_its_digit_ends_the_magic() {
     assert_eq!(MAGIC, *b"PROGARG2");
 }
 
-/// Asserts each pin in `the_identity_is_pinned` and lists the same pins, as the compiler read
-/// them, in [`PINS`].
-macro_rules! pinned {
-    ($($path:path => $expected:expr,)*) => {
-        /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
-        pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
-
-        /// **This interface's numbers are pinned as literals**, here and not in the crate's own
-        /// pinned lists, because this module's [`VERSION`] covers them and the crate's does not.
-        /// `every_public_number_is_pinned` reads this module's public constants against [`PINS`]
-        /// only, and each needs a pin with a literal unless `CONTRACT_VALUES` in the crate's
-        /// tests names it, so one added to this module without its pin fails there.
-        #[test]
-        fn the_identity_is_pinned() {
-            $(assert_eq!($path, $expected, stringify!($path));)*
-        }
-    };
-}
-
-pinned! {
+pinned_contract! {
+    /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
+    /// lists, because this module's [`VERSION`] covers them and the crate's does not.
+    /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
+    /// this list makes, and each needs a pin with a literal unless `CONTRACT_VALUES` in the
+    /// crate's tests names it, so one added to this module without its pin fails there.
     crate::program_argument::INTERFACE_ID => 18,
     crate::program_argument::VERSION => 0x0002_0000,
     crate::program_argument::MAGIC => *b"PROGARG2",

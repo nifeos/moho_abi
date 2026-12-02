@@ -39,6 +39,24 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeExample;
 
+/// Pins a contract module's identity in its tests. It asserts each path equals its literal in the
+/// test `the_identity_is_pinned`, which takes the documentation given first, and lists the same
+/// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. One
+/// definition serves every contract, so no module can list a pin it does not assert.
+#[cfg(test)]
+macro_rules! pinned_contract {
+    ($(#[$documentation:meta])* $($path:path => $expected:expr,)*) => {
+        /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
+        pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
+
+        $(#[$documentation])*
+        #[test]
+        fn the_identity_is_pinned() {
+            $(assert_eq!($path, $expected, stringify!($path));)*
+        }
+    };
+}
+
 /// The interface's version, as one word of two parts: the breaking part
 /// ([`VERSION_BREAKING`]) in bits 31 to 16 and the additions part ([`VERSION_ADDITIONS`]) in
 /// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the

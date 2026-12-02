@@ -3,28 +3,14 @@
 
 use super::*;
 
-/// Asserts each pin in `the_identity_is_pinned` and lists the same pins, as the compiler read
-/// them, in [`PINS`].
-macro_rules! pinned {
-    ($($path:path => $expected:expr,)*) => {
-        /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
-        pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
-
-        /// **This interface's numbers are pinned as literals**, here and not in the crate's own
-        /// pinned lists, because this module's [`VERSION`] covers them and the crate's does not.
-        /// `every_public_number_is_pinned` reads this module's public constants against [`PINS`]
-        /// only, and each needs a pin with a literal, so one added to this module without its pin
-        /// fails there. The magic is a fixed byte string on the page, not whatever
-        /// `u64::from_le_bytes` happens to produce, so a page written by one build reads on another
-        /// built on a different endianness.
-        #[test]
-        fn the_identity_is_pinned() {
-            $(assert_eq!($path, $expected, stringify!($path));)*
-        }
-    };
-}
-
-pinned! {
+pinned_contract! {
+    /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
+    /// lists, because this module's [`VERSION`] covers them and the crate's does not.
+    /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
+    /// this list makes, and each needs a pin with a literal, so one added to this module without
+    /// its pin fails there. The magic is a fixed byte string on the page, not whatever
+    /// `u64::from_le_bytes` happens to produce, so a page written by one build reads on another
+    /// built on a different endianness.
     crate::block_roster::INTERFACE_ID => 5,
     crate::block_roster::VERSION => 0x0001_0000,
     crate::block_roster::MAGIC => *b"blkrosv1",
