@@ -318,6 +318,53 @@ fn two_writers_serialize_rather_than_corrupt_the_page() {
     BOTH_LANDED.assert("any execution at all");
 }
 
+/// **A writer that does not wait serializes with one that does.**
+///
+/// `try_publish` takes the claim with its own compare-exchange rather than through `claim`, so
+/// its acquire is a separate ordering to check. When it takes the claim after the other writer
+/// gives it back, it must read that writer's count, or both are handed the same generation and
+/// fill the same copy. Making that acquire relaxed fails this model.
+#[test]
+fn a_writer_that_does_not_wait_serializes_with_one_that_does() {
+    static TRIED_AFTER: Reached = Reached::new();
+
+    loom::model(|| {
+        let page = page();
+        page.initialize();
+
+        let waiting = {
+            let p = page;
+            thread::spawn(move || p.publish(State::REAL_TIME_CLOCK, 1_000))
+        };
+        let trying = {
+            let p = page;
+            thread::spawn(move || p.try_publish(State::SYNCHRONIZED, 2_000))
+        };
+
+        let waited = waiting.join().unwrap();
+        let tried = trying.join().unwrap();
+        let r = page.read();
+        match tried {
+            Some(generation) => {
+                assert_ne!(
+                    waited, generation,
+                    "two publishes were handed the same generation"
+                );
+                assert_eq!(
+                    r.generation, 2,
+                    "two publishes did not advance the page twice"
+                );
+                if generation > waited {
+                    TRIED_AFTER.mark();
+                }
+            }
+            None => assert_eq!(r.generation, 1, "a refused try_publish moved the page"),
+        }
+    });
+
+    TRIED_AFTER.assert("try_publish taking the claim after the other writer gave it back");
+}
+
 /// **A stopped writer never makes a reader wait.**
 ///
 /// The writer stops for good at each point inside a publish: holding the claim, after filling
