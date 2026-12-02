@@ -226,12 +226,13 @@ fn retired_interface_ids_are_never_reused() {
 /// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
-const CONTRACT_MODULES: &[&str] = &["program_argument"];
+const CONTRACT_MODULES: &[&str] = &["block_roster", "program_argument"];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
+    ("block_roster", crate::block_roster::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -481,6 +482,40 @@ fn the_layout_numbers_and_bands_are_pinned() {
     );
 }
 
+/// Every source file of the crate by module, `""` for `lib.rs`, which
+/// `every_public_number_is_pinned` reads at run time and not with `include_str!`, which the
+/// orphan-source lint reads as a module declaration of the same file.
+const MODULES: &[&str] = &[
+    "",
+    "address_space",
+    "address_wait",
+    "block_roster",
+    "console",
+    "cycle_counter",
+    "fault",
+    "interrupt",
+    "layout",
+    "memory_region",
+    "notification",
+    "object_type",
+    "page_frame",
+    "port_range",
+    "process",
+    "program_argument",
+    "reboot",
+    "rendezvous",
+    "reply",
+    "rights",
+    "service_error",
+    "survey",
+    "system_call",
+    "thread_control_block",
+    "timer",
+    "uart",
+    "usage",
+    "virtual_io",
+];
+
 /// **A public number nobody pinned fails here.** The lists above claim to be exhaustive; this
 /// counts. It reads every source file of the crate, finds each `pub const NAME: u64`,
 /// `pub const NAME: u32` and `pub const NAME: u16` (the types a number on the wire takes), and
@@ -496,37 +531,6 @@ fn every_public_number_is_pinned() {
     use std::string::String;
     use std::vec::Vec;
 
-    // Read at run time, not with `include_str!`, which the orphan-source lint reads as a module
-    // declaration of the same file.
-    const MODULES: &[&str] = &[
-        "",
-        "address_space",
-        "address_wait",
-        "console",
-        "cycle_counter",
-        "fault",
-        "interrupt",
-        "layout",
-        "memory_region",
-        "notification",
-        "object_type",
-        "page_frame",
-        "port_range",
-        "process",
-        "program_argument",
-        "reboot",
-        "rendezvous",
-        "reply",
-        "rights",
-        "service_error",
-        "survey",
-        "system_call",
-        "thread_control_block",
-        "timer",
-        "uart",
-        "usage",
-        "virtual_io",
-    ];
     let source_directory = concat!(env!("CARGO_MANIFEST_DIR"), "/src/");
     let read = |file: &str| {
         std::fs::read_to_string(std::format!("{source_directory}{file}"))

@@ -11,6 +11,9 @@ sentence beside it.
 - Add the `program_argument` module, the argument page, folded from its own crate so the page's
   writer and reader share this crate. It keeps its interface id 18 and its version 2.0, which the
   crate's `VERSION` does not cover.
+- Add the `block_roster` module, the page that lists the attached block devices, folded from its
+  own crate. It keeps its interface id 5 and its version 1.0, which the crate's `VERSION` does not
+  cover.
 
 ## BUGS
 

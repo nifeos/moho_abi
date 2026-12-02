@@ -1,0 +1,23 @@
+Falsifies `moho_abi::block_roster::verification::write_then_read_returns_the_same_devices_in_order`.
+
+The defect: `write` stores each device's ordinal in the transport half of its
+entry, so the transport is lost and read back as the ordinal. The page still has
+the right magic, count and capacity, so every header check and every test that
+compares only counts passes; the writer would publish a roster whose drives all
+sit on the wrong bus.
+
+Expected to fail: `assert_eq!(roster.get(i), Some(devices[i]))`, on any list whose
+ordinal differs from its transport.
+diff --git a/src/block_roster.rs b/src/block_roster.rs
+index debd894..8bff4c9 100644
+--- a/src/block_roster.rs
++++ b/src/block_roster.rs
+@@ -318,7 +318,7 @@ pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError
+     while index < devices.len() {
+         let at = HEADER_BYTES + index * ENTRY_BYTES;
+         store(page, at, &devices[index].ordinal.to_le_bytes());
+-        store(page, at + 4, &devices[index].transport.0.to_le_bytes());
++        store(page, at + 4, &devices[index].ordinal.to_le_bytes());
+         index += 1;
+     }
+     let mut at = HEADER_BYTES + devices.len() * ENTRY_BYTES;
