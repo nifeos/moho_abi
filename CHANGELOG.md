@@ -33,7 +33,8 @@ sentence beside it.
   second, with a `DecodeError` shaped like the byte-sink framing's, so a service decodes every
   protocol in one order. A refusal's reply carries the code and then 0.
 - Make `Operation::decode` take both request words and refuse a `STATE` request whose second
-  word is not zero, since that word is reserved and a set bit there would otherwise pass unseen.
+  word is not zero, since the contract reserves that word and a set bit there would otherwise pass
+  unseen.
 
 ## BUGS
 
