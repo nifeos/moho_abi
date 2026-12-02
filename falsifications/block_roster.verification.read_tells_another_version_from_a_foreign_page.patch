@@ -5,11 +5,12 @@ roster of another version reads as a page that is no roster at all, and its digi
 
 Expected to fail: the harness's assertion that `read` answers `OtherVersion` exactly when the
 first seven bytes are `blkrosv` and the eighth is another digit.
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
-index debd894..7ced955 100644
+index 5e051ab..761eb39 100644
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -513,7 +513,7 @@ impl<'a> Roster<'a> {
+@@ -516,7 +516,7 @@ impl<'a> Roster<'a> {
          }
          let digit = page[MAGIC.len() - 1];
          if digit != MAGIC[MAGIC.len() - 1] {

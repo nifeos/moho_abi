@@ -59,6 +59,9 @@
 //! 5 for good. A layout break is a new version, which re-mints the magic in the same change; it is
 //! never a new id, and a retired value is never reused.
 //!
+//! The id is drawn from this crate's one list of interface ids, which a test holds distinct, so
+//! a program of this binary interface that declares 5 names this page and nothing else.
+//!
 //! The page is its own interface inside this crate, apart from the system call surface. The
 //! crate's own [`VERSION`](crate::VERSION) does not cover this module, and a change here moves this
 //! module's [`VERSION`] and not the crate's.
