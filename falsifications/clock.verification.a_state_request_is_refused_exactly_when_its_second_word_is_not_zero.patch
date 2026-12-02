@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(state == Err(DecodeError::ReservedBitsS
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -751,9 +751,6 @@
+@@ -759,9 +759,6 @@
          if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
              return Err(DecodeError::ReservedBitsSet { word: 0 });
          }

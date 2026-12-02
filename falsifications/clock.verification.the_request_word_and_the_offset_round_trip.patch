@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(known && reserved_bits == 0 && !reserve
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -748,7 +748,7 @@
+@@ -756,7 +756,7 @@
          if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
              return Err(DecodeError::UnknownOperation { operation });
          }
