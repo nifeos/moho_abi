@@ -30,6 +30,71 @@ pinned_contract! {
     crate::environment::PAGE_CONTENT_BYTES => 107,
 }
 
+/// Each list holds exactly these members, in this order. The lists are part of [`VERSION`]: a
+/// reader built before a new member refuses a page that carries it, so a member added or removed
+/// here also raises the breaking part and the magic's digit.
+#[test]
+fn the_lists_hold_exactly_their_members() {
+    assert_eq!(
+        domain::KNOWN_TIME_ZONES,
+        [
+            "UTC",
+            "America/New_York",
+            "America/Chicago",
+            "America/Denver",
+            "America/Los_Angeles",
+            "America/Anchorage",
+            "America/Sao_Paulo",
+            "Europe/London",
+            "Europe/Paris",
+            "Europe/Berlin",
+            "Europe/Moscow",
+            "Africa/Cairo",
+            "Africa/Johannesburg",
+            "Asia/Tokyo",
+            "Asia/Shanghai",
+            "Asia/Kolkata",
+            "Asia/Dubai",
+            "Asia/Singapore",
+            "Australia/Sydney",
+            "Pacific/Auckland",
+        ]
+    );
+    assert_eq!(
+        domain::KNOWN_LOCALES,
+        [
+            "C",
+            "POSIX",
+            "en_US",
+            "en_US.UTF-8",
+            "en_GB",
+            "en_GB.UTF-8",
+            "de_DE.UTF-8",
+            "fr_FR.UTF-8",
+            "es_ES.UTF-8",
+            "ja_JP.UTF-8",
+            "zh_CN.UTF-8",
+            "pt_BR.UTF-8",
+        ]
+    );
+    assert_eq!(
+        domain::KNOWN_TERMINAL_TYPES,
+        [
+            "dumb",
+            "vt100",
+            "vt220",
+            "ansi",
+            "linux",
+            "xterm",
+            "xterm-256color",
+            "screen",
+            "screen-256color",
+            "tmux",
+            "tmux-256color",
+        ]
+    );
+}
+
 /// The magic's last digit is the breaking part of [`VERSION`], so a reader that checks the magic
 /// checks the breaking part.
 #[test]

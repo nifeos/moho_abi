@@ -522,8 +522,8 @@ const MODULES: &[&str] = &[
 ];
 
 /// A contract module's public constants that hold no number of the page: a value built from the
-/// module's types, or a list of the strings a field may hold, and its own tests cover what each
-/// holds.
+/// module's types, or a list of the strings a field may hold. The module's own tests state what
+/// each holds; `environment`'s `the_lists_hold_exactly_their_members` names every member.
 const CONTRACT_VALUES: &[&str] = &[
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
@@ -554,8 +554,9 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
 /// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a `Kind::new(<number>)`;
-/// no path is pinned twice. What the scan cannot place fails rather than going uncounted: an inline
-/// module, a public constant in a trait or a trait's `impl`, however its header is laid out, a
+/// no path is pinned twice. A column-0 `pub mod <name> {` is read as a module of its own
+/// ([`inline_submodules`]). What the scan cannot place fails rather than going uncounted: any other
+/// inline module, a public constant in a trait or a trait's `impl`, however its header is laid out, a
 /// declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
 /// declared twice, an enum variant with an explicit value, an enum with an integer representation,
 /// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
@@ -769,7 +770,8 @@ enum Block<'s> {
     Free,
     /// An inherent `impl` of the named type.
     Inherent(&'s str),
-    /// A trait, a trait's `impl`, an inline module or an enum: the scan cannot place a constant
+    /// A trait, a trait's `impl`, an inline module not split out by [`inline_submodules`], or an
+    /// enum: the scan cannot place a constant
     /// or an explicit value inside it.
     Unplaced,
 }
@@ -799,8 +801,9 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         }
         // A line one level into a trait, a trait's `impl` or an enum is where an associated
         // constant or a variant sits; a deeper one that is not public is inside a function body or
-        // a variant's fields, where a constant is no number of the interface. An inline module,
-        // whose deeper lines would be items, is refused outright by `hides_a_number`.
+        // a variant's fields, where a constant is no number of the interface. An inline module that
+        // `inline_submodules` did not split out, whose deeper lines would be items, is refused
+        // outright by `hides_a_number`.
         let depth = line.len() - code.len();
         let in_unplaced = matches!(block, Block::Unplaced) && indented;
         if in_unplaced && depth > 4 && !visibility(code).0 {
@@ -868,8 +871,9 @@ fn visibility(code: &str) -> (bool, &str) {
 }
 
 /// Whether a line of a contract module makes numbers the scan does not read as constants: a
-/// macro, which can declare constants the source does not spell, a re-export, an inline module,
-/// whose items the scan does not follow, an enum on one line with an explicit value, or an enum
+/// macro, which can declare constants the source does not spell, a re-export, an inline module
+/// [`inline_submodules`] did not split out (private, nested, or not opened as a column-0
+/// `pub mod <name> {`), whose items the scan does not follow, an enum on one line with an explicit value, or an enum
 /// with an integer representation, whose variants are numbers on the page.
 fn hides_a_number(code: &str) -> bool {
     let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {

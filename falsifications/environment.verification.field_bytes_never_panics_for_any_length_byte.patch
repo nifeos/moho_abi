@@ -4,12 +4,12 @@ The defect: `field_bytes` trusts the length byte and no longer compares it with 
 length of 255 in `TERM` slices past the end of the page.
 
 Expected to fail: the slice's index-out-of-bounds check inside `field_bytes`, at any length over the
-maximum of 32, and the harness's `assert!(read.is_none())` for the same lengths.
+maximum of 32.
 
 diff --git a/src/environment.rs b/src/environment.rs
 --- a/src/environment.rs
 +++ b/src/environment.rs
-@@ -442,10 +442,10 @@
+@@ -443,10 +443,10 @@
      maximum_bytes: usize,
  ) -> Option<&[u8]> {
      let n = *page.get(length_offset)? as usize;

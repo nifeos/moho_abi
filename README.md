@@ -10,8 +10,8 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
 interface id and version: today the argument page, the block roster and the environment page. The
-crate is `no_std` with no dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of
-each page, and tests. A kernel and the programs that run on it share this one definition, so a
+crate is `no_std` with no dependencies, and carries constants, a handful of `const fn` helpers,
+the writer and reader of each page, and tests. A kernel and the programs that run on it share this one definition, so a
 number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
@@ -176,8 +176,8 @@ list. No proof covers the caller's promise that the pointer `ConfigurationPage::
 mapped page.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All twenty-four harnesses finish in about ten minutes, six of them in the environment
-page's accessor harness, on a shared 80-core host; one runs alone with
+`cargo kani`. All twenty-four harnesses finish in about ten minutes on a shared 80-core host,
+about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
 A passing run prints `Complete - 24 successfully verified harnesses, 0 failures, 24 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a

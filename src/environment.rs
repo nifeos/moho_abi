@@ -2,8 +2,9 @@
 //! (`TERM`), defined once for the program that writes it (a process starter or a test harness) and
 //! the start-up code that reads it.
 //!
-//! The page is inert configuration: settings that change how a program formats and shows text, and
-//! never what it may run or reach. A value reaches the page only as a member of a closed list in
+//! The page is inert configuration, so the items below call it the inert-configuration page, and
+//! this crate's README calls it the environment page: settings that change how a program formats
+//! and shows text, and never what it may run or reach. A value reaches the page only as a member of a closed list in
 //! [`domain`], which [`PageBuilder`]'s setters enforce, because once a value is bytes on a page
 //! nothing can tell a password from a time zone. The writer finishes the page before any reader
 //! maps it, and [`ConfigurationView::read`] checks [`MAGIC`] first, so it refuses a zeroed or
@@ -53,7 +54,7 @@
 
 /// The curated, validated domains that each declared key must belong to.
 ///
-/// See this module's `BUGS` section for what "curated" means here: every value listed is real
+/// See the `environment` module's `BUGS` section for what "curated" means here: every value listed is real
 /// and checkable, and the lists are short by design rather than by neglect.
 pub mod domain {
     /// A non-exhaustive but real subset of IANA timezone identifiers. Grown on demand; see the
