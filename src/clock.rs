@@ -16,7 +16,7 @@
 //! The page's loom models run only in the crate's own test build under `--cfg loom`, where loom is
 //! a development dependency, so no other build links it. *(Provisional ruling.)*
 //!
-//! A request the service refuses before its policy judges it is answered with a
+//! A request the service cannot decode is answered with a
 //! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
 //! the wire spends no status on a malformed request, and every service's refusals read alike.
 //! [`DecodeError::code`] names the code for each refusal.
@@ -732,7 +732,8 @@ impl Operation {
 
     /// `CALL(request(Operation::STATE), 0)`. Ask what the clock knows. Reply `r0` is a [`State`]
     /// and `r1` the wall-clock nanoseconds now (0 when unknown). The second word is reserved and
-    /// sent as zero, and [`Operation::decode`] refuses a request that sets any of its bits.
+    /// sent as zero, and [`Operation::decode`] refuses a request that sets any of its bits. A
+    /// refused request gets the refusal's code in `r0` and 0 in `r1`.
     ///
     /// Redundant for anyone holding the page, and that is fine: a proposer is exactly the process
     /// that may hold the endpoint and no mapping, and it has to know whether the clock is unknown
