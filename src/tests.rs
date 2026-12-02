@@ -885,12 +885,12 @@ fn declares_inside(code: &str) -> bool {
     })
 }
 
-/// The block a column-0 line starts. An attribute, a `where` and the lone `{` that ends a header
-/// written over several lines keep `current`; a closing `}`, an item that ends on its own line and
-/// any other item start a free block. A trait, a trait's `impl` and an enum start an unplaced one,
-/// as does an inherent `impl` whose header is not on one line.
+/// The block a column-0 line starts. A blank line, an attribute, a `where` and the lone `{` that
+/// ends a header written over several lines keep `current`; a closing `}`, an item that ends on
+/// its own line and any other item start a free block. A trait, a trait's `impl` and an enum
+/// start an unplaced one, as does an inherent `impl` whose header is not on one line.
 fn column_zero_block<'s>(code: &'s str, current: Block<'s>) -> Block<'s> {
-    if code == "{" || code.starts_with('#') || code.starts_with("where") {
+    if code.is_empty() || code == "{" || code.starts_with('#') || code.starts_with("where") {
         return current;
     }
     if code.starts_with('}') || code.ends_with('}') || code.ends_with(';') {
