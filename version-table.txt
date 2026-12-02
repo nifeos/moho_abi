@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0xd4604997d749c4cd
-reason: Recorded at 2.0 as the crate stands after method numbers took their object's kind. 2.0 is not yet published and may change again before it is, as ruled for the steps that complete it; each such change re-pins here with its reason.
+digest: 0xd6ea471cf43f375c
+reason: Recorded at 2.0 as the crate stands after the services gained their refusal codes (service_error). 2.0 is not yet published and may change again before it is, as ruled for the steps that complete it; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -328,5 +328,25 @@ number virtual_io::WRITE_REGISTER = 2817
 reserved window 0 = 0x18000000..0x18001000
 reserved window 1 = 0x20000000..0x30000000
 reserved window 2 = 0x7ffff000..0x80000000
+service code AlreadyExists = -261
+service code AttributeNotFound = -274
+service code BadHandle = -260
+service code CrossesDevices = -262
+service code DirectoryNotEmpty = -272
+service code FileTooLarge = -267
+service code FilesystemLoop = -273
+service code InputOutputError = -258
+service code InvalidAttributeName = -270
+service code InvalidInput = -265
+service code IsADirectory = -264
+service code NotADirectory = -263
+service code NotFound = -257
+service code PermissionDenied = -256
+service code ReadOnlyFilesystem = -269
+service code StorageFull = -268
+service code TooManyOpenFiles = -266
+service code UnknownOperation = -275
+service code Unsupported = -271
+service code ValueTooLarge = -259
 uart shape word BYTES = 256
 uart shape word new(2, 4) = 1026

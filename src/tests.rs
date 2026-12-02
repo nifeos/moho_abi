@@ -482,6 +482,7 @@ fn every_public_number_is_pinned() {
         "rendezvous",
         "reply",
         "rights",
+        "service_error",
         "survey",
         "system_call",
         "thread_control_block",
