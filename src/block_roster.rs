@@ -344,7 +344,7 @@ const fn fits(word: u32, room: usize) -> bool {
     (word as u64) <= (room as u64)
 }
 
-/// Whether `count` devices fit in a capacity word of `capacity`, compared without truncating either.
+/// Whether `count` devices fit in a capacity word of `capacity`, compared without truncation.
 const fn fits_count(count: usize, capacity: u32) -> bool {
     (count as u64) <= (capacity as u64)
 }
@@ -645,4 +645,4 @@ impl core::iter::FusedIterator for Devices<'_> {}
 mod verification;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

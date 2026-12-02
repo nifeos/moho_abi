@@ -3,29 +3,36 @@
 
 use super::*;
 
-/// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
-/// lists, because this module's [`VERSION`] covers them and the crate's does not.
-/// `every_public_number_is_pinned` reads only this file for this module's numbers, its sizes and
-/// its magic, so a public one added to this module without a line here fails there. The magic
-/// is a fixed byte string on the page, not whatever `u64::from_le_bytes` happens to produce, so a
-/// page written by one build reads on another built on a different endianness.
-#[test]
-fn the_identity_is_pinned() {
-    macro_rules! pinned {
-        ($($path:path => $expected:expr,)*) => {
+/// Asserts each pin in `the_identity_is_pinned` and lists the same pins, as the compiler read
+/// them, in [`PINS`].
+macro_rules! pinned {
+    ($($path:path => $expected:expr,)*) => {
+        /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
+        pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
+
+        /// **This interface's numbers are pinned as literals**, here and not in the crate's own
+        /// pinned lists, because this module's [`VERSION`] covers them and the crate's does not.
+        /// `every_public_number_is_pinned` reads this module's public constants against [`PINS`]
+        /// only, and each needs a pin with a literal, so one added to this module without its pin
+        /// fails there. The magic is a fixed byte string on the page, not whatever
+        /// `u64::from_le_bytes` happens to produce, so a page written by one build reads on another
+        /// built on a different endianness.
+        #[test]
+        fn the_identity_is_pinned() {
             $(assert_eq!($path, $expected, stringify!($path));)*
-        };
-    }
-    pinned! {
-        crate::block_roster::INTERFACE_ID => 5,
-        crate::block_roster::VERSION => 0x0001_0000,
-        crate::block_roster::MAGIC => *b"blkrosv1",
-        crate::block_roster::ENTRY_BYTES => 8,
-        crate::block_roster::HEADER_BYTES => 16,
-        crate::block_roster::Transport::VIRTUAL_IO_MEMORY_MAPPED_IO => Transport::new(0),
-        crate::block_roster::Transport::VIRTUAL_IO_PCI => Transport::new(1),
-        crate::block_roster::Transport::NON_VOLATILE_MEMORY_EXPRESS => Transport::new(2),
-    }
+        }
+    };
+}
+
+pinned! {
+    crate::block_roster::INTERFACE_ID => 5,
+    crate::block_roster::VERSION => 0x0001_0000,
+    crate::block_roster::MAGIC => *b"blkrosv1",
+    crate::block_roster::ENTRY_BYTES => 8,
+    crate::block_roster::HEADER_BYTES => 16,
+    crate::block_roster::Transport::VIRTUAL_IO_MEMORY_MAPPED_IO => Transport::new(0),
+    crate::block_roster::Transport::VIRTUAL_IO_PCI => Transport::new(1),
+    crate::block_roster::Transport::NON_VOLATILE_MEMORY_EXPRESS => Transport::new(2),
 }
 
 fn sample() -> [Device; 4] {

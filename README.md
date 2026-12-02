@@ -70,19 +70,19 @@ number cannot mean two things on the two sides of the system call boundary.
   refuses a page that does not parse, and tells a roster of another version from a foreign page.
   Like the argument page, it keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
-- The crate's tests pin every number as a literal, and a test counts the public numbers to see
-  that the pinned lists name each one. Changing a number fails the tests until its pinned line
-  changes with it. `pinned-at-version-<N>.txt` records every pinned line of the system call
-  surface and `layout` at breaking part `N`, so a changed pinned line fails until the breaking
-  part moves and a new record joins it. The set that makes breaking part 2 is not whole yet, so
-  its record is not written. A contract module's pins are not in it.
+- The crate's tests pin every number as a literal, and a test counts the public numbers to see that
+  the pinned lists name each one. Changing a number fails the tests until its pinned line changes
+  with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
+  `layout` at breaking part `N`, so a changed pinned line fails until the breaking part moves and a
+  new record joins it. The set that makes breaking part 2 is not whole yet, so its record is not
+  written. No such record holds a contract module's pins.
 - `version-table.txt` records the table a compiled program depends on, with its digest and the
-  version pair it stood at. The table holds every number the system call surface and `layout` pin,
-  the error codes, the services' refusal codes, the layout's bands and windows, and each call's
-  defined words, answer words and rights. A test rebuilds the table and fails when it differs from
-  the record at the same pair, naming the part the difference owes: a change or removal owes the
-  breaking part and an addition the additions part. A re-pin that moves no part states its reason in
-  the record.
+  version pair it stood at. The table holds the error codes, the services' refusal codes, the
+  layout's bands and windows, and each call's defined words, answer words and rights. It also holds
+  every number the system call surface and `layout` pin, outside the modules built only with the
+  `unstable` feature. A test rebuilds the table and fails when it differs from the record at the
+  same pair, naming the part the difference owes: a change or removal owes the breaking part and an
+  addition the additions part. A re-pin that moves no part states its reason in the record.
 
 | module | what it holds |
 |---|---|
