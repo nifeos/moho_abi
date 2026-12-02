@@ -134,6 +134,9 @@ The argument page is machine-checked by Kani harnesses in `src/program_argument/
 - once the builder refuses one argument, every later push and `finish` answer that refusal and
   the page carries no magic.
 
+No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
+mapped page, because Kani cannot see a mapping.
+
 The block roster is machine-checked by Kani harnesses in `src/block_roster/verification.rs`:
 
 - `Roster::read` is total on any bytes, up to a 40-byte page with any contents and on a whole
@@ -142,9 +145,6 @@ The block roster is machine-checked by Kani harnesses in `src/block_roster/verif
 - `entry_capacity` keeps every entry inside the page at every length;
 - `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
   same devices in order.
-
-No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
-mapped page, because Kani cannot see a mapping.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All twenty-one harnesses finish in a few minutes; one runs alone with
@@ -178,6 +178,9 @@ they start from:
 ```sh
 cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/seeds/block_roster_read
 ```
+
+No scheduled run fuzzes them in this repository. The weekly run is opt-in for a whole crate, and
+only a crate with no `unsafe` code opts in; `program_argument` has `unsafe`.
 
 ## BUGS
 
