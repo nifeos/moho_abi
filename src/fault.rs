@@ -15,7 +15,8 @@ const _: () = assert!(FAULT_RENDEZVOUS_SLOT + 1 == super::CAPABILITY_TABLE_SLOTS
 /// of a death gets five words, and `r5` the label (resolved by asking the kernel).
 /// ```text
 ///   w0  event            FAULT, EXIT or ARGUMENT
-///   w1  thread id        the dead thread's id, kernel-stamped: the kernel is the only sender here
+///   w1  thread id        the dead thread's id. A holder of WRITE on the rendezvous can send these
+///                        same words, so a thread id here is proved by REAP taking it
 ///   w2  program counter  the faulting instruction (0 for a clean exit)
 ///   w3  address          the faulting address (0 for a clean exit, or a fault with no address);
 ///                        for ARGUMENT, what was wrong (see EVENT_ARGUMENT)
