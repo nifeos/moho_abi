@@ -12,6 +12,9 @@
 //! Every page word past the magic is in the machine's own byte order, since no page leaves the
 //! machine that writes it. *(Provisional ruling.)*
 //!
+//! The page's loom models run only in the crate's own test build under `--cfg loom`, where loom is
+//! a development dependency, so no other build links it. *(Provisional ruling.)*
+//!
 //! A request the service refuses before its policy judges it is answered with a
 //! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
 //! the wire spends no status on a malformed request, and every service's refusals read alike.
