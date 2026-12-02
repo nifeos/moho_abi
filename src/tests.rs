@@ -806,7 +806,7 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
             continue;
         }
         let indented = line.starts_with(' ');
-        if !indented && is_integer_representation(code) && code.ends_with(")]") {
+        if !indented && is_integer_representation(code) && is_attribute_alone(code) {
             representation = Some(code);
             continue;
         }
@@ -822,7 +822,8 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         }
         if !indented {
             block = column_zero_block(code, block);
-            if let Some(attribute) = representation.filter(|_| !code.starts_with('#')) {
+            // Only an attribute alone on its line may sit between the representation and its enum.
+            if let Some(attribute) = representation.filter(|_| !is_attribute_alone(code)) {
                 representation = None;
                 match opened_enum(code) {
                     Some(name) => {
@@ -911,7 +912,7 @@ fn opened_enum(code: &str) -> Option<&str> {
 /// value (`Name = 3,`), `Some(None)` for a blank line or an attribute alone on its line, and `None`
 /// for anything else, which the scan cannot place.
 fn valued_variant<'s>(line: &str, code: &'s str) -> Option<Option<&'s str>> {
-    if code.is_empty() || (code.starts_with("#[") && code.ends_with(']')) {
+    if code.is_empty() || is_attribute_alone(code) {
         return Some(None);
     }
     code.strip_suffix(',')
@@ -920,6 +921,30 @@ fn valued_variant<'s>(line: &str, code: &'s str) -> Option<Option<&'s str>> {
         .map(|(name, _)| name)
         .filter(|name| is_identifier(name))
         .map(Some)
+}
+
+/// Whether a line holds one attribute and nothing else: it opens with `#[`, and the `]` that closes
+/// that bracket ends the line, outside any string or trailing comment.
+fn is_attribute_alone(code: &str) -> bool {
+    let kept = code_only(code);
+    let kept = kept.trim_end();
+    if !kept.starts_with("#[") {
+        return false;
+    }
+    let mut depth = 0usize;
+    for (at, c) in kept.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => {
+                depth -= 1;
+                if depth == 0 {
+                    return at + 1 == kept.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether a line is public and the item after its visibility. `pub(crate)` and the like are taken
@@ -1241,5 +1266,31 @@ fn every_error_prints_a_distinct_sentence() {
         let text = error.to_string();
         assert!(!text.is_empty());
         assert!(seen.insert(text));
+    }
+}
+
+/// **The scan refuses every layout of an integer-represented enum that it cannot read whole**, so a
+/// variant cannot hide from the pins by sharing a line with an attribute or another item. The
+/// well-formed enum beside each layout still reads, so a refusal is the layout's and not the file's.
+#[test]
+fn the_scan_refuses_an_enum_it_cannot_read_whole() {
+    let well_formed = "pub enum Other {\n    X = 1,\n}\n";
+    let layouts = [
+        "#[repr(u8)]\n#[derive(Debug)] pub enum Hidden { A = 1 }\n",
+        "#[repr(u8)] pub enum Hidden { A = 1 } #[repr(u8)]\n",
+        "#[repr(u8)]\npub enum K {\n    #[allow(dead_code)] Hidden = 9,\n}\n",
+        "#[repr(u8)]\npub enum K {\n    #[a] Hidden = 9, #[cfg(all())]\n}\n",
+        "#[repr(u8)]\npub enum K {\nHidden = 9,\n}\n",
+        "#[repr(u8)]\npub enum K {\n    Hidden,\n}\n",
+        "#[repr(u8)]\n",
+    ];
+    for layout in layouts {
+        let source = std::format!("#[repr(u8)]\n{well_formed}{layout}");
+        let found = contract_constants("m", &source);
+        assert!(found.iter().any(|path| path == "m::Other::X"), "{layout}");
+        assert!(
+            found.iter().any(|path| path.contains("cannot place")),
+            "{layout} read as {found:?}"
+        );
     }
 }

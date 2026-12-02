@@ -44,8 +44,8 @@ struct ReadmeExample;
 /// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. A
 /// variant of an enum with an integer representation is pinned as `Kind::Variant as i128 => 3`:
 /// [`pinned_value!`] takes no other cast, and every integer representation fits `i128` whole, so a
-/// pin cannot truncate. One definition serves every contract, and the test takes doc comments only, never an attribute that
-/// could skip it, so no module can list a pin it does not assert.
+/// pin cannot truncate. One definition serves every contract, and the test takes doc comments only,
+/// never an attribute that could skip it, so no module can list a pin it does not assert.
 #[cfg(test)]
 macro_rules! pinned_contract {
     ($(#[doc = $documentation:literal])* $($path:path $(as $wide:ident)? => $expected:expr,)*) => {
