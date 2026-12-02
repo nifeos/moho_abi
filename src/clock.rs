@@ -549,6 +549,13 @@ impl ClockWriter {
         // A compare-exchange of the magic for itself rather than a load: it answers the same
         // question (is the magic already there?) and writes nothing new. A lone load here left the
         // loom model of the first initialize with a single interleaving to check.
+        //
+        // No loom model fails with both its orderings made relaxed, and none should. Its acquire
+        // pairs only with the first initialize's store of the magic, while what a restart relies
+        // on, the stopped writer's count, reaches it through the stop, not the magic (BUGS). Its
+        // release orders nothing, since this writer has stored nothing before it, and a reader
+        // that acquires the magic synchronizes with that first store either way, because a
+        // read-modify-write continues its release sequence. AcqRel is kept: it costs one restart.
         if self
             .word(MAGIC_WORD_INDEX)
             .compare_exchange(MAGIC_WORD, MAGIC_WORD, Ordering::AcqRel, Ordering::Acquire)

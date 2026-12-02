@@ -5,11 +5,12 @@
 //!
 //! The models hold three claims: a reader never returns a torn pair (two harnesses, one of
 //! them across two publishes), a stopped writer never makes a reader wait, and two writers
-//! never interleave.
+//! never interleave, whether they take the claim through `publish` or `try_publish`.
 //!
-//! Each ordering on the page was weakened in turn and the run repeated: every one fails some
-//! harness except the relaxed release of the claim, which loom passes. That one rests on the
-//! argument at `release`.
+//! Each acquire, release and fence on the page was weakened to relaxed in turn and the run
+//! repeated, and every one fails some model except the compare-exchange `initialize` uses to find
+//! the magic already there. That one needs no ordering, for the reason its comment gives; it
+//! keeps the stronger one because the restart path runs once.
 //!
 //! Run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 

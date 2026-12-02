@@ -219,9 +219,9 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
 The loom models in `src/clock/interleavings.rs` check that a reader never returns a torn pair or
-waits on a stopped writer, and that two writers never interleave. loom checks the C11 model, not
-the Arm or RISC-V one, and passes even when the claim is released with `Relaxed`. Run them
-with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
+waits on a stopped writer, and that two writers never interleave. Each page ordering made relaxed
+fails a model, except one `initialize` does not need. loom checks the C11 model, not the Arm or
+RISC-V one. Run them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
