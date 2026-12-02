@@ -15,9 +15,9 @@
 //! A server translates its own failures into a [`Code`] once, where it builds the reply, and sends
 //! [`Code::word`]. A client reads the word back with [`Code::from_word`].
 //!
-//! Each code carries the Portable Operating System Interface (POSIX) name of the error it stands
-//! for as a documentation alias, so a search for `ENOENT` finds [`Code::NotFound`]. The numbers are
-//! not POSIX's.
+//! Each code carries the `errno.h` name of the error it stands for, as FreeBSD spells it, as a
+//! documentation alias, so a search for `ENOENT` finds [`Code::NotFound`] and one for `ENOATTR`
+//! finds [`Code::AttributeNotFound`]. The numbers are this crate's, not any `errno.h`'s.
 //!
 //! # Examples
 //!
@@ -114,7 +114,7 @@ pub enum Code {
     #[doc(alias = "ELOOP")]
     FilesystemLoop = -273,
     /// The named attribute is not set.
-    #[doc(alias = "ENODATA")]
+    #[doc(alias = "ENOATTR")]
     AttributeNotFound = -274,
     /// An operation number the protocol does not carry: the server predates the verb, or the
     /// request is not one of its protocol's. A server decodes the operation before any other
