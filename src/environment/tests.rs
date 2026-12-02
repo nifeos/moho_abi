@@ -607,3 +607,20 @@ fn a_page_builds_in_a_const_and_into_a_used_frame() {
         .build_into(&mut frame);
     assert_eq!(frame, PAGE);
 }
+
+/// The three keys of one page, read through [`ConfigurationView::read`] with no pointer.
+#[test]
+fn the_safe_reader_answers_three_keys_of_one_page() {
+    let page = PageBuilder::new()
+        .time_zone("America/Los_Angeles")
+        .unwrap()
+        .locale("en_US.UTF-8")
+        .unwrap()
+        .terminal_type("xterm-256color")
+        .unwrap()
+        .build();
+    let read = ConfigurationView::read(&page).unwrap();
+    assert_eq!(read.time_zone(), Some("America/Los_Angeles"));
+    assert_eq!(read.locale(), Some("en_US.UTF-8"));
+    assert_eq!(read.terminal_type(), Some("xterm-256color"));
+}
