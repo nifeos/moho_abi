@@ -1,0 +1,28 @@
+Falsifies `moho_abi::byte_sink::verification::an_end_of_stream_decodes_exactly_from_its_one_message`.
+
+The defect: the decoder reads the opcode alone and ignores the rest of an end-of-stream message.
+A writer can then put a status in the two reserved words, or a length in the first word, and
+every sink takes it as an ordinary end.
+
+Expected to fail: the harness's `assert_eq!`, on any end-of-stream first word paired with a
+non-zero second or third word.
+
+diff --git a/src/byte_sink.rs b/src/byte_sink.rs
+--- a/src/byte_sink.rs
++++ b/src/byte_sink.rs
+@@ -662,15 +662,6 @@
+             high.copy_from_slice(&word_two.to_le_bytes());
+             Ok(Message::Bytes(count as usize))
+         } else if operation.0 == Operation::END_OF_STREAM.0 {
+-            if word_zero != end_of_stream() {
+-                return Err(DecodeError::ReservedBitsSet { word: 0 });
+-            }
+-            if word_one != 0 {
+-                return Err(DecodeError::ReservedBitsSet { word: 1 });
+-            }
+-            if word_two != 0 {
+-                return Err(DecodeError::ReservedBitsSet { word: 2 });
+-            }
+             Ok(Message::EndOfStream)
+         } else {
+             Err(DecodeError::UnknownOperation { operation })
