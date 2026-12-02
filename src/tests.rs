@@ -534,6 +534,21 @@ const MODULES: &[&str] = &[
     "virtual_io",
 ];
 
+/// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
+/// declares `clock` with.
+#[test]
+fn an_unbuilt_module_is_not_also_counted_as_built() {
+    for module in UNBUILT_MODULES {
+        assert!(!MODULES.contains(module), "{module} is in both lists");
+    }
+    assert!(
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+            .unwrap()
+            .contains("#[cfg(target_has_atomic = \"64\")]\npub mod clock;"),
+        "lib.rs declares clock under another condition than these lists"
+    );
+}
+
 /// The modules whose source is in `src/` but which this target does not build, each under the
 /// same condition its declaration in `lib.rs` carries: `clock` needs 64-bit atomics. They are left
 /// out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
@@ -698,9 +713,9 @@ fn every_public_number_is_pinned() {
 }
 
 /// A source file the scan does not read would hide its numbers: every top-level file or directory
-/// is a module of [`MODULES`], one of [`UNBUILT_MODULES`] or the crate's tests, and a module's directory holds only its
-/// `tests.rs`, `verification.rs` and `interleavings.rs`, each declared under `cfg(test)`,
-/// `cfg(kani)` or `cfg(all(test, loom))`, so it is never built into the crate.
+/// is a module of [`MODULES`], one of [`UNBUILT_MODULES`] or the crate's tests, and a module's
+/// directory holds only its `tests.rs`, `verification.rs` and `interleavings.rs`, each declared
+/// under `cfg(test)`, `cfg(kani)` or `cfg(all(test, loom))`, so it is never built into the crate.
 fn every_source_file_is_counted(source_directory: &str) {
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let entry = entry.unwrap();
@@ -709,11 +724,8 @@ fn every_source_file_is_counted(source_directory: &str) {
             if name == "tests" {
                 continue;
             }
-            if UNBUILT_MODULES.contains(&name.as_str()) {
-                continue;
-            }
             assert!(
-                MODULES.contains(&name.as_str()),
+                MODULES.contains(&name.as_str()) || UNBUILT_MODULES.contains(&name.as_str()),
                 "{name}/ is not a module of MODULES, so its numbers are not counted"
             );
             let module_source =

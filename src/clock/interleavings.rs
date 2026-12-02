@@ -9,8 +9,9 @@
 //!
 //! Each acquire and release on the page was made relaxed in turn, and each fence reduced to a
 //! compiler fence, since loom refuses a relaxed one, and the run repeated. Every one fails some
-//! model except the compare-exchange `initialize` uses to find the magic already there. That one needs no ordering, for the reason its comment gives; it
-//! keeps the stronger one because the restart path runs once.
+//! model except the compare-exchange `initialize` uses to find the magic already there. That one
+//! needs no ordering, for the reason its comment gives; it keeps the stronger one because the
+//! restart path runs once.
 //!
 //! Run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
