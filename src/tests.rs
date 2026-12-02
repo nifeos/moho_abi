@@ -543,11 +543,13 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// A contract module pins in its own `tests.rs` instead, and there the rule is stricter. Every
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
-/// pins [`contract_pins`] returns, once, with a literal: a number, a `*b"..."` magic or a
-/// `Kind::new(<number>)`. What the scan cannot place fails rather than going uncounted: a constant
-/// in a trait, a trait's `impl` or an inline module, a declaration behind an attribute or a brace
-/// on its line, an `impl` header it cannot read, a name declared twice, an enum variant with an
-/// explicit value, an enum with an integer representation, a `macro_rules!` and a `pub use`.
+/// pins [`contract_pins`] returns, with a literal: a number, which may be negative, a string, a
+/// `*b"..."` magic or a `Kind::new(<number>)`; no path is pinned twice. What the scan cannot place
+/// fails rather than going uncounted: a public constant in a trait, a trait's `impl` or an inline
+/// module, a declaration behind an attribute or a brace on its line, an `impl` header it cannot
+/// read, a name declared twice, an enum variant with an explicit value, an enum with an integer
+/// representation, a macro invoked or defined where an item goes, `include!` among them, and a
+/// `pub use`.
 #[test]
 fn every_public_number_is_pinned() {
     use std::format;
@@ -587,6 +589,12 @@ fn every_public_number_is_pinned() {
     for (module, source) in &sources {
         if CONTRACT_MODULES.contains(module) {
             let pins = contract_pins(module);
+            for (at, (pin, _)) in pins.iter().enumerate() {
+                assert!(
+                    pins[..at].iter().all(|(earlier, _)| earlier != pin),
+                    "{pin} is pinned twice"
+                );
+            }
             for path in contract_constants(module, source) {
                 if CONTRACT_VALUES.contains(&path.as_str()) {
                     seen_values.push(path);
@@ -632,7 +640,8 @@ fn every_public_number_is_pinned() {
 
 /// A source file the scan does not read would hide its numbers: every top-level file or directory
 /// is a module of [`MODULES`] or the crate's tests, and a module's directory holds only its
-/// `tests.rs` and `verification.rs`.
+/// `tests.rs` and `verification.rs`, each declared under `cfg(test)` or `cfg(kani)`, so it is
+/// never built into the crate.
 fn every_source_file_is_counted(source_directory: &str) {
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let entry = entry.unwrap();
@@ -645,11 +654,25 @@ fn every_source_file_is_counted(source_directory: &str) {
                 MODULES.contains(&name.as_str()),
                 "{name}/ is not a module of MODULES, so its numbers are not counted"
             );
+            let module_source =
+                std::fs::read_to_string(std::format!("{source_directory}{name}.rs")).unwrap();
             for inner in std::fs::read_dir(entry.path()).unwrap() {
                 let inner = inner.unwrap().file_name().into_string().unwrap();
+                let condition = match inner.as_str() {
+                    "tests.rs" => "#[cfg(test)]",
+                    "verification.rs" => "#[cfg(kani)]",
+                    _ => panic!("{name}/{inner} is not read, so its numbers are not counted"),
+                };
+                let stem = inner.trim_end_matches(".rs");
+                let declared = module_source
+                    .lines()
+                    .zip(module_source.lines().skip(1))
+                    .any(|(attribute, item)| {
+                        attribute == condition && item.ends_with(&std::format!("mod {stem};"))
+                    });
                 assert!(
-                    matches!(inner.as_str(), "tests.rs" | "verification.rs"),
-                    "{name}/{inner} is not read, so its numbers are not counted"
+                    declared,
+                    "{name}/{inner} is read only if {name}.rs declares it under {condition}"
                 );
             }
         } else if let Some(stem) = name.strip_suffix(".rs") {
@@ -711,8 +734,19 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
                 found.push(cannot_place(code));
             }
         }
+        // A line one level into a trait, a trait's `impl`, an inline module or an enum is where an
+        // associated constant or a variant sits; a deeper one that is not public is inside a
+        // function body, where a local constant is no number of the interface.
+        let depth = line.len() - code.len();
         let in_unplaced = matches!(block, Block::Unplaced) && indented;
-        if hides_a_number(code) || (in_unplaced && has_explicit_value(code)) {
+        if in_unplaced && depth > 4 && !visibility(code).0 {
+            continue;
+        }
+        let item_position = !indented || (depth == 4 && !matches!(block, Block::Free));
+        if hides_a_number(code)
+            || (item_position && invokes_a_macro(code))
+            || (in_unplaced && has_explicit_value(code))
+        {
             found.push(cannot_place(code));
             continue;
         }
@@ -788,17 +822,63 @@ fn hides_a_number(code: &str) -> bool {
         || visibility(code).0 && visibility(code).1.starts_with("use ")
 }
 
+/// Whether a line invokes a macro where an item goes (`name! {`, `path::name!(`, `include!(`),
+/// which can declare constants the source does not spell.
+fn invokes_a_macro(code: &str) -> bool {
+    code.split_once('!').is_some_and(|(name, rest)| {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+            && rest.trim_start().starts_with(['{', '(', '['])
+    })
+}
+
+/// A line with its string contents and its trailing `//` comment taken out, so a word inside
+/// either is not read as code.
+fn code_only(code: &str) -> std::string::String {
+    let mut kept = std::string::String::new();
+    let (mut in_string, mut escaped) = (false, false);
+    let mut characters = code.chars().peekable();
+    while let Some(c) = characters.next() {
+        if in_string {
+            match (escaped, c) {
+                (false, '\\') => escaped = true,
+                (false, '"') => {
+                    in_string = false;
+                    kept.push(c);
+                }
+                _ => escaped = false,
+            }
+            continue;
+        }
+        if c == '/' && characters.peek() == Some(&'/') {
+            break;
+        }
+        in_string = c == '"';
+        kept.push(c);
+    }
+    kept
+}
+
 /// Whether `const ` or `static ` starts a word anywhere on a line that does not itself begin with
 /// one: a declaration behind an attribute, a macro repetition or an opening brace. A `const fn`,
-/// a `*const` pointer and a `'static` lifetime are not declarations.
+/// a `*const` pointer, a `'static` lifetime, a const generic and a word in a string or a comment
+/// are not declarations.
 fn declares_inside(code: &str) -> bool {
+    let code = code_only(code);
+    let code = code.as_str();
     ["const ", "static "].iter().any(|keyword| {
         code.match_indices(keyword).any(|(at, _)| {
             let before = code[..at].chars().next_back();
             let after = &code[at + keyword.len()..];
             let starts_a_word = before
                 .is_none_or(|c| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '\'' | '*')));
-            starts_a_word && !after.starts_with("fn ") && !after.starts_with("unsafe fn ")
+            let generic = code[..at].trim_end().ends_with(['<', ',']);
+            starts_a_word
+                && !generic
+                && !after.starts_with("fn ")
+                && !after.starts_with("unsafe fn ")
         })
     })
 }
@@ -855,10 +935,11 @@ fn has_explicit_value(code: &str) -> bool {
         .is_some_and(|(name, _)| is_identifier(name))
 }
 
-/// Whether a pinned value, as the compiler stringified it, is a literal: a number, a `*b"..."`
-/// magic or a `Kind::new(<number>)`.
+/// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
+/// negative, a string, a `*b"..."` magic or a `Kind::new(<number>)`.
 fn is_literal(value: &str) -> bool {
     let number = |value: &str| {
+        let value = value.strip_prefix('-').map_or(value, str::trim_start);
         value.starts_with(|c: char| c.is_ascii_digit())
             && value
                 .chars()
@@ -866,6 +947,7 @@ fn is_literal(value: &str) -> bool {
     };
     number(value)
         || (value.starts_with("*b\"") && value.ends_with('"'))
+        || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
         || value.split_once("::new(").is_some_and(|(kind, inner)| {
             is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
         })
