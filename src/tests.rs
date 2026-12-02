@@ -904,10 +904,13 @@ fn invokes_a_macro(code: &str) -> bool {
     })
 }
 
-/// A line with the contents of its string and character literals and its trailing `//` comment
-/// taken out, so a word inside any of them is not read as code. A string keeps its quotes and a
-/// character literal its two apostrophes; a raw string (`r"…"`, `r#"…"#`, `br"…"`) ends only at a
-/// quote followed by as many `#` as opened it, and a lifetime such as `'static` is code.
+/// A line with the contents of its string and character literals, its block comments and its
+/// trailing `//` comment taken out, so a word inside any of them is not read as code. A string
+/// keeps its quotes and a character literal its two apostrophes; a raw string (`r"…"`, `r#"…"#`,
+/// `br"…"`, `cr"…"`) ends only at a quote followed by as many `#` as opened it, and a lifetime such
+/// as `'static` is code. A block comment, nested or not, becomes a space, and one still open at the
+/// end of the line leaves `/*` in its place. The scan reads one line at a time, so a line that
+/// continues a string or a comment from the line before is read as code from its first column.
 fn code_only(code: &str) -> std::string::String {
     let characters: std::vec::Vec<char> = code.chars().collect();
     let mut kept = std::string::String::new();
@@ -916,11 +919,24 @@ fn code_only(code: &str) -> std::string::String {
         if c == '/' && characters.get(at + 1) == Some(&'/') {
             break;
         }
+        if c == '/' && characters.get(at + 1) == Some(&'*') {
+            match block_comment_end(&characters, at + 2) {
+                Some(end) => {
+                    kept.push(' ');
+                    at = end;
+                    continue;
+                }
+                None => {
+                    kept.push_str("/*");
+                    break;
+                }
+            }
+        }
         let starts_a_word = at == 0 || !is_word_character(characters[at - 1]);
         let raw = (c == 'r' && starts_a_word)
             || (c == 'r'
                 && at >= 1
-                && characters[at - 1] == 'b'
+                && matches!(characters[at - 1], 'b' | 'c')
                 && (at == 1 || !is_word_character(characters[at - 2])));
         let (end, literal) = match c {
             '"' => (string_end(&characters, at + 1), "\"\""),
@@ -963,6 +979,26 @@ fn string_end(characters: &[char], from: usize) -> usize {
     characters.len()
 }
 
+/// After the `/*` that opens a block comment: the index just past the `*/` that closes it, counting
+/// nested comments, or `None` when it runs past the end of the line.
+fn block_comment_end(characters: &[char], from: usize) -> Option<usize> {
+    let (mut depth, mut at) = (1usize, from);
+    while at + 1 < characters.len() {
+        match (characters[at], characters[at + 1]) {
+            ('/', '*') => (depth, at) = (depth + 1, at + 2),
+            ('*', '/') => {
+                depth -= 1;
+                at += 2;
+                if depth == 0 {
+                    return Some(at);
+                }
+            }
+            _ => at += 1,
+        }
+    }
+    None
+}
+
 /// After the `r` of a raw string: the index just past its closing quote and hashes, or the end of
 /// the line when it runs on. `None` when no quote follows the hashes, so the `r` is a word.
 fn raw_string_end(characters: &[char], from: usize) -> Option<usize> {
@@ -1002,6 +1038,10 @@ fn character_literal_end(characters: &[char], from: usize) -> Option<usize> {
 fn declares_inside(code: &str) -> bool {
     let code = code_only(code);
     let code = code.as_str();
+    // A block comment left open hides the rest of its line, so the line is not read as clear.
+    if code.contains("/*") {
+        return true;
+    }
     ["const ", "static "].iter().any(|keyword| {
         code.match_indices(keyword).any(|(at, _)| {
             let before = code[..at].chars().next_back();
@@ -1222,8 +1262,8 @@ fn every_error_prints_a_distinct_sentence() {
 
 /// **A literal cannot hide a declaration from the scan.** Each line holds a quote inside a
 /// character literal or a raw string, then a declaration, then a comment whose quote would close a
-/// string read the ordinary way; the scan must still see the declaration. A lifetime and a word
-/// ending in `r` stay code.
+/// string read the ordinary way, or the same inside a block comment; the scan must still see the
+/// declaration, or refuse a block comment left open. A lifetime and a word ending in `r` stay code.
 #[test]
 fn a_literal_hides_no_declaration() {
     let lines = [
@@ -1234,6 +1274,13 @@ fn a_literal_hides_no_declaration() {
         "#[doc = br\"\\\"] pub const HIDDEN: u8 = 9; // \"",
         "#[doc = r#\"a\"b\"#] pub const HIDDEN: u8 = 9; // \"",
         "#[doc = r##\"a\"#b\"##] pub const HIDDEN: u8 = 9; // \"",
+        "#[x] { let _ = cr\"\\\"; } pub const HIDDEN: u8 = 9; // \"",
+        "#[x] { let _ = cr#\"a\"b\"#; } pub const HIDDEN: u8 = 9; // \"",
+        "#[allow(x)] /* \" */ pub const HIDDEN: u8 = 9; // \"",
+        "#[allow(x)] /* '\\ */ pub const HIDDEN: u8 = 9; // '",
+        "#[allow(x)] /* r#\" */ pub const HIDDEN: u8 = 9; // \"#",
+        "#[allow(x)] /* /* \" */ */ pub const HIDDEN: u8 = 9; // \"",
+        "#[allow(x)] /* pub const HIDDEN: u8 = 9;",
     ];
     for line in lines {
         let found = contract_constants("m", line);
@@ -1246,6 +1293,7 @@ fn a_literal_hides_no_declaration() {
         code_only("pub const S: &'static str = r\"a\";"),
         "pub const S: &'static str = r\"\";"
     );
+    assert_eq!(code_only("a /* b /* c */ d */ e"), "a   e");
     assert_eq!(
         code_only("for<'a> f(r'x', '\\u{1F}') // c"),
         "for<'a> f(r'', '') "
