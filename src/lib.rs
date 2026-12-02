@@ -352,6 +352,7 @@ pub mod byte_sink;
 
 pub mod environment;
 
+#[cfg(target_has_atomic = "64")]
 pub mod clock;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its

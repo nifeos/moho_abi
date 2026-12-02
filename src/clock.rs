@@ -8,7 +8,8 @@
 //!
 //! The identity is frozen: [`MAGIC`] is `CLOCKv01`, [`VERSION`] is 1.0 and [`INTERFACE_ID`] is
 //! 8, and the layout is the seven words [`WORDS`] counts, in the order its documentation gives.
-//! Every word of the page is an `AtomicU64`, so the module needs a target with 64-bit atomics.
+//! Every word of the page is an `AtomicU64`, so the module needs a target with 64-bit atomics; on
+//! a target without them the crate leaves this module out, and the rest of it still builds.
 //! Every page word past the magic is in the machine's own byte order, since no page leaves the
 //! machine that writes it. *(Provisional ruling.)*
 //!
