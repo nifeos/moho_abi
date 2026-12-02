@@ -11,8 +11,9 @@ codes, the rights bits, the shapes of the replies and the user address-space lay
 the contracts between programs that ride beside that boundary, each as a module with its own
 interface id and version: today the argument page, the block roster, the environment page and the
 byte-sink framing. The crate is `no_std` with no dependencies, and carries constants, a handful of
-`const fn` helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this
-one definition, so a number cannot mean two things on the two sides of the system call boundary.
+`const fn` helpers, the writer and reader of each page and message, and tests. A kernel and the
+programs that run on it share this one definition, so a number cannot mean two things on the two
+sides of the system call boundary.
 
 ## The contract
 
@@ -82,9 +83,9 @@ one definition, so a number cannot mean two things on the two sides of the syste
   three field widths and the three lists, so a new list member raises the breaking part.
   `ConfigurationPage::new` is `unsafe`: the caller promises that the pointer names a mapped page.
 - `byte_sink` is one framing for "write these bytes there", so a terminal, a file and a pipe can sit
-  behind one capability slot. A sink is a rendezvous that grants the write right and nothing else;
-  a writer sends up to sixteen bytes a message in the three message registers, with an opcode, a
-  body kind, a severity and a count in the first word, and gets no reply. A writer packs its bytes
+  behind one capability slot. A sink is a rendezvous that grants the write right and nothing else.
+  A writer sends up to sixteen bytes a message in the three message registers and gets no reply.
+  The first word carries an opcode, a body kind, a severity and a count. A writer packs its bytes
   with `pack` or `pack_chunks` and ends the stream with one end-of-stream message, and a sink
   decodes each message with `Message::decode`, which refuses anything the framing does not define
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed

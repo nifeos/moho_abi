@@ -6,9 +6,8 @@
 //! where a sender waits until a receiver takes its message) that grants the write right
 //! ([`rights::WRITE`](crate::rights::WRITE)) and nothing else. A writer sends with a one-way send
 //! ([`rendezvous::SEND`](crate::rendezvous::SEND)), whose rendezvous is the flow control, and gets
-//! no reply. Up
-//! to [`MAXIMUM_INLINE_BYTES`] bytes ride in the three message registers with the opcode and the
-//! length in the first word, so a write costs one message and touches no memory.
+//! no reply. Up to [`MAXIMUM_INLINE_BYTES`] bytes ride in the three message registers with the
+//! opcode and the length in the first word, so a write costs one message and touches no memory.
 //!
 //! | word | holds |
 //! |---|---|
@@ -25,8 +24,9 @@
 //! - **Registers, not a shared page.** A shared page would give every sink a mapping and a lifetime
 //!   rule; sixteen bytes ride free in the registers a `SEND` already has, and a caller chunks longer
 //!   writes ([`pack`] says how many it took).
-//! - **`SEND`, not [`CALL`](crate::rendezvous::CALL)** (a send that waits for a reply). A writer has no reply to wait for, so a slow sink slows the writer by
-//!   the rendezvous alone, and a sink needs no reply capability.
+//! - **`SEND`, not [`CALL`](crate::rendezvous::CALL)** (a send that waits for a reply). A writer
+//!   has no reply to wait for, so a slow sink slows the writer by the rendezvous alone, and a sink
+//!   needs no reply capability.
 //! - **No per-write error.** A write either reaches the sink or it does not, and the one failure a
 //!   writer must tell apart is returned by `SEND` itself: [`SendError::NoSink`] means the slot is
 //!   empty and writing into the void is correct; [`SendError::Gone`] means the sink was destroyed
@@ -73,8 +73,7 @@
 //! # }
 //! ```
 
-/// The opcode's position in the first word: bits 63:56, the same place `file_system_contract` and
-/// `terminal_contract` put theirs. One spelling for "the wire contract" across the tree.
+/// The opcode's position in the first word: bits 63:56, its top byte.
 pub const OPERATION_SHIFT: u32 = 56;
 
 /// The framing's version: the breaking part in the high 16 bits and the additions part in the low

@@ -42,20 +42,33 @@ struct ReadmeExample;
 /// Pins a contract module's identity in its tests. It asserts each path equals its literal in the
 /// test `the_identity_is_pinned`, which takes the documentation given first, and lists the same
 /// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. A
-/// variant of an enum with an integer representation is cast first (`Kind::Variant as u8 => 3`).
-/// One definition serves every contract, and the test takes doc comments only, never an attribute that
+/// variant of an enum with an integer representation is pinned as `Kind::Variant as i128 => 3`:
+/// [`pinned_value!`] takes no other cast, and every integer representation fits `i128` whole, so a
+/// pin cannot truncate. One definition serves every contract, and the test takes doc comments only, never an attribute that
 /// could skip it, so no module can list a pin it does not assert.
 #[cfg(test)]
 macro_rules! pinned_contract {
-    ($(#[doc = $documentation:literal])* $($path:path $(as $integer:ty)? => $expected:expr,)*) => {
+    ($(#[doc = $documentation:literal])* $($path:path $(as $wide:ident)? => $expected:expr,)*) => {
         /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
         pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
 
         $(#[doc = $documentation])*
         #[test]
         fn the_identity_is_pinned() {
-            $(assert_eq!($path $(as $integer)?, $expected, stringify!($path));)*
+            $(assert_eq!(pinned_value!($path $(, $wide)?), $expected, stringify!($path));)*
         }
+    };
+}
+
+/// The value [`pinned_contract!`] compares with a pin's literal: the path itself, or, for an enum
+/// variant, the variant cast to `i128`. Any other cast does not compile.
+#[cfg(test)]
+macro_rules! pinned_value {
+    ($path:path) => {
+        $path
+    };
+    ($path:path, i128) => {
+        $path as i128
     };
 }
 
