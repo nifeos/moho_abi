@@ -215,14 +215,12 @@ The wall clock is machine-checked by Kani harnesses in `src/clock/verification.r
   and accepts every plausible proposal when the time is unknown;
 - the request word and the offset arithmetic round trip, and `Operation::decode` refuses any
   other opcode first, then a set reserved bit;
-- a `STATE` request is refused exactly when its second word is not zero, and a `PROPOSE`
-  request's second word, the proposed time, is never refused;
+- `decode` refuses a `STATE` request exactly when its second word is not zero;
 - `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
 
-The clock page's loom models in `src/clock/interleavings.rs` check, against the C11 model, that a
-reader never returns a torn pair or waits on a stopped writer and that two writers never
-interleave. The C11 model is not the Arm or RISC-V memory model, and loom still passes when the
-claim is released with `Relaxed`, so it does not show that release ordering is needed. Run them
+The loom models in `src/clock/interleavings.rs` check that a reader never returns a torn pair or
+waits on a stopped writer, and that two writers never interleave. loom checks the C11 model, not
+the Arm or RISC-V one, and passes even when the claim is released with `Relaxed`. Run them
 with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
