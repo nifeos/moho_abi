@@ -223,8 +223,9 @@ fn retired_interface_ids_are_never_reused() {
 }
 
 /// The modules that are contracts folded into this crate: each keeps its own `INTERFACE_ID` and
-/// `VERSION`, pins its numbers in its own `tests.rs`, and stays out of the version table, which
-/// covers only the system call surface and [`layout`](crate::layout).
+/// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
+/// table, which covers only the system call surface and [`layout`](crate::layout). A module that
+/// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
 const CONTRACT_MODULES: &[&str] = &["program_argument"];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
@@ -481,10 +482,13 @@ fn the_layout_numbers_and_bands_are_pinned() {
 }
 
 /// **A public number nobody pinned fails here.** The lists above claim to be exhaustive; this
-/// counts. It reads every source file of the crate, finds each `pub const NAME: u64` and
-/// `pub const NAME: u32` (the types a number on the wire takes), and fails unless the name
-/// appears in a pinned list or an `assert_eq!` of this file under its module's path. So a number
-/// added without a pinned line, or a line deleted with its number left behind, cannot pass.
+/// counts. It reads every source file of the crate, finds each `pub const NAME: u64`,
+/// `pub const NAME: u32` and `pub const NAME: u16` (the types a number on the wire takes), and
+/// fails unless the name appears in a pinned list or an `assert_eq!` of this file under its
+/// module's path. A contract module's numbers, and also its `usize` sizes and its `[u8; N]` magic,
+/// are looked up only in its own `tests.rs`, and every other module's only in this file, which the
+/// version table reads. So a number added without a pinned line, a line deleted with its number
+/// left behind, or a pin in the wrong file, cannot pass.
 #[test]
 fn every_public_number_is_pinned() {
     extern crate std;
@@ -539,7 +543,7 @@ fn every_public_number_is_pinned() {
             (m, read(&file))
         })
         .collect();
-    let pinned_text = pinned_lines(&read);
+    let surface_pins = read("tests.rs");
     // A module file this list leaves out would hide its numbers from the count.
     for entry in std::fs::read_dir(source_directory).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
@@ -551,24 +555,30 @@ fn every_public_number_is_pinned() {
             );
         }
     }
+    // A module with an interface identity of its own is a contract, and pins in its own tests.
+    for (module, source) in &sources {
+        let contract = CONTRACT_MODULES.contains(module);
+        assert!(
+            module.is_empty() || contract || !source.contains("pub const INTERFACE_ID:"),
+            "{module} declares an INTERFACE_ID but is not in CONTRACT_MODULES"
+        );
+    }
 
     let mut unpinned: Vec<String> = Vec::new();
     let mut counted = 0;
     for (module, source) in &sources {
-        for line in source.lines() {
-            let line = line.trim_start();
-            let Some(rest) = line.strip_prefix("pub const ") else {
-                continue;
-            };
-            let Some((name, kind)) = rest.split_once(": ") else {
-                continue;
-            };
-            if name.starts_with("fn ") {
-                continue;
-            }
-            if !(kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16")) {
-                continue;
-            }
+        let contract = CONTRACT_MODULES.contains(module);
+        let contract_pins;
+        let pinned_text = if contract {
+            contract_pins = read(&format!("{module}/tests.rs"));
+            &contract_pins
+        } else {
+            &surface_pins
+        };
+        for name in source
+            .lines()
+            .filter_map(|line| counted_constant(line, contract))
+        {
             counted += 1;
             let direct = if module.is_empty() {
                 format!("crate::{name} =>")
@@ -576,11 +586,9 @@ fn every_public_number_is_pinned() {
                 format!("crate::{module}::{name} =>")
             };
             let nested = format!("crate::{module}::record::{name} =>");
-            let version = format!("crate::{name}, ");
-            if !(pinned_text.contains(&direct)
-                || pinned_text.contains(&nested)
-                || pinned_text.contains(&version))
-            {
+            // The crate's own `VERSION` is pinned by `assert_eq!(crate::VERSION, ..)`.
+            let version = module.is_empty() && pinned_text.contains(&format!("crate::{name}, "));
+            if !(pinned_text.contains(&direct) || pinned_text.contains(&nested) || version) {
                 unpinned.push(format!("{module}::{name}"));
             }
         }
@@ -592,23 +600,18 @@ fn every_public_number_is_pinned() {
     );
 }
 
-/// The standard library, for [`pinned_lines`], which names its types in its signature.
-mod pinned_text {
-    extern crate std;
-    pub(super) use std::format;
-    pub(super) use std::string::String;
-}
-
-/// The text `every_public_number_is_pinned` looks for pinned lines in: this file, and each
-/// contract module's own tests. A contract module pins its numbers there, since its own `VERSION`
-/// covers them and the crate's does not; the version table reads only this file, so they stay out
-/// of it.
-fn pinned_lines(read: &dyn Fn(&str) -> pinned_text::String) -> pinned_text::String {
-    let mut text = read("tests.rs");
-    for module in CONTRACT_MODULES {
-        text.push_str(&read(&pinned_text::format!("{module}/tests.rs")));
+/// The name a source line declares, when `every_public_number_is_pinned` counts it: a public
+/// `u64`, `u32` or `u16` constant, and in a contract module also a `usize` size or a `[u8; N]`
+/// magic.
+fn counted_constant(line: &str, contract: bool) -> Option<&str> {
+    let rest = line.trim_start().strip_prefix("pub const ")?;
+    let (name, kind) = rest.split_once(": ")?;
+    if name.starts_with("fn ") {
+        return None;
     }
-    text
+    let wire = kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16");
+    let contract_size = contract && (kind.starts_with("usize") || kind.starts_with("[u8; "));
+    (wire || contract_size).then_some(name)
 }
 
 /// The breaking part whose pinned numbers may still change without a new record: the set that
