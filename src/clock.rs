@@ -9,6 +9,8 @@
 //! The identity is frozen: [`MAGIC`] is `CLOCKv01`, [`VERSION`] is 1.0 and [`INTERFACE_ID`] is
 //! 8, and the layout is the seven words [`WORDS`] counts, in the order its documentation gives.
 //! Every word of the page is an `AtomicU64`, so the module needs a target with 64-bit atomics.
+//! Every page word past the magic is in the machine's own byte order, since no page leaves the
+//! machine that writes it. *(Provisional ruling.)*
 //!
 //! A request the service refuses before its policy judges it is answered with a
 //! [`service_error`](crate::service_error) code in the reply's first word, never with a [`Status`]:
@@ -241,7 +243,8 @@ pub const INTERFACE_ID: u64 = 8;
 /// The words the clock page uses: seven, at the indices [`MAGIC_WORD_INDEX`],
 /// [`PUBLISH_WORD_INDEX`], [`CLAIM_WORD_INDEX`], [`STATE_WORD_INDEX`] and [`OFFSET_WORD_INDEX`]
 /// give. The rest of the frame is reserved and must read as zero: a future field is a new index,
-/// and an old reader that never learned about it is unaffected.
+/// and an old reader that never learned about it is unaffected. Every page word past the magic is
+/// in the machine's own byte order, since no page leaves the machine that writes it.
 pub const WORDS: usize = 7;
 
 // The layout, one list rather than seven scattered offsets. Word 0 is the magic, word 1 the publish

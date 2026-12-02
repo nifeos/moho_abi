@@ -95,7 +95,8 @@ two things on the two sides of the system call boundary.
   sets the time: a page of seven 64-bit words, the protocol for proposing a new time, and the
   policy a proposal must meet. Word 0 is `MAGIC` (`CLOCKv01`), word 1 the publish count, word 2
   the writers' claim, and words 3 and 4, then 5 and 6, two copies of the state and the offset in
-  nanoseconds; the count's low bit names the copy readers use. Wall-clock time is the monotonic
+  nanoseconds; the count's low bit names the copy readers use. Every page word past the magic is
+  in the machine's own byte order. Wall-clock time is the monotonic
   counter plus the offset, and only the offset is written, so stepping the clock cannot disturb a
   monotonic instant. `ClockPage` only reads and never waits on a writer; `ClockWriter` publishes
   under a claim word, and `try_publish` gives up when another writer holds it. `UNKNOWN` is a real
