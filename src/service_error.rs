@@ -1,6 +1,6 @@
 //! **What a service answers when it refuses a request**: one table of codes in `-256..=-4095`,
 //! apart from the kernel's [`Error`](crate::Error) in `-1..=-255`, that every service's reply words
-//! use, and the decoder a client reads them with.
+//! use, and the decoder a client reads them with. *(Module, type and function names provisional.)*
 //!
 //! A service answers a refused request with a negative reply word, the same way the kernel answers
 //! a refused system call, and the two ranges never meet:
@@ -38,8 +38,6 @@
 //! // A read that moved 4096 bytes is a result, not a refusal.
 //! assert_eq!(Code::from_word(4096), None);
 //! ```
-//!
-//! *(Module, type and function names provisional.)*
 
 /// The first word of the services' range, -256, and the number of the first [`Code`].
 /// *(Name provisional.)*
