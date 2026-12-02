@@ -9,11 +9,11 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page, the block roster, the environment page and the
-byte-sink framing. The crate is `no_std` with no dependencies, and carries constants, a handful of
-`const fn` helpers, the writer and reader of each page and message, and tests. A kernel and the
-programs that run on it share this one definition, so a number cannot mean two things on the two
-sides of the system call boundary.
+interface id and version: today the argument page, the block roster, the environment page, the
+byte-sink framing and the wall-clock page. The crate is `no_std` with no runtime dependencies,
+and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
+message, and tests. A kernel and the programs that run on it share this one definition, so a
+number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -91,6 +91,12 @@ sides of the system call boundary.
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
   one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
+- `clock` is the wall-clock page, the propose protocol, and the policy a proposal must meet.
+  Wall-clock time is the monotonic counter plus an offset, so stepping the clock cannot disturb a
+  monotonic instant. `ClockPage` reads without waiting on a writer, and `ClockWriter` publishes
+  under a claim word. A request the service cannot decode is refused with a `service_error` code. It
+  keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
+  and pins them in its own tests. It exists only where the target has 64-bit atomics.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -118,6 +124,7 @@ sides of the system call boundary.
 | `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
+| `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -201,11 +208,26 @@ The byte-sink framing is machine-checked by Kani harnesses in `src/byte_sink/ver
 That a particular sink acts on end of stream, or that a writer sends zero in the reserved words, is
 not proven: the decoder refuses a non-zero reserved word, and the writer's side is a convention.
 
+The wall clock is machine-checked by Kani harnesses in `src/clock/verification.rs`:
+
+- `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
+  and accepts every plausible proposal when the time is unknown;
+- the request word and the offset round trip, and `Operation::decode` refuses an unknown
+  opcode first, then a reserved bit;
+- `decode` refuses a `STATE` request exactly when its second word is not zero;
+- `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
+
+The loom models in `src/clock/interleavings.rs` check that a reader never returns a torn pair or
+waits on a stopped writer, and that two writers never interleave. Making any acquire or release
+relaxed, or reducing any fence to a compiler fence, fails a model, except the compare-exchange in
+`initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
+them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All thirty-three harnesses finish in about ten minutes on a shared 80-core host,
+`cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 33 successfully verified harnesses, 0 failures, 33 total.` as its last line.
+A passing run prints `Complete - 37 successfully verified harnesses, 0 failures, 37 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -267,6 +289,9 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `byte_sink`: the contract has no operation that asks a sink for its version. A sink is one-way,
   so a program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires
   it compares them.
+- `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
+  clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
+  here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

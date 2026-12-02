@@ -21,6 +21,20 @@ sentence beside it.
   crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
   cover. A contract module's scan now reads each variant of a public enum with an integer
   representation as a number to pin.
+- Add the `clock` module, the wall-clock page and its propose protocol, folded from its own crate
+  so the clock service and its readers share this crate. It keeps its interface id 8, its version
+  1.0 and its magic `CLOCKv01`. The crate's `VERSION` does not cover them. A contract module's
+  scan now reads an array of numbers as a literal, and its loom models run only under
+  `--cfg loom`.
+- Refuse a clock request the service cannot decode with a `service_error` code rather than the
+  clock's own `Status` 4, so every service's refusals read alike. `Status::BAD_REQUEST` is gone,
+  and `Status::from_reply` and `State::from_reply` read a reply's first word.
+- Make the clock's `Operation::decode` refuse an unknown opcode first and a set reserved bit
+  second, with a `DecodeError` shaped like the byte-sink framing's, so a service decodes every
+  protocol in one order. A refusal's reply carries the code and then 0.
+- Make `Operation::decode` take both request words and refuse a `STATE` request whose second
+  word is not zero, since the contract reserves that word and a set bit there would otherwise pass
+  unseen.
 
 ## BUGS
 

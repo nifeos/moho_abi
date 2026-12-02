@@ -1,0 +1,19 @@
+Falsifies `moho_abi::clock::verification::a_proposal_is_accepted_only_inside_the_policy_bounds`.
+
+The defect: the forward step bound is off by one (`MAXIMUM_STEP_FORWARD_NANOSECONDS + 1`), so a
+proposal one nanosecond past the largest allowed step is accepted.
+
+Expected to fail: the harness's `assert!(proposed - current <= ...MAXIMUM_STEP_FORWARD_NANOSECONDS)`.
+
+diff --git a/src/clock.rs b/src/clock.rs
+--- a/src/clock.rs
++++ b/src/clock.rs
+@@ -1045,7 +1045,7 @@
+         // At most one of the two is non-zero, so each limit sees only its own direction.
+         let forward = proposed_unix_nanoseconds.saturating_sub(current_unix_nanoseconds);
+         let backward = current_unix_nanoseconds.saturating_sub(proposed_unix_nanoseconds);
+-        if forward > MAXIMUM_STEP_FORWARD_NANOSECONDS {
++        if forward > MAXIMUM_STEP_FORWARD_NANOSECONDS + 1 {
+             return Status::REFUSED_TOO_FAR_FORWARD;
+         }
+         if backward > MAXIMUM_STEP_BACKWARD_NANOSECONDS {

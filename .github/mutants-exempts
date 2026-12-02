@@ -8,6 +8,7 @@ src/byte_sink.rs:191 # the operation sits in bits 63:56 and a u32 count in bits 
 src/byte_sink.rs:337 # a slice of exactly MAXIMUM_INLINE_BYTES takes MAXIMUM_INLINE_BYTES on either branch, so `<` and `<=` give the same count
 src/byte_sink.rs:555 # the severity byte is cleared before the or, so `|` and `^` build the same word
 src/byte_sink.rs:653 # word_one fills bits 63:0 and word_two is shifted to bits 127:64, so `|` and `^` build the same value
+src/clock.rs:86 # spin_hint only tells the processor it is in a wait loop; with the hint removed every loop still exits on the same condition
 src/lib.rs:85 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
 src/rights.rs:2 # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
 src/rights.rs:22 # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL

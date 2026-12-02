@@ -3,7 +3,7 @@ name = "moho_abi"
 version = "0.1.0-pre.1"
 edition = "2024"
 rust-version = "1.88"
-description = "The system call ABI: the five system call numbers, every capability method number, the error codes, the right bits and the user address-space layout that a program and a kernel agree on, the argument page a spawner and a program agree on, the page that lists the attached block devices, the page that carries a process's time zone, locale and terminal type, and the framing a writer sends bytes to a sink in"
+description = "The system call ABI: the five system call numbers, every capability method number, the error codes, the right bits and the user address-space layout that a program and a kernel agree on, the argument page a spawner and a program agree on, the page that lists the attached block devices, the page that carries a process's time zone, locale and terminal type, the framing a writer sends bytes to a sink in, and the wall-clock page with its propose protocol"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/nifeos/moho_abi"
 readme = "README.md"
@@ -12,8 +12,9 @@ categories = ["no-std", "embedded", "os"]
 publish = false     # `false` until the release that publishes; that release deletes the line
 
 [lints.rust]
-# `cfg(kani)` is set by the Kani model checker, not by cargo, so a crate that checks its cfgs names it.
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+# `cfg(kani)` is set by the Kani model checker and `cfg(loom)` by the loom test build
+# (`RUSTFLAGS="--cfg loom"`), not by cargo, so a crate that checks its cfgs names both.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(loom)'] }
 unsafe_op_in_unsafe_fn = "warn"
 missing_docs = "warn"
 
@@ -35,3 +36,8 @@ unstable = []
 [dev-dependencies]
 # The tests build with every part of the interface, so the unstable parts are tested by default.
 moho_abi = { path = ".", features = ["unstable"] }
+
+# The clock page's loom models, which run only under `RUSTFLAGS="--cfg loom" cargo test`. A
+# development dependency, so no build of the crate for a user links it, with or without the flag.
+[target.'cfg(loom)'.dev-dependencies]
+loom = "0.7"
