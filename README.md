@@ -9,8 +9,8 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page and the block roster. The crate is `no_std` with
-no dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of
+interface id and version: today the argument page, the block roster and the environment page. The
+crate is `no_std` with no dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of
 each page, and tests. A kernel and the programs that run on it share this one definition, so a
 number cannot mean two things on the two sides of the system call boundary.
 
@@ -70,6 +70,17 @@ number cannot mean two things on the two sides of the system call boundary.
   refuses a page that does not parse, and tells a roster of another version from a foreign page.
   Like the argument page, it keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
+- `environment` is the read-only page that carries a process's time zone (`TZ`), locale (`LANG`)
+  and terminal type (`TERM`): settings that change how a program shows text, and never what it may
+  run or reach. The starter writes it with `PageBuilder`, and the process's start-up code reads it
+  with `ConfigurationView::read`, or through `ConfigurationPage` when it holds only a pointer to
+  the mapped page. A value reaches the page only as a member of a closed list in
+  `environment::domain`: the writer refuses anything else, and the reader answers only a member,
+  so a page another writer produced cannot hand a program an arbitrary string. The reader refuses
+  a page without the magic, and tells a page of another version from a foreign one. It keeps its
+  own `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout, the magic, the
+  three field widths and the three lists, so a new list member raises the breaking part.
+  `ConfigurationPage::new` is `unsafe`: the caller promises that the pointer names a mapped page.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -95,6 +106,7 @@ number cannot mean two things on the two sides of the system call boundary.
 | `layout` | the bands of a process's address space, its fixed addresses, checked windows and `check_image` |
 | `program_argument` | the argument page: its layout, `PageBuilder`, `ArgumentPage` and their errors |
 | `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
+| `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -146,10 +158,28 @@ The block roster is machine-checked by Kani harnesses in `src/block_roster/verif
 - `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
   same devices in order.
 
+The environment page's reader is machine-checked by Kani harnesses in
+`src/environment/verification.rs`:
+
+- `field_bytes`, which every accessor reads through, never panics for any length byte, and a
+  length past its field reads as absent;
+- for any page at all, `ConfigurationView::read` accepts it only when it carries the magic, and an
+  accessor then answers `None` or a member of its list, and a member only when the field holds
+  exactly that member;
+- for any first eight bytes, `read` answers `ForeignMagic` exactly when the first seven differ
+  from the magic's, `OtherVersion` exactly when only the eighth does, and accepts the page
+  otherwise.
+
+That a built page reads back as the members it was given is the host test
+`every_member_round_trips_through_the_safe_reader`, which writes and reads every member of every
+list. No proof covers the caller's promise that the pointer `ConfigurationPage::new` takes names a
+mapped page.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All twenty-one harnesses finish in a few minutes; one runs alone with
+`cargo kani`. All twenty-four harnesses finish in about ten minutes, six of them in the environment
+page's accessor harness, on a shared 80-core host; one runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 21 successfully verified harnesses, 0 failures, 21 total.` as its last line.
+A passing run prints `Complete - 24 successfully verified harnesses, 0 failures, 24 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -180,7 +210,7 @@ cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/see
 ```
 
 No scheduled run fuzzes them in this repository. The weekly run is opt-in for a whole crate, and
-only a crate with no `unsafe` code opts in; `program_argument` has `unsafe`.
+only a crate with no `unsafe` code opts in; `program_argument` and `environment` have `unsafe`.
 
 ## BUGS
 
@@ -201,6 +231,13 @@ only a crate with no `unsafe` code opts in; `program_argument` has `unsafe`.
   on the tests.
 - `block_roster`: the 4,096-byte `read` harness holds the entries at zero, since no entry's
   contents decide an index. The 40-byte harness covers arbitrary entry contents.
+- `environment`: the lists are short on purpose, not the Internet Assigned Numbers Authority
+  (IANA), glibc or terminfo databases, which would be a dependency decision. A zone, locale or
+  terminal type missing from them enters through a pull request that names the real entry, and
+  raises the breaking part of the module's `VERSION` and the magic's digit.
+- `environment`: a lookup is exact, so a loose spelling such as `utc` or `en_US.utf8` is refused.
+  `KNOWN_LOCALES` spells the codeset `UTF-8`, as glibc's `LANG` does, while `locale -a` prints
+  `utf8`; nobody has verified whether `setlocale` treats the two alike.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

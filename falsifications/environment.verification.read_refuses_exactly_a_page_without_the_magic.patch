@@ -1,0 +1,19 @@
+Falsifies `moho_abi::environment::verification::read_refuses_exactly_a_page_without_the_magic`.
+
+The defect: `ConfigurationView::read` compares only the magic's first six bytes, so a page that
+starts `ENVCONX1` reads as a configuration page.
+
+Expected to fail: the harness's `assert_eq!(head, MAGIC)` for an accepted page whose seventh byte
+differs from the magic's.
+diff --git a/src/environment.rs b/src/environment.rs
+--- a/src/environment.rs
++++ b/src/environment.rs
+@@ -515,7 +515,7 @@
+             return Err(ReadError::ForeignMagic);
+         };
+         // The first seven bytes name the contract and the eighth is its version digit.
+-        if u64::from_be_bytes(*found) >> 8 != u64::from_be_bytes(MAGIC) >> 8 {
++        if u64::from_be_bytes(*found) >> 16 != u64::from_be_bytes(MAGIC) >> 16 {
+             return Err(ReadError::ForeignMagic);
+         }
+         let digit = found[7];
