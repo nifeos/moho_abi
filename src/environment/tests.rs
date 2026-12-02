@@ -608,6 +608,7 @@ fn a_page_builds_in_a_const_and_into_a_used_frame() {
     assert_eq!(frame, PAGE);
 }
 
+/// The three keys of one page, read through [`ConfigurationView::read`] with no pointer.
 #[test]
 fn the_safe_reader_answers_three_keys_of_one_page() {
     let page = PageBuilder::new()

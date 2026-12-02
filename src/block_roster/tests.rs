@@ -520,14 +520,19 @@ fn a_header_only_page_is_an_empty_roster_not_a_short_one() {
     );
 }
 
+/// A `for` loop over a roster reaches each device and its transport's name, as a reader that lists
+/// the devices uses it.
 #[test]
 fn a_reader_names_the_transport_of_each_device_it_walks() {
     let mut page = [0u8; 4096];
     write(&mut page, &[Device::new(Transport::VIRTUAL_IO_PCI, 0)]).unwrap();
     let roster = Roster::read(&page).unwrap();
     assert_eq!(roster.len(), 1);
+    let mut seen = 0;
     for device in &roster {
         assert_eq!(device.transport().name(), Some("virtio-pci"));
+        seen += 1;
     }
+    assert_eq!(seen, 1);
     assert_eq!(roster.count_by_transport(Transport::VIRTUAL_IO_PCI), 1);
 }
