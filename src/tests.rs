@@ -226,12 +226,13 @@ fn retired_interface_ids_are_never_reused() {
 /// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
-const CONTRACT_MODULES: &[&str] = &["program_argument"];
+const CONTRACT_MODULES: &[&str] = &["block_roster", "program_argument"];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
+    ("block_roster", crate::block_roster::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -491,6 +492,7 @@ const MODULES: &[&str] = &[
     "",
     "address_space",
     "address_wait",
+    "block_roster",
     "console",
     "cycle_counter",
     "fault",
@@ -526,6 +528,7 @@ const CONTRACT_VALUES: &[&str] = &["program_argument::ArgumentPage::EMPTY"];
 /// out, quoted in a string or swallowed by a macro does not.
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
+        "block_roster" => crate::block_roster::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }
@@ -628,7 +631,7 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    assert!(counted >= 134, "the scan found only {counted} numbers");
+    assert!(counted >= 142, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"

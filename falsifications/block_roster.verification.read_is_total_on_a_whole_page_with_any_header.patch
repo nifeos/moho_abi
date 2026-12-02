@@ -1,0 +1,22 @@
+Falsifies `moho_abi::block_roster::verification::read_is_total_on_a_whole_page_with_any_header`.
+
+The defect: `read` takes the room the page has from the capacity word the writer
+left instead of measuring its own mapping. Every check then passes on a header
+whose capacity word and count agree, however far past the page they run, and
+`read` splits off entries the mapping does not hold.
+
+Expected to fail: a `split_at` past the entries in `read`, on a page whose
+header names a capacity and a count of more than 510 entries.
+
+diff --git a/src/block_roster.rs b/src/block_roster.rs
+--- a/src/block_roster.rs
++++ b/src/block_roster.rs
+@@ -521,7 +521,7 @@ impl<'a> Roster<'a> {
+                 ReadError::NotARoster
+             });
+         }
+-        let room = entry_capacity(page.len());
++        let room = word(page, 12) as usize;
+         let count = word(page, 8);
+         let capacity = word(page, 12);
+         if !fits(count, room) {

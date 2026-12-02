@@ -5,14 +5,14 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](https://github.com/nifeos/moho_abi#license)
 [![minimum Rust version](https://img.shields.io/badge/rust-1.88%2B-blue.svg)](https://github.com/nifeos/moho_abi/blob/main/Cargo.toml)
 
-The application binary interface (ABI) between a program and a capability kernel. It holds the
-five system call numbers, the method number of every operation on every kind of capability, the error
-codes, the rights bits, the shapes of the replies and the user address-space layout. It also
-holds the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page. The crate is `no_std` with no dependencies, and
-carries constants, a handful of `const fn` helpers, the argument page's writer and reader, and
-tests. A kernel and the programs that run on it share this one definition, so a number cannot mean
-two things on the two sides of the system call boundary.
+The application binary interface (ABI) between a program and a capability kernel. It holds the five
+system call numbers, the method number of every operation on every kind of capability, the error
+codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
+the contracts between programs that ride beside that boundary, each as a module with its own
+interface id and version: today the argument page and the block roster. The crate is `no_std` with
+no dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of
+each page, and tests. A kernel and the programs that run on it share this one definition, so a
+number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -63,6 +63,13 @@ two things on the two sides of the system call boundary.
   pins its numbers, sizes and magic in its own tests and nowhere else. A test holds every
   interface id the crate carries distinct. `ArgumentPage::from_pointer` is the crate's one
   `unsafe` function: the caller promises that the pointer names a mapped page.
+- `block_roster` is the page that lists the attached block devices: one party writes it once, at
+  wiring time, with `write`, and other programs map it read-only and read it with `Roster::read`.
+  It is a shared page, not a message protocol: there is no request and no reply, and holding the
+  page tells a program that a device exists without letting it touch the device. The reader
+  refuses a page that does not parse, and tells a roster of another version from a foreign page.
+  Like the argument page, it keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0), which the
+  crate's `VERSION` does not cover, and pins them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -87,6 +94,7 @@ two things on the two sides of the system call boundary.
 | `virtual_io`, `uart`, `port_range`, `reboot`, `console` | device, console and machine methods, and the ring layout a virtio queue uses (`console` holds one reserved number; `reboot` is built only with the `unstable` feature) |
 | `layout` | the bands of a process's address space, its fixed addresses, checked windows and `check_image` |
 | `program_argument` | the argument page: its layout, `PageBuilder`, `ArgumentPage` and their errors |
+| `block_roster` | the block device roster: its layout, `Device`, `Transport`, `write`, `Roster` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -129,10 +137,19 @@ The argument page is machine-checked by Kani harnesses in `src/program_argument/
 No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
 mapped page, because Kani cannot see a mapping.
 
+The block roster is machine-checked by Kani harnesses in `src/block_roster/verification.rs`:
+
+- `Roster::read` is total on any bytes, up to a 40-byte page with any contents and on a whole
+  4,096-byte page with any header, and every entry it counts can be fetched;
+- `read` tells a roster of another version from a foreign page;
+- `entry_capacity` keeps every entry inside the page at every length;
+- `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
+  same devices in order.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All fifteen harnesses finish in a few minutes; one runs alone with
+`cargo kani`. All twenty-one harnesses finish in a few minutes; one runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 15 successfully verified harnesses, 0 failures, 15 total.` as its last line.
+A passing run prints `Complete - 21 successfully verified harnesses, 0 failures, 21 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -154,6 +171,17 @@ rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac
 cargo build --lib --target x86_64-unknown-none   # and the other two targets
 ```
 
+The block roster's reader and writer have fuzz targets in `fuzz/`, a workspace of its own that
+`cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
+they start from:
+
+```sh
+cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/seeds/block_roster_read
+```
+
+No scheduled run fuzzes them in this repository. The weekly run is opt-in for a whole crate, and
+only a crate with no `unsafe` code opts in; `program_argument` has `unsafe`.
+
 ## BUGS
 
 - `layout`: the layout never moves, so there is no address-space layout randomization.
@@ -168,6 +196,11 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 - `program_argument`: the round-trip proof fixes the argument lengths at three and two bytes and
   leaves the bytes symbolic, since with symbolic lengths over the whole 4,096-byte page the solver
   ran out of memory. The tests cover other lengths, the empty argument included.
+- `block_roster`: `write` is machine-checked on pages of up to three entries (40 bytes) only. Its
+  indexing on a longer page rests on `entry_capacity`, which the proofs cover at every length, and
+  on the tests.
+- `block_roster`: the 4,096-byte `read` harness holds the entries at zero, since no entry's
+  contents decide an index. The 40-byte harness covers arbitrary entry contents.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

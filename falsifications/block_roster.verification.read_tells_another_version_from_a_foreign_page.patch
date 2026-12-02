@@ -1,0 +1,20 @@
+Falsifies `moho_abi::block_roster::verification::read_tells_another_version_from_a_foreign_page`.
+
+The defect: `read` compares the version digit the way it compares the rest of the magic, so a
+roster of another version reads as a page that is no roster at all, and its digit is lost.
+
+Expected to fail: the harness's assertion that `read` answers `OtherVersion` exactly when the
+first seven bytes are `blkrosv` and the eighth is another digit.
+
+diff --git a/src/block_roster.rs b/src/block_roster.rs
+--- a/src/block_roster.rs
++++ b/src/block_roster.rs
+@@ -515,7 +515,7 @@ impl<'a> Roster<'a> {
+         }
+         let digit = page[MAGIC.len() - 1];
+         if digit != MAGIC[MAGIC.len() - 1] {
+-            return Err(if digit.is_ascii_digit() {
++            return Err(if false {
+                 ReadError::OtherVersion { digit }
+             } else {
+                 ReadError::NotARoster

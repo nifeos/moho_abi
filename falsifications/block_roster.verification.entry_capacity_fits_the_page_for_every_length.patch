@@ -1,0 +1,22 @@
+Falsifies `moho_abi::block_roster::verification::entry_capacity_fits_the_page_for_every_length`.
+
+The defect: `entry_capacity` divides the whole page length by `ENTRY_BYTES` and
+forgets the header, the slip a writer makes when it thinks of the page as all
+entries. Every page then claims two entries more than it has room for, so a
+writer that trusts the figure lays its last entries past the page's end.
+
+Expected to fail: `assert!(HEADER_BYTES + capacity * ENTRY_BYTES <= len)`, on
+any length that holds the header.
+
+diff --git a/src/block_roster.rs b/src/block_roster.rs
+--- a/src/block_roster.rs
++++ b/src/block_roster.rs
+@@ -251,7 +251,7 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
+     if page_bytes < HEADER_BYTES {
+         0
+     } else {
+-        (page_bytes - HEADER_BYTES) / ENTRY_BYTES
++        page_bytes / ENTRY_BYTES
+     }
+ }
+ 
