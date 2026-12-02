@@ -240,6 +240,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
+    #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
@@ -551,6 +552,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "block_roster" => crate::block_roster::tests::PINS,
         "byte_sink" => crate::byte_sink::tests::PINS,
+        #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
