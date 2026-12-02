@@ -732,4 +732,4 @@ fn split_record(rest: &[u8]) -> Option<(&[u8], &[u8])> {
 mod verification;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
