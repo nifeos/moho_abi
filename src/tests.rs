@@ -214,10 +214,42 @@ fn reserved_error_codes_are_never_reused() {
 #[allow(clippy::assertions_on_constants)]
 fn retired_interface_ids_are_never_reused() {
     const RETIRED: &[u64] = &[2];
-    assert!(
-        !RETIRED.contains(&crate::INTERFACE_ID),
-        "a retired interface id is never reused"
-    );
+    for &(module, id) in INTERFACE_IDS {
+        assert!(
+            !RETIRED.contains(&id),
+            "{module}: a retired interface id is never reused"
+        );
+    }
+}
+
+/// The modules that are contracts folded into this crate: each keeps its own `INTERFACE_ID` and
+/// `VERSION`, pins its numbers in its own `tests.rs` and nowhere else, and stays out of the version
+/// table, which covers only the system call surface and [`layout`](crate::layout). A module that
+/// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
+const CONTRACT_MODULES: &[&str] = &["program_argument"];
+
+/// Every interface this crate holds, by module, with its id: the system call surface first, then
+/// each contract module.
+const INTERFACE_IDS: &[(&str, u64)] = &[
+    ("", crate::INTERFACE_ID),
+    ("program_argument", crate::program_argument::INTERFACE_ID),
+];
+
+/// **Every interface this crate holds has an id of its own**, and every contract module is listed
+/// with its id, so a program's `INTERFACES` note never names two interfaces with one number.
+#[test]
+fn every_interface_id_is_distinct() {
+    for (index, &(module, id)) in INTERFACE_IDS.iter().enumerate() {
+        for &(other, other_id) in &INTERFACE_IDS[index + 1..] {
+            assert_ne!(id, other_id, "{module} and {other} share an interface id");
+        }
+    }
+    for module in CONTRACT_MODULES {
+        assert!(
+            INTERFACE_IDS.iter().any(|&(listed, _)| listed == *module),
+            "{module} is a contract module with no entry in INTERFACE_IDS"
+        );
+    }
 }
 
 macro_rules! pinned {
@@ -449,51 +481,81 @@ fn the_layout_numbers_and_bands_are_pinned() {
     );
 }
 
+// The scan reads files and builds strings, which the `no_std` crate does not have.
+extern crate std;
+
+/// Every source file of the crate by module, `""` for `lib.rs`. `every_public_number_is_pinned`
+/// reads them at run time, not with `include_str!`, which the orphan-source lint reads as a module
+/// declaration of the same file.
+const MODULES: &[&str] = &[
+    "",
+    "address_space",
+    "address_wait",
+    "console",
+    "cycle_counter",
+    "fault",
+    "interrupt",
+    "layout",
+    "memory_region",
+    "notification",
+    "object_type",
+    "page_frame",
+    "port_range",
+    "process",
+    "program_argument",
+    "reboot",
+    "rendezvous",
+    "reply",
+    "rights",
+    "service_error",
+    "survey",
+    "system_call",
+    "thread_control_block",
+    "timer",
+    "uart",
+    "usage",
+    "virtual_io",
+];
+
+/// A contract module's public constants that hold no number of the page: each is a value built
+/// from the module's types, and its own tests cover what it holds.
+const CONTRACT_VALUES: &[&str] = &["program_argument::ArgumentPage::EMPTY"];
+
+/// The pins a contract module's `the_identity_is_pinned` asserts, as the compiler read them: each
+/// path with the literal it holds. A pin counts only if it is here, so a pin that is commented
+/// out, quoted in a string or swallowed by a macro does not.
+fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
+    match module {
+        "program_argument" => crate::program_argument::tests::PINS,
+        _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
+    }
+}
+
 /// **A public number nobody pinned fails here.** The lists above claim to be exhaustive; this
-/// counts. It reads every source file of the crate, finds each `pub const NAME: u64` and
-/// `pub const NAME: u32` (the types a number on the wire takes), and fails unless the name
-/// appears in a pinned list or an `assert_eq!` of this file under its module's path. So a number
-/// added without a pinned line, or a line deleted with its number left behind, cannot pass.
+/// counts. It reads every source file of the crate and finds each `pub const NAME: u64`,
+/// `pub const NAME: u32` and `pub const NAME: u16` (the types a number on the wire takes). Each
+/// must appear in a pinned list or an `assert_eq!` of this file under its module's path, which the
+/// version table reads.
+///
+/// A contract module pins in its own `tests.rs` instead, and there the rule is stricter. Every
+/// `pub` constant or static of the module counts, whatever its type, an associated one of an
+/// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
+/// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a `Kind::new(<number>)`;
+/// no path is pinned twice. What the scan cannot place fails rather than going uncounted: an inline
+/// module, a public constant in a trait or a trait's `impl`, however its header is laid out, a
+/// declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
+/// declared twice, an enum variant with an explicit value, an enum with an integer representation,
+/// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
 #[test]
 fn every_public_number_is_pinned() {
-    extern crate std;
     use std::format;
     use std::string::String;
     use std::vec::Vec;
 
-    // Read at run time, not with `include_str!`, which the orphan-source lint reads as a module
-    // declaration of the same file.
-    const MODULES: &[&str] = &[
-        "",
-        "address_space",
-        "address_wait",
-        "console",
-        "cycle_counter",
-        "fault",
-        "interrupt",
-        "layout",
-        "memory_region",
-        "notification",
-        "object_type",
-        "page_frame",
-        "port_range",
-        "process",
-        "reboot",
-        "rendezvous",
-        "reply",
-        "rights",
-        "service_error",
-        "survey",
-        "system_call",
-        "thread_control_block",
-        "timer",
-        "uart",
-        "usage",
-        "virtual_io",
-    ];
     let source_directory = concat!(env!("CARGO_MANIFEST_DIR"), "/src/");
     let read = |file: &str| {
-        std::fs::read_to_string(std::format!("{source_directory}{file}"))
+        std::fs::read_to_string(format!("{source_directory}{file}"))
             .unwrap_or_else(|e| panic!("cannot read {file}: {e}"))
     };
     let sources: Vec<(&str, String)> = MODULES
@@ -507,36 +569,45 @@ fn every_public_number_is_pinned() {
             (m, read(&file))
         })
         .collect();
-    let pinned_text = read("tests.rs");
-    // A module file this list leaves out would hide its numbers from the count.
-    for entry in std::fs::read_dir(source_directory).unwrap() {
-        let name = entry.unwrap().file_name().into_string().unwrap();
-        if let Some(stem) = name.strip_suffix(".rs") {
-            let known = matches!(stem, "lib" | "tests") || MODULES.contains(&stem);
-            assert!(
-                known,
-                "{name} is not in MODULES, so its numbers are not counted"
-            );
-        }
+    let surface_pins = read("tests.rs");
+    every_source_file_is_counted(source_directory);
+    // A module with an interface identity of its own is a contract, and pins in its own tests.
+    for (module, source) in &sources {
+        let contract = CONTRACT_MODULES.contains(module);
+        assert!(
+            module.is_empty() || contract || !source.contains("pub const INTERFACE_ID:"),
+            "{module} declares an INTERFACE_ID but is not in CONTRACT_MODULES"
+        );
     }
 
     let mut unpinned: Vec<String> = Vec::new();
+    let mut seen_values: Vec<String> = Vec::new();
     let mut counted = 0;
     for (module, source) in &sources {
-        for line in source.lines() {
-            let line = line.trim_start();
-            let Some(rest) = line.strip_prefix("pub const ") else {
-                continue;
-            };
-            let Some((name, kind)) = rest.split_once(": ") else {
-                continue;
-            };
-            if name.starts_with("fn ") {
-                continue;
+        if CONTRACT_MODULES.contains(module) {
+            let pins = contract_pins(module);
+            for (at, (pin, _)) in pins.iter().enumerate() {
+                assert!(
+                    pins[..at].iter().all(|(earlier, _)| earlier != pin),
+                    "{pin} is pinned twice"
+                );
             }
-            if !(kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16")) {
-                continue;
+            for path in contract_constants(module, source) {
+                if CONTRACT_VALUES.contains(&path.as_str()) {
+                    seen_values.push(path);
+                    continue;
+                }
+                counted += 1;
+                let pinned = pins.iter().any(|&(pin, value)| {
+                    pin.strip_prefix("crate::") == Some(path.as_str()) && is_literal(value)
+                });
+                if !pinned {
+                    unpinned.push(path);
+                }
             }
+            continue;
+        }
+        for name in source.lines().filter_map(surface_number) {
             counted += 1;
             let direct = if module.is_empty() {
                 format!("crate::{name} =>")
@@ -544,20 +615,361 @@ fn every_public_number_is_pinned() {
                 format!("crate::{module}::{name} =>")
             };
             let nested = format!("crate::{module}::record::{name} =>");
-            let version = format!("crate::{name}, ");
-            if !(pinned_text.contains(&direct)
-                || pinned_text.contains(&nested)
-                || pinned_text.contains(&version))
-            {
+            // The crate's own `VERSION` is pinned by `assert_eq!(crate::VERSION, ..)`.
+            let version = module.is_empty() && surface_pins.contains(&format!("crate::{name}, "));
+            if !(surface_pins.contains(&direct) || surface_pins.contains(&nested) || version) {
                 unpinned.push(format!("{module}::{name}"));
             }
         }
     }
-    assert!(counted >= 99, "the scan found only {counted} numbers");
+    for value in CONTRACT_VALUES {
+        assert!(
+            seen_values.iter().any(|seen| seen == value),
+            "CONTRACT_VALUES names {value}, which no contract module declares"
+        );
+    }
+    assert!(counted >= 134, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),
         "public numbers with no pinned line: {unpinned:?}"
     );
+}
+
+/// A source file the scan does not read would hide its numbers: every top-level file or directory
+/// is a module of [`MODULES`] or the crate's tests, and a module's directory holds only its
+/// `tests.rs` and `verification.rs`, each declared under `cfg(test)` or `cfg(kani)`, so it is
+/// never built into the crate.
+fn every_source_file_is_counted(source_directory: &str) {
+    for entry in std::fs::read_dir(source_directory).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().into_string().unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            if name == "tests" {
+                continue;
+            }
+            assert!(
+                MODULES.contains(&name.as_str()),
+                "{name}/ is not a module of MODULES, so its numbers are not counted"
+            );
+            let module_source =
+                std::fs::read_to_string(std::format!("{source_directory}{name}.rs")).unwrap();
+            for inner in std::fs::read_dir(entry.path()).unwrap() {
+                let inner = inner.unwrap().file_name().into_string().unwrap();
+                let condition = match inner.as_str() {
+                    "tests.rs" => "#[cfg(test)]",
+                    "verification.rs" => "#[cfg(kani)]",
+                    _ => panic!("{name}/{inner} is not read, so its numbers are not counted"),
+                };
+                let stem = inner.trim_end_matches(".rs");
+                let declared = module_source
+                    .lines()
+                    .zip(module_source.lines().skip(1))
+                    .any(|(attribute, item)| {
+                        attribute == condition && item.ends_with(&std::format!("mod {stem};"))
+                    });
+                assert!(
+                    declared,
+                    "{name}/{inner} is read only if {name}.rs declares it under {condition}"
+                );
+            }
+        } else if let Some(stem) = name.strip_suffix(".rs") {
+            let known = matches!(stem, "lib" | "tests") || MODULES.contains(&stem);
+            assert!(
+                known,
+                "{name} is not in MODULES, so its numbers are not counted"
+            );
+        }
+    }
+}
+
+/// The name a line of the system call surface declares, when it is a public `u64`, `u32` or `u16`
+/// constant.
+fn surface_number(line: &str) -> Option<&str> {
+    let rest = line.trim_start().strip_prefix("pub const ")?;
+    let (name, kind) = rest.split_once(": ")?;
+    let wire = kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16");
+    (wire && is_identifier(name)).then_some(name)
+}
+
+/// Whether `name` is one plain identifier, and not the start of a `const fn` or a pattern.
+fn is_identifier(name: &str) -> bool {
+    !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// What a column-0 item block of a contract module is, for the constants inside it.
+#[derive(Clone, Copy)]
+enum Block<'s> {
+    /// Free code, or a function body: an indented constant there is local.
+    Free,
+    /// An inherent `impl` of the named type.
+    Inherent(&'s str),
+    /// A trait, a trait's `impl`, an inline module or an enum: the scan cannot place a constant
+    /// or an explicit value inside it.
+    Unplaced,
+}
+
+/// Every public constant or static a contract module declares, as `module::NAME`, or
+/// `module::Kind::NAME` inside an inherent `impl Kind`. A declaration the scan cannot place comes
+/// back as `module: cannot place <line>`, which no pin matches, so it fails.
+fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::String> {
+    use std::format;
+    let cannot_place = |code: &str| format!("{module}: cannot place {code}");
+    let mut block = Block::Free;
+    let mut found = std::vec::Vec::new();
+    for line in source.lines() {
+        let code = line.trim_start();
+        if code.starts_with("//") {
+            continue;
+        }
+        let indented = line.starts_with(' ');
+        if !indented {
+            block = column_zero_block(code, block);
+            let header = code.strip_prefix("unsafe ").unwrap_or(code);
+            let inherent = header.starts_with("impl") && !code.contains(" for ");
+            if inherent && matches!(block, Block::Unplaced) {
+                // An inherent `impl` header is read whole, on one line, or it is not placed.
+                found.push(cannot_place(code));
+            }
+        }
+        // A line one level into a trait, a trait's `impl` or an enum is where an associated
+        // constant or a variant sits; a deeper one that is not public is inside a function body or
+        // a variant's fields, where a constant is no number of the interface. An inline module,
+        // whose deeper lines would be items, is refused outright by `hides_a_number`.
+        let depth = line.len() - code.len();
+        let in_unplaced = matches!(block, Block::Unplaced) && indented;
+        if in_unplaced && depth > 4 && !visibility(code).0 {
+            continue;
+        }
+        let item_position = !indented || (depth == 4 && !matches!(block, Block::Free));
+        if hides_a_number(code)
+            || (item_position && invokes_a_macro(code))
+            || (in_unplaced && has_explicit_value(code))
+        {
+            found.push(cannot_place(code));
+            continue;
+        }
+        let (public, item) = visibility(code);
+        let declared = item
+            .strip_prefix("const ")
+            .or_else(|| item.strip_prefix("static "));
+        let Some(rest) = declared else {
+            if declares_inside(code) {
+                found.push(cannot_place(code));
+            }
+            continue;
+        };
+        if rest.starts_with("fn ") || rest.starts_with("unsafe fn ") {
+            continue;
+        }
+        let name = rest.split(':').next().unwrap_or_default().trim();
+        let path = match (indented, block) {
+            (true, Block::Unplaced) => cannot_place(code),
+            (false, _) if public && is_identifier(name) && name != "_" => {
+                format!("{module}::{name}")
+            }
+            (true, Block::Inherent(kind)) if public && is_identifier(name) => {
+                format!("{module}::{kind}::{name}")
+            }
+            _ if public => cannot_place(code),
+            _ => continue,
+        };
+        found.push(path);
+    }
+    let mut sorted = found.clone();
+    sorted.sort();
+    for pair in sorted.windows(2).filter(|pair| pair[0] == pair[1]) {
+        found.push(format!(
+            "{}: declared twice, so one pin covers only one of them",
+            pair[0]
+        ));
+    }
+    found
+}
+
+/// Whether a line is public and the item after its visibility. `pub(crate)` and the like are taken
+/// off the front only, by matching the parenthesis, and are not public.
+fn visibility(code: &str) -> (bool, &str) {
+    if let Some(rest) = code.strip_prefix("pub ") {
+        return (true, rest);
+    }
+    let Some(restricted) = code.strip_prefix("pub(") else {
+        return (false, code);
+    };
+    match restricted.split_once(')') {
+        Some((_, rest)) => (false, rest.trim_start()),
+        None => (false, restricted),
+    }
+}
+
+/// Whether a line of a contract module makes numbers the scan does not read as constants: a
+/// macro, which can declare constants the source does not spell, a re-export, an inline module,
+/// whose items the scan does not follow, an enum on one line with an explicit value, or an enum
+/// with an integer representation, whose variants are numbers on the page.
+fn hides_a_number(code: &str) -> bool {
+    let integer_representation = code.strip_prefix("#[repr(").is_some_and(|kinds| {
+        kinds
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|kind| {
+                matches!(
+                    kind,
+                    "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
+                )
+            })
+    });
+    integer_representation
+        || code.starts_with("macro_rules!")
+        || visibility(code).0 && visibility(code).1.starts_with("use ")
+        || visibility(code).1.starts_with("mod ") && !code.ends_with(';')
+        || visibility(code).1.starts_with("enum ") && code.ends_with('}') && code.contains(" = ")
+}
+
+/// Whether a line invokes a macro where an item goes (`name! {`, `path::name!(`, `include!(`),
+/// which can declare constants the source does not spell.
+fn invokes_a_macro(code: &str) -> bool {
+    code.split_once('!').is_some_and(|(name, rest)| {
+        !name.is_empty()
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+            && rest.trim_start().starts_with(['{', '(', '['])
+    })
+}
+
+/// A line with its string contents and its trailing `//` comment taken out, so a word inside
+/// either is not read as code.
+fn code_only(code: &str) -> std::string::String {
+    let mut kept = std::string::String::new();
+    let (mut in_string, mut escaped) = (false, false);
+    let mut characters = code.chars().peekable();
+    while let Some(c) = characters.next() {
+        if in_string {
+            match (escaped, c) {
+                (false, '\\') => escaped = true,
+                (false, '"') => {
+                    in_string = false;
+                    kept.push(c);
+                }
+                _ => escaped = false,
+            }
+            continue;
+        }
+        if c == '/' && characters.peek() == Some(&'/') {
+            break;
+        }
+        in_string = c == '"';
+        kept.push(c);
+    }
+    kept
+}
+
+/// Whether `const ` or `static ` starts a word anywhere on a line that does not itself begin with
+/// one: a declaration behind an attribute, a macro repetition or an opening brace. A `const fn`,
+/// a `*const` pointer, a `'static` lifetime, a const generic and a word in a string or a comment
+/// are not declarations.
+fn declares_inside(code: &str) -> bool {
+    let code = code_only(code);
+    let code = code.as_str();
+    ["const ", "static "].iter().any(|keyword| {
+        code.match_indices(keyword).any(|(at, _)| {
+            let before = code[..at].chars().next_back();
+            let after = &code[at + keyword.len()..];
+            let starts_a_word = before
+                .is_none_or(|c| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '\'' | '*')));
+            let generic = code[..at].trim_end().ends_with(['<', ',']);
+            starts_a_word
+                && !generic
+                && !after.starts_with("fn ")
+                && !after.starts_with("unsafe fn ")
+        })
+    })
+}
+
+/// The block a column-0 line starts. A blank line, an attribute, a `where` and the lone `{` that
+/// ends a header written over several lines keep `current`; a closing `}`, an item that ends on
+/// its own line and any other item start a free block. A trait, a trait's `impl` and an enum
+/// start an unplaced one, as does an inherent `impl` whose header is not on one line.
+fn column_zero_block<'s>(code: &'s str, current: Block<'s>) -> Block<'s> {
+    if code.is_empty() || code == "{" || code.starts_with('#') || code.starts_with("where") {
+        return current;
+    }
+    if code.starts_with('}') || code.ends_with('}') || code.ends_with(';') {
+        return Block::Free;
+    }
+    let item = visibility(code).1;
+    let item = item.strip_prefix("unsafe ").unwrap_or(item);
+    if let Some(header) = item.strip_prefix("impl") {
+        return inherent_type(header).map_or(Block::Unplaced, Block::Inherent);
+    }
+    let unplaced = ["trait ", "mod ", "enum "]
+        .iter()
+        .any(|kind| item.starts_with(kind));
+    if unplaced {
+        Block::Unplaced
+    } else {
+        Block::Free
+    }
+}
+
+/// The type an `impl` header names, when the block is inherent (`impl<'a> Kind<'a> {`) and not a
+/// trait's. A generic list is skipped by matching its angle brackets.
+fn inherent_type(header: &str) -> Option<&str> {
+    if !header.trim_end().ends_with('{') || header.contains(" for ") {
+        return None;
+    }
+    let mut rest = header;
+    if rest.starts_with('<') {
+        let mut depth = 0usize;
+        let close = rest.char_indices().find(|&(_, c)| {
+            match c {
+                '<' => depth += 1,
+                '>' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        })?;
+        rest = &rest[close.0 + 1..];
+    }
+    let rest = rest.trim_start();
+    let end = rest
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
+    (end > 0).then(|| &rest[..end])
+}
+
+/// Whether an enum variant line gives its variant an explicit value (`Name = 7,`).
+fn has_explicit_value(code: &str) -> bool {
+    code.split_once(" = ")
+        .is_some_and(|(name, _)| is_identifier(name))
+}
+
+/// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
+/// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
+/// `*b"..."` magic or a `Kind::new(<number>)`.
+fn is_literal(value: &str) -> bool {
+    let number = |value: &str| {
+        let value = value.strip_prefix('-').map_or(value, str::trim_start);
+        let value = value
+            .find(['u', 'i'])
+            .filter(|&at| {
+                matches!(
+                    &value[at..],
+                    "u8" | "u16" | "u32" | "u64" | "usize" | "i8" | "i16" | "i32" | "i64" | "isize"
+                )
+            })
+            .map_or(value, |at| &value[..at]);
+        value.starts_with(|c: char| c.is_ascii_digit())
+            && value
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || c == '_' || c == 'x')
+    };
+    number(value)
+        || (value.starts_with("*b\"") && value.ends_with('"'))
+        || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
+        || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
+        || matches!(value, "true" | "false")
+        || value.split_once("::new(").is_some_and(|(kind, inner)| {
+            is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+        })
 }
 
 /// The breaking part whose pinned numbers may still change without a new record: the set that

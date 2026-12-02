@@ -1,0 +1,20 @@
+Falsifies `moho_abi::program_argument::verification::a_parsed_page_holds_exactly_what_its_header_states`.
+
+The defect: the record walk reads to the end of the page instead of to the `total` the header
+states, so bytes after the records count as records whenever they happen to parse.
+
+Expected to fail: the harness's `assert_eq!(sum, total)`, on a page whose trailing bytes form
+whole records beyond `total`.
+
+diff --git a/src/program_argument.rs b/src/program_argument.rs
+--- a/src/program_argument.rs
++++ b/src/program_argument.rs
+@@ -545,7 +545,7 @@ impl<'a> ArgumentPage<'a> {
+         }
+         let count = u32::from_le_bytes([header[8], header[9], header[10], header[11]]);
+         let total = u32::from_le_bytes([header[12], header[13], header[14], header[15]]);
+-        let Some(records) = after.get(..total as usize) else {
++        let Some(records) = after.get(..total as usize).map(|_| after) else {
+             return Err(ParseError::TotalPastPage { total });
+         };
+         // Walk every record now, so the iterator below can never meet a length that overruns. The

@@ -71,6 +71,10 @@ fn pinned_numbers(table: &mut Table, unstable: &[String]) {
             continue;
         };
         let module = rest.split("::").next().unwrap_or_default();
+        assert!(
+            !super::CONTRACT_MODULES.contains(&module),
+            "{path} is a contract module's number: pin it in src/{module}/tests.rs, not here"
+        );
         if unstable.iter().any(|u| u == module) {
             continue;
         }

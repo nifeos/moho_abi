@@ -39,11 +39,31 @@
 #[doc = include_str!("../README.md")]
 struct ReadmeExample;
 
+/// Pins a contract module's identity in its tests. It asserts each path equals its literal in the
+/// test `the_identity_is_pinned`, which takes the documentation given first, and lists the same
+/// pins, as the compiler read them, in `PINS`, which the crate's scan of public numbers reads. One
+/// definition serves every contract, and the test takes doc comments only, never an attribute that
+/// could skip it, so no module can list a pin it does not assert.
+#[cfg(test)]
+macro_rules! pinned_contract {
+    ($(#[doc = $documentation:literal])* $($path:path => $expected:expr,)*) => {
+        /// The pins `the_identity_is_pinned` asserts: each path with the literal it holds.
+        pub(crate) const PINS: &[(&str, &str)] = &[$((stringify!($path), stringify!($expected)),)*];
+
+        $(#[doc = $documentation])*
+        #[test]
+        fn the_identity_is_pinned() {
+            $(assert_eq!($path, $expected, stringify!($path));)*
+        }
+    };
+}
+
 /// The interface's version, as one word of two parts: the breaking part
 /// ([`VERSION_BREAKING`]) in bits 31 to 16 and the additions part ([`VERSION_ADDITIONS`]) in
 /// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the
 /// system call numbers, the method numbers, the error codes and the user address-space layout
-/// ([`layout`]), all one surface.
+/// ([`layout`]), all one surface. A contract module, such as [`program_argument`], keeps its own
+/// `INTERFACE_ID` and `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -308,6 +328,8 @@ pub mod uart;
 pub mod layout;
 
 pub mod service_error;
+
+pub mod program_argument;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its
 /// argument words. A call is a [`Call`](system_call::Call): the number and six words to trap with,
