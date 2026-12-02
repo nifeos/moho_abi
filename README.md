@@ -293,7 +293,7 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
   it compares them.
 - `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
   clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
-  here clears a claim it did not take.
+  here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
