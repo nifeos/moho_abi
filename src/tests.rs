@@ -541,13 +541,12 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
-/// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a
-/// `Kind::new(<number>)`; no path is pinned twice. What the scan cannot place
-/// fails rather than going uncounted: an inline module, a public constant in a trait or a trait's
-/// `impl`, however its header is laid out, a declaration behind an attribute or a brace on its line, an `impl` header it cannot
-/// read, a name declared twice, an enum variant with an explicit value, an enum with an integer
-/// representation, a macro invoked or defined where an item goes, `include!` among them, and a
-/// `pub use`.
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic or a `Kind::new(<number>)`;
+/// no path is pinned twice. What the scan cannot place fails rather than going uncounted: an inline
+/// module, a public constant in a trait or a trait's `impl`, however its header is laid out, a
+/// declaration behind an attribute or a brace on its line, an `impl` header it cannot read, a name
+/// declared twice, an enum variant with an explicit value, an enum with an integer representation,
+/// a macro invoked or defined where an item goes, `include!` among them, and a `pub use`.
 #[test]
 fn every_public_number_is_pinned() {
     use std::format;
