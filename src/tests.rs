@@ -537,6 +537,10 @@ const MODULES: &[&str] = &[
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
 /// declares `clock` with.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn an_unbuilt_module_is_not_also_counted_as_built() {
     for module in UNBUILT_MODULES {
         assert!(!MODULES.contains(module), "{module} is in both lists");
@@ -610,6 +614,10 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// A module this target does not build, which [`UNBUILT_MODULES`] names, is not read: its pins are
 /// not compiled, so there is nothing to check it against.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn every_public_number_is_pinned() {
     use std::format;
     use std::string::String;
@@ -1324,6 +1332,10 @@ const OPEN_BREAKING_PART: Option<u16> = Some(2);
 /// and the pull request that renames edits the record's line to the new name. Only the breaking
 /// part in [`OPEN_BREAKING_PART`] may lack a record.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn no_pinned_number_moves_without_a_version_bump() {
     extern crate std;
     use std::format;
@@ -1360,6 +1372,10 @@ fn no_pinned_number_moves_without_a_version_bump() {
 /// No record outlives its breaking part: a record of an older breaking part would hold numbers
 /// the crate no longer pins, and only the record of the current breaking part is read.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn only_the_current_breaking_part_has_a_record() {
     extern crate std;
     use std::format;

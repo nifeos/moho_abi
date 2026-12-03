@@ -60,6 +60,10 @@ fn expected(rows: &[Row]) -> Vec<(String, String)> {
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn the_generated_source_matches_the_table() {
     let regenerate = std::env::var_os("MOHO_ABI_REGENERATE").is_some();
     let mut stale = Vec::new();
@@ -85,6 +89,10 @@ fn the_generated_source_matches_the_table() {
 /// record of the current breaking part once that record exists, so a renumber in the table fails
 /// there as a hand renumber would.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn every_number_in_the_table_is_pinned() {
     let tests = read("src/tests.rs");
     let path = format!("pinned-at-version-{}.txt", moho_abi::VERSION_BREAKING);
@@ -108,6 +116,10 @@ fn every_number_in_the_table_is_pinned() {
 /// names no method of that object and the kernel answers `WrongObject`. A named value is not a
 /// method and may repeat a number.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn no_two_methods_share_a_number() {
     let rows = rows();
     let methods: Vec<&Row> = rows.iter().filter(|r| r.kind == Kind::Method).collect();
@@ -129,6 +141,10 @@ fn no_two_methods_share_a_number() {
 /// number, a kind that [`object_type`](moho_abi::object_type) can make is that object type's
 /// number, and every method of an object sits behind the same feature.
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn each_object_numbers_its_methods_under_its_own_kind() {
     let rows = rows();
     let methods: Vec<&Row> = rows.iter().filter(|r| r.kind == Kind::Method).collect();

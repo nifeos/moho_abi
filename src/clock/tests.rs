@@ -361,7 +361,6 @@ fn the_sanity_window_is_where_it_says() {
 #[cfg(not(loom))]
 mod page {
     use super::*;
-    use std::boxed::Box;
 
     /// `buffer` written as a mapped [`ClockWriter`] for the length of `f`, and the one place these
     /// tests argue `ClockWriter::new`'s contract. The page is lent to `f` by reference; a test that copied it
@@ -434,7 +433,7 @@ mod page {
             let first = page.publish(State::REAL_TIME_CLOCK, 7);
             let before = page.read();
             // The stopped writer: it took the claim and filled the spare copy, and never flipped.
-            assert!(page.take_claim());
+            take_free_claim(page);
             page.fill(State::SYNCHRONIZED, 9);
 
             page.initialize();
@@ -525,16 +524,28 @@ mod page {
         });
     }
 
+    /// Take the claim, which must be free. One [`ClockWriter::take_claim`] does not show that: its
+    /// compare-exchange is the weak one, which may fail on a free claim (Miri makes it), so this
+    /// checks the claim word and then takes it as a publish does.
+    fn take_free_claim(page: &ClockWriter) {
+        assert_eq!(
+            page.word(CLAIM_WORD_INDEX).load(Ordering::Relaxed),
+            CLAIM_FREE,
+            "the claim is not free"
+        );
+        page.claim();
+    }
+
     /// How long [`finishes_promptly`] waits. A publish or a read takes microseconds; this leaves a
     /// loaded machine room and stays under the mutation tool's own timeout.
     const WATCHDOG: std::time::Duration = std::time::Duration::from_secs(5);
 
-    /// A page on a frame that lives for the rest of the test process, so threads can share it.
-    fn leaked_page() -> ClockWriter {
-        let frame: &'static [AtomicU64; WORDS] =
-            Box::leak(Box::new([const { AtomicU64::new(0) }; WORDS]));
-        // SAFETY: the frame is leaked, so it is live, sized and aligned for the page for the rest of
-        // the process, which outlives every copy of the page.
+    /// A page on a frame that lives for the rest of the test process, so threads can share it. Each
+    /// caller brings a `static` of its own, which Miri, unlike a leaked box, does not report.
+    fn static_page(frame: &'static [AtomicU64; WORDS]) -> ClockWriter {
+        // SAFETY: the frame is a static, so it is live, sized and aligned for the page for the rest
+        // of the process, which outlives every copy of the page. Its words are atomics, which may
+        // change through a shared reference, so the pointer allows the writes.
         unsafe { ClockWriter::new(core::ptr::from_ref(frame).cast_mut()) }
     }
 
@@ -564,7 +575,8 @@ mod page {
     /// last publish on its first look.
     #[test]
     fn a_publish_and_a_read_finish_with_no_other_writer() {
-        let page = leaked_page();
+        static FRAME: [AtomicU64; WORDS] = [const { AtomicU64::new(0) }; WORDS];
+        let page = static_page(&FRAME);
         let (first, second) = finishes_promptly("two publishes and a read", move || {
             page.initialize();
             page.publish(State::REAL_TIME_CLOCK, 7);
@@ -583,12 +595,14 @@ mod page {
     /// A publish waits while another writer holds the claim, and finishes once it is given back.
     #[test]
     fn a_publish_waits_for_a_claim_another_writer_holds() {
-        let page = leaked_page();
+        static FRAME: [AtomicU64; WORDS] = [const { AtomicU64::new(0) }; WORDS];
+        let page = static_page(&FRAME);
         finishes_promptly("the first publish", move || {
             page.initialize();
             page.publish(State::REAL_TIME_CLOCK, 7);
         });
-        assert!(page.take_claim(), "the first publish gave the claim back");
+        // The first publish gave the claim back.
+        take_free_claim(&page);
         let waiting = std::thread::spawn(move || page.publish(State::SYNCHRONIZED, 11));
         std::thread::sleep(std::time::Duration::from_millis(100));
         assert_eq!(
