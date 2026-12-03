@@ -154,8 +154,8 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses
 machine-check the address-space layout, the argument page, the block roster, the environment
-page's reader, the byte-sink framing, the wall clock and the grant declarations. Each module's
-`verification.rs` opens with the list of what its harnesses prove, and of what no proof covers.
+page's reader, the byte-sink framing and the grant declarations. Each of these modules'
+`verification.rs` opens with the list of what its harnesses prove.
 No proof covers the caller's promise that a page pointer names a mapped page, because Kani cannot
 see a mapping.
 
