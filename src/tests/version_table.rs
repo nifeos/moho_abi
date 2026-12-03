@@ -427,6 +427,10 @@ fn repin(record: &Record, table: &Table, version: (u16, u16)) {
 }
 
 #[test]
+#[cfg_attr(
+    miri,
+    ignore = "reads files of the repository, which Miri isolation refuses"
+)]
 fn the_table_moves_only_with_the_version() {
     let version = (crate::VERSION_BREAKING, crate::VERSION_ADDITIONS);
     let table = current();
