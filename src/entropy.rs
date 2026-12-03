@@ -468,7 +468,8 @@ pub const fn reported_readiness(report_word: u64) -> Option<Readiness> {
 
 /// Decide what a service may say about itself, given the first bytes it drew.
 ///
-/// The answer is [`READY`] only when the draw holds a nonzero byte and is not one value repeated.
+/// The answer is [`READY`] only when the draw holds a nonzero byte and is not one value repeated
+/// over at least [`MAXIMUM_BYTES`] bytes.
 /// Otherwise it is a [`bring_up_failure`] naming which of the three shared steps failed. Every
 /// backend calls this rather than composing the word itself.
 ///

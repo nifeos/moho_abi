@@ -102,8 +102,23 @@ The entropy words are machine-checked by Kani harnesses in `src/entropy/verifica
 - `Request::decode` accepts exactly the well-formed words and refuses in the order it states;
 - `reply` reads back as built for up to 12 bytes, and a copy writes only the delivered bytes;
 - `fill_with` succeeds, on a slice of up to 17 bytes, exactly when every reply is full, and
-  otherwise names the first reply that was not;
+  otherwise refuses the first reply that was not, with its cause;
 - a step sits in the low byte of its report word, and `reported_readiness` reads a word back exactly
   when it is a report;
-- `readiness` refuses an empty or all-zero draw, checked up to 4 bytes, and a draw of at least
-  eight equal nonzero bytes, checked up to 9.
+- `readiness` answers the step for an empty or all-zero draw, checked up to 4 bytes, and the
+  repeated-value step exactly for a draw of at least eight equal nonzero bytes, checked up to 9;
+  it answers `READY` for every other draw up to those lengths.
+
+## `counter_frequency`
+
+The counter frequency page is machine-checked by Kani harnesses in
+`src/counter_frequency/verification.rs`:
+
+- over every 16-byte frame, `read` answers `Unknown` when the first seven bytes differ from the
+  magic's, `OtherVersion` when only the eighth does, and otherwise the little-endian rate when it is
+  plausible or `OutsideBand` when it is not;
+- a page built for any plausible rate reads back that rate;
+- `build_page` refuses exactly the rates outside the band.
+
+No proof covers the caller's promise that the kernel maps the page at its address, or that the
+address lies above every program.
