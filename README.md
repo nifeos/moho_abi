@@ -10,7 +10,7 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
 interface id and version: today the argument page, the block roster, the environment page, the
-byte-sink framing and the wall-clock page. The crate is `no_std` with no runtime dependencies,
+byte-sink framing, the wall-clock page and the entropy service. The crate is `no_std` with no runtime dependencies,
 and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
 message, and tests. A kernel and the programs that run on it share this one definition, so a
 number cannot mean two things on the two sides of the system call boundary.
@@ -97,6 +97,17 @@ number cannot mean two things on the two sides of the system call boundary.
   under a claim word. A request the service cannot decode is refused with a `service_error` code. It
   keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
   and pins them in its own tests. It exists only where the target has 64-bit atomics.
+- `entropy` is the words a client and an entropy service exchange to move random bytes, at most
+  eight in a reply. A client builds a request with `request` and reads a reply with
+  `delivered_bytes` and `copy_delivered_bytes`, or runs the whole loop with `fill_with`, which
+  refuses a partial answer. A service reads the request with `Request::decode`, which refuses an
+  unknown operation first, then a reserved bit, then a count out of range, and answers a refusal
+  with the `service_error` code `DecodeError::code` names. A count of zero is `NO_ENTROPY`: the
+  service never pads, repeats an answer or substitutes a pseudo-random stand-in. Before it serves,
+  it reports on a readiness endpoint the word `readiness` builds, which is `READY` only after a
+  first draw that is neither all zero nor, from eight bytes up, one value repeated. It keeps its
+  own `INTERFACE_ID` (12) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
+  them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -125,6 +136,7 @@ number cannot mean two things on the two sides of the system call boundary.
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
+| `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -223,11 +235,23 @@ relaxed, or reducing any fence to a compiler fence, fails a model, except the co
 `initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
 them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
+The entropy words are machine-checked by Kani harnesses in `src/entropy/verification.rs`:
+
+- `request` builds a word exactly for a count from one to `MAXIMUM_BYTES`, and it reads back;
+- `Request::decode` accepts exactly the well-formed words and refuses in the order it states;
+- `reply` reads back as built for up to 12 bytes, and a copy writes only the delivered bytes;
+- `fill_with` succeeds, on a slice of up to 17 bytes, exactly when every reply is full, and
+  otherwise names the first reply that was not;
+- a step sits in the low byte of its report word, and `reported_readiness` reads a word back exactly
+  when it is a report;
+- `readiness` refuses an empty or all-zero draw, checked up to 4 bytes, and a draw of at least
+  eight equal nonzero bytes, checked up to 9.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
+`cargo kani`. All forty-six harnesses finish in about eleven minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 37 successfully verified harnesses, 0 failures, 37 total.` as its last line.
+A passing run prints `Complete - 46 successfully verified harnesses, 0 failures, 46 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -254,11 +278,12 @@ The block roster's reader and writer have fuzz targets in `fuzz/`, a workspace o
 they start from:
 
 ```sh
+mkdir -p fuzz/corpus/block_roster_read
 cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/seeds/block_roster_read
 ```
 
 No scheduled run fuzzes them in this repository. The weekly run is opt-in for a whole crate, and
-only a crate with no `unsafe` code opts in; `program_argument` and `environment` have `unsafe`.
+only a crate with no `unsafe` code opts in, which this one is not.
 
 ## BUGS
 
@@ -292,6 +317,10 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
   clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
   here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
+- `entropy`: an all-zero first draw, or one of eight or more equal bytes, is read as a dead device.
+  Both are wrong only with a negligible probability, and the safe way round.
+- `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
+- `entropy`: no request carries `VERSION`, so a client of another version is not refused at bind.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

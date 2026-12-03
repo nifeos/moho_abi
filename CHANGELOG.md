@@ -35,6 +35,12 @@ sentence beside it.
 - Make `Operation::decode` take both request words and refuse a `STATE` request whose second
   word is not zero, since the contract reserves that word and a set bit there would otherwise pass
   unseen.
+- Add the `entropy` module, the entropy service's request, reply and readiness words, folded from
+  its own crate so the service and its clients share this crate. It keeps its interface id 12 and
+  its version 1.0, which the crate's `VERSION` does not cover.
+- Give the entropy `DecodeError` a `code`, the `service_error` code a service answers a refused
+  request with, and make `Request::decode` refuse an unknown operation before a reserved bit, the
+  order every service decodes in.
 
 ## BUGS
 

@@ -1,0 +1,19 @@
+Falsifies `moho_abi::entropy::verification::a_reply_reads_back_as_built`.
+
+The defect: `reply` forgets the clamp and counts every byte it was given. Past eight bytes the
+count is no count at all, and the copy past the word's eight bytes cannot hold them.
+
+Expected to fail: the harness, on the slice index that runs past the word's eight bytes.
+
+diff --git a/src/entropy.rs b/src/entropy.rs
+--- a/src/entropy.rs
++++ b/src/entropy.rs
+@@ -649,7 +649,7 @@
+ /// ```
+ #[must_use]
+ pub fn reply(delivered: &[u8]) -> (u64, u64) {
+-    let count = delivered.len().min(MAXIMUM_BYTES);
++    let count = delivered.len();
+     let mut bytes = [0u8; MAXIMUM_BYTES];
+     bytes[..count].copy_from_slice(&delivered[..count]);
+     (count as u64, u64::from_le_bytes(bytes))
