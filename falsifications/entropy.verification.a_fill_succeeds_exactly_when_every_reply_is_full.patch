@@ -1,0 +1,22 @@
+Falsifies `moho_abi::entropy::verification::a_fill_succeeds_exactly_when_every_reply_is_full`.
+
+The defect: `fill_with` refuses only a reply that delivers more than it asked for, and accepts a
+short one. The standard library's caller accepts partial counts on purpose; this function promises
+the opposite, and the defect quietly leaves bytes in the slice that the service never sent.
+
+Expected to fail: the harness's match on the result, which meets `Ok` where one reply was short,
+and the closure's check of each asked count against what remains, which the accepted short reply
+leaves behind.
+
+diff --git a/src/entropy.rs b/src/entropy.rs
+--- a/src/entropy.rs
++++ b/src/entropy.rs
+@@ -746,7 +746,7 @@
+                 code: first_reply_word,
+             });
+         };
+-        if delivered != asked {
++        if delivered > asked {
+             return Err(FillError::WrongCount { asked, delivered });
+         }
+         filled += copy_delivered_bytes(asked, reply_word, &mut out[filled..]);

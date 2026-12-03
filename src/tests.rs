@@ -231,6 +231,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
     "clock",
+    "entropy",
     "environment",
     "program_argument",
 ];
@@ -243,6 +244,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
+    ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
@@ -509,6 +511,7 @@ const MODULES: &[&str] = &[
     "clock",
     "console",
     "cycle_counter",
+    "entropy",
     "environment",
     "fault",
     "interrupt",
@@ -584,6 +587,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "byte_sink" => crate::byte_sink::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
+        "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -709,9 +713,9 @@ fn every_public_number_is_pinned() {
     }
     // The clock's 25 numbers are read only where the module is built.
     let floor = if cfg!(target_has_atomic = "64") {
-        199
+        210
     } else {
-        174
+        185
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(
