@@ -103,9 +103,9 @@ use crate::program_argument;
 pub const VERSION: u32 = 1 << 16;
 
 /// This interface's identity in a program's `INTERFACES` note: 17, naming the capability slot
-/// numbers the progenitor grants into and a program reads. The number is this interface's for good:
-/// no other interface takes it, and a format change is a new version, never a new number. A
-/// program declares the pair of this id and [`VERSION`].
+/// numbers the progenitor grants into and a program reads, and the rest [`VERSION`] covers. The
+/// number is this interface's for good: no other interface takes it, and a format change is a new
+/// version, never a new number. A program declares the pair of this id and [`VERSION`].
 pub const INTERFACE_ID: u64 = 17;
 
 /// **Why [`ShortOptions::try_new`] refuses an option set**: one
