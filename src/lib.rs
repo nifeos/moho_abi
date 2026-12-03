@@ -77,8 +77,8 @@ macro_rules! pinned_value {
 /// bits 15 to 0, so comparing two words as numbers orders their versions. The parts cover the
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
-/// [`block_roster`], [`environment`], [`byte_sink`] or `clock` (present only on a target with
-/// 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
+/// [`block_roster`], [`environment`], [`byte_sink`], [`grant`] or `clock` (present only on a
+/// target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -351,6 +351,8 @@ pub mod block_roster;
 pub mod byte_sink;
 
 pub mod environment;
+
+pub mod grant;
 
 #[cfg(target_has_atomic = "64")]
 pub mod clock;

@@ -10,7 +10,7 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
 interface id and version: today the argument page, the block roster, the environment page, the
-byte-sink framing and the wall-clock page. The crate is `no_std` with no runtime dependencies,
+byte-sink framing, the wall-clock page and the grant declarations. The crate is `no_std` with no runtime dependencies,
 and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
 message, and tests. A kernel and the programs that run on it share this one definition, so a
 number cannot mean two things on the two sides of the system call boundary.
@@ -97,6 +97,14 @@ number cannot mean two things on the two sides of the system call boundary.
   under a claim word. A request the service cannot decode is refused with a `service_error` code. It
   keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
   and pins them in its own tests. It exists only where the target has 64-bit atomics.
+- `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
+  the slot numbers say where the program finds each capability its spawner endows it with. A
+  spawner endows from a manifest, a command-line planner checks a line against one, and the
+  program reads its slots from the same numbers, so none of the three keeps a copy that could
+  drift. `narrow_by_verb` narrows a manifest to what one verb needs, so `list` and `install` can
+  be one program that holds different authority per line, and an empty verb table grants nothing a
+  verb chooses. It keeps its own `INTERFACE_ID` (17) and `VERSION` (1.0), which the crate's
+  `VERSION` does not cover, and pins its numbers in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -125,6 +133,7 @@ number cannot mean two things on the two sides of the system call boundary.
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
+| `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -223,11 +232,31 @@ relaxed, or reducing any fence to a compiler fence, fails a model, except the co
 `initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
 them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
+The grant declarations are machine-checked by Kani harnesses in `src/grant/verification.rs`:
+
+- An option set holds exactly the letters it receives, at most sixteen ASCII letters or digits
+  with none twice. `ShortOptions::try_new` refuses any other input, with the rule its first bad
+  letter breaks when the length is in bounds.
+- `Manifest::check` refuses a manifest exactly when the option that widens its directory grant is
+  one it does not declare, or its memory grant's minimum exceeds its maximum, and names the first.
+- `Verb::try_new` accepts exactly one or two words of at most sixteen bytes in all, one space
+  between, and an accepted verb spells its input.
+- `Manifest::check` refuses a verb table exactly when an entry repeats a verb, writes the index
+  store without reading it, or names an authority the manifest does not declare, and names the
+  first entry and rule.
+- Narrowing a manifest by its verb never widens it. An authority survives only when the manifest
+  declares it and the verb's entry grants it, and an empty table keeps none. The index store
+  never rises, and nothing a verb cannot choose changes.
+- `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
+  space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
+  given, and leaves the rest of its array as it was.
+
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All thirty-seven harnesses finish in about ten minutes on a shared 80-core host,
-about six of those minutes in the environment page's accessor harness. One harness runs alone with
+`cargo kani`. All forty-three harnesses finish in about eighteen minutes on a shared 80-core host,
+about six of those minutes in the environment page's accessor harness and about six in the grant
+declarations' option-set harness, which sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 37 successfully verified harnesses, 0 failures, 37 total.` as its last line.
+A passing run prints `Complete - 43 successfully verified harnesses, 0 failures, 43 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -298,6 +327,14 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.
 - `memory_region::USAGE`: a subtree record walks the whole region table under the region lock.
 - `usage`: notification and timer objects have no record, so the object rows under-count.
+- `grant`: the slot numbers are one layout, fixed in this module. A system that places
+  capabilities elsewhere needs its own copy, and its programs cannot share a binary with this
+  one's.
+- `grant`: `WordGrant::rights` and `IndexStoreDeclaration::rights` spell the filesystem rights as
+  numbers (enumerate 1, read 2, write 4, create 8, descend 32), because this crate holds no
+  filesystem contract. A consumer that links both pins the two together in its own tests.
+- `grant`: a `Manifest` has no default, so every declaration spells out every field. That is
+  deliberate: a new field is a compile error at each program, never a silent grant.
 
 ## Minimum Rust version
 

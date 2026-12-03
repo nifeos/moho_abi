@@ -26,6 +26,9 @@ sentence beside it.
   1.0 and its magic `CLOCKv01`. The crate's `VERSION` does not cover them. A contract module's
   scan now reads an array of numbers as a literal, and its loom models run only under
   `--cfg loom`.
+- Add the `grant` module, the grant declarations and capability slot numbers, folded from its own
+  crate so a program, its spawner and its planner share this crate. It keeps its interface id 17
+  and its version 1.0, which the crate's `VERSION` does not cover.
 - Refuse a clock request the service cannot decode with a `service_error` code rather than the
   clock's own `Status` 4, so every service's refusals read alike. `Status::BAD_REQUEST` is gone,
   and `Status::from_reply` and `State::from_reply` read a reply's first word.

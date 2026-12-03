@@ -232,6 +232,7 @@ const CONTRACT_MODULES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "clock",
     "environment",
+    "grant",
     "program_argument",
 ];
 
@@ -244,6 +245,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
+    ("grant", crate::grant::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -511,6 +513,7 @@ const MODULES: &[&str] = &[
     "cycle_counter",
     "environment",
     "fault",
+    "grant",
     "interrupt",
     "layout",
     "memory_region",
@@ -564,7 +567,8 @@ const UNBUILT_MODULES: &[&str] = &[
 /// A contract module's public constants that hold no number of the page: a value built from the
 /// module's types or from another pinned constant, or a list of the strings a field may hold. The
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
-/// names every member, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
+/// names every member, `grant`'s
+/// `the_bits_and_the_rights_are_pinned` gives each authority's bits, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
 /// `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
@@ -572,6 +576,21 @@ const CONTRACT_VALUES: &[&str] = &[
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
     "environment::domain::KNOWN_TIME_ZONES",
+    "grant::ManifestAuthorities::ACTIVATION",
+    "grant::ManifestAuthorities::ALL",
+    "grant::ManifestAuthorities::CATALOG",
+    "grant::ManifestAuthorities::CLOCK",
+    "grant::ManifestAuthorities::CONFIGURATION",
+    "grant::ManifestAuthorities::DOMAIN",
+    "grant::ManifestAuthorities::ENTROPY",
+    "grant::ManifestAuthorities::INDEXES",
+    "grant::ManifestAuthorities::INDEXES_WRITE",
+    "grant::ManifestAuthorities::INSTALLER",
+    "grant::ManifestAuthorities::MACHINE",
+    "grant::ManifestAuthorities::NETWORK",
+    "grant::ManifestAuthorities::NONE",
+    "grant::ManifestAuthorities::SHARE",
+    "grant::NO_SHORT_OPTIONS",
     "program_argument::ArgumentPage::EMPTY",
 ];
 
@@ -585,6 +604,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
         "environment" => crate::environment::tests::PINS,
+        "grant" => crate::grant::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }
@@ -709,9 +729,9 @@ fn every_public_number_is_pinned() {
     }
     // The clock's 25 numbers are read only where the module is built.
     let floor = if cfg!(target_has_atomic = "64") {
-        199
+        218
     } else {
-        174
+        193
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(
