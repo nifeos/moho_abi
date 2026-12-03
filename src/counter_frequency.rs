@@ -321,9 +321,9 @@ pub struct CounterFrequencyPage {
     base: *const [u8; PAGE_CONTENT_BYTES],
 }
 
-// SAFETY: the page has one writer (the kernel, before the page is ever mapped into a second
-// address space) and every reader after that sees only immutable bytes, so there is no mutable
-// aliasing across the `Send`/`Sync` boundary to protect against.
+// SAFETY: the value only reads through `base`, and `new`'s contract keeps those bytes mapped and
+// unwritten by anyone for as long as it is used, so a read on any thread races with no write. The
+// page's writer, the kernel or the parent that built the process, is done before the process runs.
 unsafe impl Send for CounterFrequencyPage {}
 // SAFETY: as `Send` above.
 unsafe impl Sync for CounterFrequencyPage {}
