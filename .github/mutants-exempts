@@ -11,7 +11,19 @@ src/byte_sink.rs:653 # word_one fills bits 63:0 and word_two is shifted to bits 
 src/clock.rs:86 # spin_hint only tells the processor it is in a wait loop; with the hint removed every loop still exits on the same condition
 src/entropy.rs:174 # the operation sits in bits 63:56 and the count in bits 7:0, so `|` and `^` build the same word
 src/entropy.rs:417 # BRING_UP_FAILED has only bits 63:48 set and a step only bits 7:0, so `|` and `^` build the same word
-src/lib.rs:85 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
+src/grant.rs:398 # `j *= 1` from zero never advances, so the duplicate scan never ends; the tests hang rather than pass
+src/grant.rs:401 # `i *= 1` from zero never advances, so the letter walk never ends; the tests hang rather than pass
+src/grant.rs:442 # `i *= 1` from zero never advances, so the widening-letter search never ends; the tests hang rather than pass
+src/grant.rs:618 # ENUMERATE is `1 << 0`, and `1 >> 0` is the same bit
+src/grant.rs:623 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
+src/grant.rs:626 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
+src/grant.rs:627 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
+src/grant.rs:757 # `earlier *= 1` from zero never advances, so the repeated-verb scan never ends; the tests hang rather than pass
+src/grant.rs:771 # `index *= 1` from zero never advances, so the verb-table walk never ends; the tests hang rather than pass
+src/grant.rs:1039 # CLOCK is `1 << 0`, and `1 >> 0` is the same bit
+src/grant.rs:1269 # `i *= 1` from zero never advances, so the verb's byte walk never ends; the tests hang rather than pass
+src/grant.rs:1312 # `i *= 1` from zero never advances, so the verb comparison never ends; the tests hang rather than pass
+src/lib.rs:101 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
 src/rights.rs:2 # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
 src/rights.rs:22 # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
 src/uart.rs:52 # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word

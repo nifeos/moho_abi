@@ -234,6 +234,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "counter_frequency",
     "entropy",
     "environment",
+    "grant",
     "program_argument",
 ];
 
@@ -248,6 +249,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
     ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
+    ("grant", crate::grant::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -517,6 +519,7 @@ const MODULES: &[&str] = &[
     "entropy",
     "environment",
     "fault",
+    "grant",
     "interrupt",
     "layout",
     "memory_region",
@@ -571,7 +574,8 @@ const UNBUILT_MODULES: &[&str] = &[
 /// module's types or from another pinned constant, or a list of the strings a field may hold. The
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
 /// names every member, `counter_frequency`'s `the_unknown_rate_page_reads_as_unknown` holds the
-/// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, and `clock`'s
+/// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, `grant`'s
+/// `the_bits_and_the_rights_are_pinned` each authority's bits, and `clock`'s
 /// `the_identity_is_the_one_readers_were_built_against` gives `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
@@ -581,6 +585,21 @@ const CONTRACT_VALUES: &[&str] = &[
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
     "environment::domain::KNOWN_TIME_ZONES",
+    "grant::ManifestAuthorities::ACTIVATION",
+    "grant::ManifestAuthorities::ALL",
+    "grant::ManifestAuthorities::CATALOG",
+    "grant::ManifestAuthorities::CLOCK",
+    "grant::ManifestAuthorities::CONFIGURATION",
+    "grant::ManifestAuthorities::DOMAIN",
+    "grant::ManifestAuthorities::ENTROPY",
+    "grant::ManifestAuthorities::INDEXES",
+    "grant::ManifestAuthorities::INDEXES_WRITE",
+    "grant::ManifestAuthorities::INSTALLER",
+    "grant::ManifestAuthorities::MACHINE",
+    "grant::ManifestAuthorities::NETWORK",
+    "grant::ManifestAuthorities::NONE",
+    "grant::ManifestAuthorities::SHARE",
+    "grant::NO_SHORT_OPTIONS",
     "program_argument::ArgumentPage::EMPTY",
 ];
 
@@ -596,6 +615,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "counter_frequency" => crate::counter_frequency::tests::PINS,
         "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
+        "grant" => crate::grant::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }

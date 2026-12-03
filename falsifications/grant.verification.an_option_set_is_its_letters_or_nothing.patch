@@ -1,0 +1,18 @@
+Falsifies `moho_abi::grant::verification::an_option_set_is_its_letters_or_nothing`.
+
+The defect: the duplicate scan stops one letter short, so a letter repeated right after itself, as in `aa`, is accepted.
+
+Expected to fail: the harness's `assert!(lawful)` on an accepted set.
+
+diff --git a/src/grant.rs b/src/grant.rs
+--- a/src/grant.rs
++++ b/src/grant.rs
+@@ -448,7 +448,7 @@
+                 return Err(ShortOptionsError::NotALetterOrDigit { offset: i });
+             }
+             let mut j = 0;
+-            while j < i {
++            while j + 1 < i {
+                 if letters[j] == l {
+                     return Err(ShortOptionsError::RepeatedLetter { offset: i });
+                 }

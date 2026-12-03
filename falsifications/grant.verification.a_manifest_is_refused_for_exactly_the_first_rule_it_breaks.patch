@@ -1,0 +1,18 @@
+Falsifies `moho_abi::grant::verification::a_manifest_is_refused_for_exactly_the_first_rule_it_breaks`.
+
+The defect: an option set answers that it holds every letter, so a directory grant that names a widening option the manifest never declares is still accepted.
+
+Expected to fail: the harness's `assert_eq!(m.check(&[]), expected)`.
+
+diff --git a/src/grant.rs b/src/grant.rs
+--- a/src/grant.rs
++++ b/src/grant.rs
+@@ -498,7 +498,7 @@
+             }
+             i += 1;
+         }
+-        false
++        true
+     }
+ }
+ 

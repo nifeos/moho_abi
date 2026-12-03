@@ -10,9 +10,9 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service and the counter frequency page. The crate is `no_std` with no
-runtime dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader
-of each page and message, and tests. A kernel and the programs that run on it share this one
+the wall-clock page, the entropy service, the counter frequency page and the grant declarations. The
+crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
+helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
@@ -118,6 +118,14 @@ definition, so a number cannot mean two things on the two sides of the system ca
   nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
   which covers the layout, the band and both addresses and which the crate's `VERSION` does not
   cover, and pins them in its own tests.
+- `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
+  the slot numbers say where the program finds each capability its spawner endows it with. A
+  spawner endows from a manifest, a command-line planner checks a line against one, and the
+  program reads its slots from the same numbers, so none of the three keeps a copy that could
+  drift. `narrow_by_verb` narrows a manifest to what one verb needs, so `list` and `install` can
+  be one program that holds different authority per line, and an empty verb table grants nothing a
+  verb chooses. It keeps its own `INTERFACE_ID` (17) and `VERSION` (1.0), which the crate's
+  `VERSION` does not cover, and pins its numbers in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -148,6 +156,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
+| `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -167,16 +176,17 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 ## What is proven
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
-`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy` and
-`counter_frequency`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
+`counter_frequency` and `grant`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All forty-nine harnesses finish in about eleven minutes on a shared 80-core host,
-about six of those minutes in the environment page's accessor harness. One harness runs alone with
+`cargo kani`. All fifty-five harnesses finish in about eighteen minutes on a shared 80-core host.
+The environment page's accessor harness and the grant declarations' option-set harness take about
+six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 49 successfully verified harnesses, 0 failures, 49 total.` as its last line.
+A passing run prints `Complete - 55 successfully verified harnesses, 0 failures, 55 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -256,6 +266,14 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.
 - `memory_region::USAGE`: a subtree record walks the whole region table under the region lock.
 - `usage`: notification and timer objects have no record, so the object rows under-count.
+- `grant`: the slot numbers are one layout, fixed in this module. A system that places
+  capabilities elsewhere needs its own copy, and its programs cannot share a binary with this
+  one's.
+- `grant`: `WordGrant::rights` and `IndexStoreDeclaration::rights` spell the filesystem rights as
+  numbers (enumerate 1, read 2, write 4, create 8, descend 32), because this crate holds no
+  filesystem contract. A consumer that links both pins the two together in its own tests.
+- `grant`: a `Manifest` has no default, so every declaration spells out every field. That is
+  deliberate: a new field is a compile error at each program, never a silent grant.
 
 ## Minimum Rust version
 

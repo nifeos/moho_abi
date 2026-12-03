@@ -122,3 +122,24 @@ The counter frequency page is machine-checked by Kani harnesses in
 
 No proof covers the caller's promise that the kernel maps the page at its address, or that the
 address lies above every program.
+
+## `grant`
+
+The grant declarations are machine-checked by Kani harnesses in `src/grant/verification.rs`:
+
+- an option set holds exactly the letters it receives, at most sixteen ASCII letters or digits
+  with none twice. `ShortOptions::try_new` refuses any other input, with the rule its first bad
+  letter breaks when the length is in bounds;
+- `Manifest::check` refuses a manifest exactly when the option that widens its directory grant is
+  one it does not declare, or its memory grant's minimum exceeds its maximum, and names the first;
+- `Verb::try_new` accepts exactly one or two words of at most sixteen bytes in all, one space
+  between, and an accepted verb spells its input;
+- `Manifest::check` refuses a verb table exactly when an entry repeats a verb, writes the index
+  store without reading it, or names an authority the manifest does not declare, and names the
+  first entry and rule;
+- narrowing a manifest by its verb never widens it. An authority survives only when the manifest
+  declares it and the verb's entry grants it, and an empty table keeps none. The index store
+  never rises, and nothing a verb cannot choose changes;
+- `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
+  space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
+  given, and leaves the rest of its array as it was.

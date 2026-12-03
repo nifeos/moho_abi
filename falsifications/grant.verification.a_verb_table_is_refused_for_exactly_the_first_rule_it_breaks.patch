@@ -1,0 +1,18 @@
+Falsifies `moho_abi::grant::verification::a_verb_table_is_refused_for_exactly_the_first_rule_it_breaks`.
+
+The defect: the repeat scan stops one entry short, so a verb repeated right after itself is accepted and its second entry can never be found.
+
+Expected to fail: the harness's `assert_eq!(checked, expected)`.
+
+diff --git a/src/grant.rs b/src/grant.rs
+--- a/src/grant.rs
++++ b/src/grant.rs
+@@ -807,7 +807,7 @@
+         while index < verbs.len() {
+             let entry = verbs[index];
+             let mut earlier = 0;
+-            while earlier < index {
++            while earlier + 1 < index {
+                 if verbs[earlier].verb.is(&entry.verb) {
+                     return Err(ManifestError::RepeatedVerb { index });
+                 }

@@ -1,0 +1,18 @@
+Falsifies `moho_abi::grant::verification::a_verb_key_fits_its_array_and_spells_its_words`.
+
+The defect: the fit test forgets the space between the verb and its option, so a pair one byte too long is copied one byte past the end of `out`.
+
+Expected to fail: the bounds check on `out[len + 1..len + 1 + option.len()]` in `verb_key`.
+
+diff --git a/src/grant.rs b/src/grant.rs
+--- a/src/grant.rs
++++ b/src/grant.rs
+@@ -1557,7 +1557,7 @@
+     out[..verb.len()].copy_from_slice(verb);
+     let mut len = verb.len();
+     if let Some(option) =
+-        option.filter(|o| !o.is_empty() && len + 1 + o.len() <= MAXIMUM_VERB_BYTES)
++        option.filter(|o| !o.is_empty() && len + o.len() <= MAXIMUM_VERB_BYTES)
+     {
+         out[len] = b' ';
+         out[len + 1..len + 1 + option.len()].copy_from_slice(option);
