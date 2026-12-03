@@ -9,9 +9,9 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version: today the argument page, the block roster, the environment page, the
-byte-sink framing, the wall-clock page and the grant declarations. The crate is `no_std` with no runtime dependencies,
-and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
+interface id and version. Today they are the argument page, the block roster, the environment page, the
+byte-sink framing, the wall-clock page and the grant declarations. The crate is `no_std` with no
+runtime dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
 message, and tests. A kernel and the programs that run on it share this one definition, so a
 number cannot mean two things on the two sides of the system call boundary.
 
@@ -152,70 +152,12 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 ## What is proven
 
-The pinned-values tests carry the compatibility claim for every number. The address-space
-layout is also machine-checked by Kani harnesses in `src/layout/verification.rs`:
-
-- every address below 2 GiB lies in exactly one band, whole pages and in address order, and no
-  address above it in any;
-- `Band::try_window` and `Band::try_page` build exactly the windows a band holds and refuse every
-  other with the reason their docs give, and `Band::window` stops on exactly those;
-- `Window::overlaps` is true exactly when two windows share an address, and `assert_disjoint`
-  stops exactly when two of its windows overlap;
-- `check_image` places exactly the images the image band holds.
-
-The argument page is machine-checked by Kani harnesses in `src/program_argument/verification.rs`:
-
-- `ArgumentPage::parse` never panics, its iterator yields exactly `len()` arguments, and a page
-  that parses holds exactly the records its header states, on a symbolic 48-byte page that
-  carries the magic;
-- what `PageBuilder` writes over a page of stale bytes, `ArgumentPage` reads back, and `finish`
-  zeros every byte past the last record;
-- once the builder refuses one argument, every later push and `finish` answer that refusal and
-  the page carries no magic.
-
-No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
-mapped page, because Kani cannot see a mapping.
-
-The block roster is machine-checked by Kani harnesses in `src/block_roster/verification.rs`:
-
-- `Roster::read` is total on any bytes, up to a 40-byte page with any contents and on a whole
-  4,096-byte page with any header, and every entry it counts can be fetched;
-- `read` tells a roster of another version from a foreign page;
-- `entry_capacity` keeps every entry inside the page at every length;
-- `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
-  same devices in order.
-
-The environment page's reader is machine-checked by Kani harnesses in
-`src/environment/verification.rs`:
-
-- `field_bytes`, which every accessor reads through, never panics for any length byte, and a
-  length past its field reads as absent;
-- for any page at all, `ConfigurationView::read` accepts it only when it carries the magic, and an
-  accessor then answers `None` or a member of its list, and a member only when the field holds
-  exactly that member;
-- for any first eight bytes, `read` answers `ForeignMagic` exactly when the first seven differ
-  from the magic's, `OtherVersion` exactly when only the eighth does, and accepts the page
-  otherwise.
-
-That a built page reads back as the members it was given is the host test
-`every_member_round_trips_through_the_safe_reader`, which writes and reads every member of every
-list. No proof covers the caller's promise that the pointer `ConfigurationPage::new` takes names a
-mapped page.
-
-The byte-sink framing is machine-checked by Kani harnesses in `src/byte_sink/verification.rs`:
-
-- any prefix of up to sixteen bytes survives `pack` then `decode`, with a count equal to its
-  length;
-- for any three words, `decode` is total and never reports more bytes than a message holds;
-- `decode` answers end of stream exactly for the one end-of-stream message, both reserved words
-  zero, and the end-of-stream first word equals no bytes message of any length;
-- `decode` refuses a bytes message with a bit set in 55:48, gives the severity refusal exactly
-  when the field is past debug, and takes a text message only with no byte set past its count;
-- a severity written to a first word reads back as the same level and leaves the other fields;
-- `classify` answers `Gone` for the destroyed-sink return only, and `Ok` for any non-negative one.
-
-That a particular sink acts on end of stream, or that a writer sends zero in the reserved words, is
-not proven: the decoder refuses a non-zero reserved word, and the writer's side is a convention.
+The pinned-values tests carry the compatibility claim for every number. Kani harnesses
+machine-check the address-space layout, the argument page, the block roster, the environment
+page's reader, the byte-sink framing, the wall clock and the grant declarations. Each module's
+`verification.rs` opens with the list of what its harnesses prove, and of what no proof covers.
+No proof covers the caller's promise that a page pointer names a mapped page, because Kani cannot
+see a mapping.
 
 The wall clock is machine-checked by Kani harnesses in `src/clock/verification.rs`:
 
@@ -232,29 +174,10 @@ relaxed, or reducing any fence to a compiler fence, fails a model, except the co
 `initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
 them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
-The grant declarations are machine-checked by Kani harnesses in `src/grant/verification.rs`:
-
-- An option set holds exactly the letters it receives, at most sixteen ASCII letters or digits
-  with none twice. `ShortOptions::try_new` refuses any other input, with the rule its first bad
-  letter breaks when the length is in bounds.
-- `Manifest::check` refuses a manifest exactly when the option that widens its directory grant is
-  one it does not declare, or its memory grant's minimum exceeds its maximum, and names the first.
-- `Verb::try_new` accepts exactly one or two words of at most sixteen bytes in all, one space
-  between, and an accepted verb spells its input.
-- `Manifest::check` refuses a verb table exactly when an entry repeats a verb, writes the index
-  store without reading it, or names an authority the manifest does not declare, and names the
-  first entry and rule.
-- Narrowing a manifest by its verb never widens it. An authority survives only when the manifest
-  declares it and the verb's entry grants it, and an empty table keeps none. The index store
-  never rises, and nothing a verb cannot choose changes.
-- `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
-  space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
-  given, and leaves the rest of its array as it was.
-
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All forty-three harnesses finish in about eighteen minutes on a shared 80-core host,
-about six of those minutes in the environment page's accessor harness and about six in the grant
-declarations' option-set harness, which sets the peak memory of about 6.3 gigabytes. One harness runs alone with
+`cargo kani`. All forty-three harnesses finish in about eighteen minutes on a shared 80-core host.
+The environment page's accessor harness and the grant declarations' option-set harness take about
+six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
 A passing run prints `Complete - 43 successfully verified harnesses, 0 failures, 43 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a

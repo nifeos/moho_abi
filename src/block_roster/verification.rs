@@ -4,6 +4,15 @@
 //! foreign page, and what the writer lays out reads back in order. Behind `#[cfg(kani)]`, so only
 //! `cargo kani` compiles them. The bounds are small on purpose: a page of up to three entries
 //! exercises every branch of the header checks and the entry indexing.
+//!
+//! What is machine-checked:
+//!
+//! - `Roster::read` is total on any bytes, up to a 40-byte page with any contents and on a whole
+//!   4,096-byte page with any header, and every entry it counts can be fetched;
+//! - `read` tells a roster of another version from a foreign page;
+//! - `entry_capacity` keeps every entry inside the page at every length;
+//! - `write` is total on any page length up to 40 bytes, and what it writes, `read` returns, the
+//!   same devices in order.
 
 use super::*;
 

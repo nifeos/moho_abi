@@ -10,6 +10,16 @@
 //! asserts in `layout.rs`, where every consumer's build checks them. These harnesses state the
 //! same layout per address, through [`Band::contains`]. So a falsification of a band constant has
 //! to delete the matching `const` assert too, or the build stops before Kani runs.
+//!
+//! What is machine-checked:
+//!
+//! - every address below 2 GiB lies in exactly one band, whole pages and in address order, and no
+//!   address above it in any;
+//! - `Band::try_window` and `Band::try_page` build exactly the windows a band holds and refuse every
+//!   other with the reason their docs give, and `Band::window` stops on exactly those;
+//! - `Window::overlaps` is true exactly when two windows share an address, and `assert_disjoint`
+//!   stops exactly when two of its windows overlap;
+//! - `check_image` places exactly the images the image band holds.
 
 use super::*;
 

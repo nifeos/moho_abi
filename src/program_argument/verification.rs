@@ -2,6 +2,19 @@
 //! exactly the records its header states, the builder and the parser round-trip, `finish` zeros
 //! what follows the last record, and one refused argument refuses the whole line. Behind
 //! `#[cfg(kani)]`, so only `cargo kani` compiles them.
+//!
+//! What is machine-checked:
+//!
+//! - `ArgumentPage::parse` never panics, its iterator yields exactly `len()` arguments, and a page
+//!   that parses holds exactly the records its header states, on a symbolic 48-byte page that
+//!   carries the magic;
+//! - what `PageBuilder` writes over a page of stale bytes, `ArgumentPage` reads back, and `finish`
+//!   zeros every byte past the last record;
+//! - once the builder refuses one argument, every later push and `finish` answer that refusal and
+//!   the page carries no magic.
+//!
+//! No proof covers the caller's promise that the pointer `ArgumentPage::from_pointer` takes names a
+//! mapped page, because Kani cannot see a mapping.
 
 use super::*;
 
