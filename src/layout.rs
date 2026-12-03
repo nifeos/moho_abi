@@ -5,8 +5,7 @@
 //!
 //! The bands tile `[0, 2 GiB)` with no gap (a `const` assert holds that, and Kani proves it per
 //! address). Above 2 GiB the layout assigns nothing; the counter frequency page sits there, at the
-//! address [`counter_frequency_contract`](https://github.com/partsfoundry/counter_frequency_contract)
-//! gives for each architecture.
+//! address [`counter_frequency`](crate::counter_frequency) gives for each architecture.
 //!
 //! | band | start | end | size | what goes in it |
 //! |---|---|---|---|---|

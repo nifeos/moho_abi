@@ -9,11 +9,11 @@ The application binary interface (ABI) between a program and a capability kernel
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
-version: the argument page, the block roster, the environment page, the
-byte-sink framing, the wall-clock page and the entropy service. The crate is `no_std` with no runtime
-dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
-message, and tests. A kernel and the programs that run on it share this one definition, so a
-number cannot mean two things on the two sides of the system call boundary.
+version. They are the argument page, the block roster, the environment page, the byte-sink framing,
+the wall-clock page, the entropy service and the counter frequency page. The crate is `no_std` with no
+runtime dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader
+of each page and message, and tests. A kernel and the programs that run on it share this one
+definition, so a number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -108,6 +108,16 @@ number cannot mean two things on the two sides of the system call boundary.
   first draw that is neither all zero nor, from eight bytes up, one value repeated. It keeps its
   own `INTERFACE_ID` (12) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
   them in its own tests.
+- `counter_frequency` is the page that says how many counter ticks make a second, on the two
+  architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
+  outside the band `is_plausible` accepts; a writer with no believable rate writes
+  `UNKNOWN_RATE_PAGE`. `CounterFrequencyPage::read` decodes the bytes and refuses an unknown rate,
+  a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` is
+  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`. A writer zeroes the rest of the frame, a reader
+  ignores it, and defining a field there raises the breaking part of the version. `TickScale` turns ticks into
+  nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
+  which covers the layout, the band and both addresses and which the crate's `VERSION` does not
+  cover, and pins them in its own tests.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -137,6 +147,7 @@ number cannot mean two things on the two sides of the system call boundary.
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
+| `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -156,16 +167,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 ## What is proven
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
-`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock` and `entropy`, and loom
-models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy` and
+`counter_frequency`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All forty-six harnesses finish in about eleven minutes on a shared 80-core host,
+`cargo kani`. All forty-nine harnesses finish in about eleven minutes on a shared 80-core host,
 about six of those minutes in the environment page's accessor harness. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 46 successfully verified harnesses, 0 failures, 46 total.` as its last line.
+A passing run prints `Complete - 49 successfully verified harnesses, 0 failures, 49 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -232,9 +243,13 @@ only a crate with no `unsafe` code opts in, which this one is not.
   clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
   here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
 - `entropy`: an all-zero first draw, or one of eight or more equal bytes, is read as a dead device.
-  Both are wrong only with a negligible probability, and the safe way round.
+  Both are wrong only with a negligible probability, and the safe way round. A shorter draw is not
+  judged for repeats.
 - `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
 - `entropy`: no request carries `VERSION`, so a client of another version is not refused at bind.
+- `counter_frequency`: the page carries one number for the life of a process, so it cannot express
+  a counter whose rate changes, and a later, better number cannot reach a process that has read it.
+- `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
