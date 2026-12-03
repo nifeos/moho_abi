@@ -38,6 +38,18 @@ sentence beside it.
 - Make `Operation::decode` take both request words and refuse a `STATE` request whose second
   word is not zero, since the contract reserves that word and a set bit there would otherwise pass
   unseen.
+- Add the `entropy` module, the entropy service's request, reply and readiness words, folded from
+  its own crate so the service and its clients share this crate. It keeps its interface id 12 and
+  its version 1.0, which the crate's `VERSION` does not cover.
+- Give the entropy `DecodeError` a `code`, the `service_error` code a service answers a refused
+  request with, and make `Request::decode` refuse an unknown operation before a reserved bit, the
+  order every service decodes in.
+- Add the `counter_frequency` module, the page that says how many counter ticks make a second,
+  folded from its own crate so the kernel and every reader share this crate. It keeps its interface
+  id 9, its magic `TIMEBAS1` and its version 1.0, which the crate's `VERSION` does not cover.
+- State that a writer of the counter frequency page zeroes the rest of the frame and a reader
+  ignores it, and make `CounterFrequencyPage::new` take no argument, because the contract fixes
+  the address.
 
 ## BUGS
 

@@ -231,6 +231,8 @@ const CONTRACT_MODULES: &[&str] = &[
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
     "clock",
+    "counter_frequency",
+    "entropy",
     "environment",
     "grant",
     "program_argument",
@@ -244,6 +246,8 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
+    ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
+    ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("grant", crate::grant::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
@@ -510,7 +514,9 @@ const MODULES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "clock",
     "console",
+    "counter_frequency",
     "cycle_counter",
+    "entropy",
     "environment",
     "fault",
     "grant",
@@ -567,12 +573,15 @@ const UNBUILT_MODULES: &[&str] = &[
 /// A contract module's public constants that hold no number of the page: a value built from the
 /// module's types or from another pinned constant, or a list of the strings a field may hold. The
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
-/// names every member, `grant`'s
-/// `the_bits_and_the_rights_are_pinned` gives each authority's bits, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
-/// `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
+/// names every member, `counter_frequency`'s `the_unknown_rate_page_reads_as_unknown` holds the
+/// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, `grant`'s
+/// `the_bits_and_the_rights_are_pinned` each authority's bits, and `clock`'s
+/// `the_identity_is_the_one_readers_were_built_against` gives `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "clock::MAGIC_WORD",
+    "counter_frequency::PAGE_VIRTUAL_ADDRESS",
+    "counter_frequency::UNKNOWN_RATE_PAGE",
     "environment::domain::KNOWN_LOCALES",
     "environment::domain::KNOWN_TERMINAL_TYPES",
     "environment::domain::KNOWN_TIME_ZONES",
@@ -603,6 +612,8 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "byte_sink" => crate::byte_sink::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
+        "counter_frequency" => crate::counter_frequency::tests::PINS,
+        "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "grant" => crate::grant::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,

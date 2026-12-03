@@ -3,22 +3,6 @@
 //! member of a key's list, and only the member the field holds. That every built page reads back as the members it was given is a host test,
 //! `every_member_round_trips_through_the_safe_reader`, which tries every member of every finite
 //! list. Behind `#[cfg(kani)]`, so only `cargo kani` compiles them.
-//!
-//! What is machine-checked:
-//!
-//! - `field_bytes`, which every accessor reads through, never panics for any length byte, and a
-//!   length past its field reads as absent;
-//! - for any page at all, `ConfigurationView::read` accepts it only when it carries the magic, and an
-//!   accessor then answers `None` or a member of its list, and a member only when the field holds
-//!   exactly that member;
-//! - for any first eight bytes, `read` answers `ForeignMagic` exactly when the first seven differ
-//!   from the magic's, `OtherVersion` exactly when only the eighth does, and accepts the page
-//!   otherwise.
-//!
-//! That a built page reads back as the members it was given is the host test
-//! `every_member_round_trips_through_the_safe_reader`, which writes and reads every member of every
-//! list. No proof covers the caller's promise that the pointer `ConfigurationPage::new` takes names a
-//! mapped page.
 
 use super::*;
 

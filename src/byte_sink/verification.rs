@@ -1,21 +1,6 @@
 //! **Machine-checked proofs (Kani) of the byte-sink framing**: the decoder is total, and the
 //! properties a sink implementer relies on hold for every input, not the sampled ones the unit
 //! tests pin. Behind `#[cfg(kani)]`, so only `cargo kani` compiles them.
-//!
-//! What is machine-checked:
-//!
-//! - any prefix of up to sixteen bytes survives `pack` then `decode`, with a count equal to its
-//!   length;
-//! - for any three words, `decode` is total and never reports more bytes than a message holds;
-//! - `decode` answers end of stream exactly for the one end-of-stream message, both reserved words
-//!   zero, and the end-of-stream first word equals no bytes message of any length;
-//! - `decode` refuses a bytes message with a bit set in 55:48, gives the severity refusal exactly
-//!   when the field is past debug, and takes a text message only with no byte set past its count;
-//! - a severity written to a first word reads back as the same level and leaves the other fields;
-//! - `classify` answers `Gone` for the destroyed-sink return only, and `Ok` for any non-negative one.
-//!
-//! That a particular sink acts on end of stream, or that a writer sends zero in the reserved words, is
-//! not proven: the decoder refuses a non-zero reserved word, and the writer's side is a convention.
 
 use super::*;
 

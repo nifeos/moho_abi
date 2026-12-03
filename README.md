@@ -8,12 +8,12 @@
 The application binary interface (ABI) between a program and a capability kernel. It holds the five
 system call numbers, the method number of every operation on every kind of capability, the error
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
-the contracts between programs that ride beside that boundary, each as a module with its own
-interface id and version. Today they are the argument page, the block roster, the environment page, the
-byte-sink framing, the wall-clock page and the grant declarations. The crate is `no_std` with no
-runtime dependencies, and carries constants, a handful of `const fn` helpers, the writer and reader of each page and
-message, and tests. A kernel and the programs that run on it share this one definition, so a
-number cannot mean two things on the two sides of the system call boundary.
+the contracts between programs that ride beside that boundary, each a module with its own id and
+version. They are the argument page, the block roster, the environment page, the byte-sink framing,
+the wall-clock page, the entropy service, the counter frequency page and the grant declarations. The
+crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
+helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
+definition, so a number cannot mean two things on the two sides of the system call boundary.
 
 ## The contract
 
@@ -97,6 +97,27 @@ number cannot mean two things on the two sides of the system call boundary.
   under a claim word. A request the service cannot decode is refused with a `service_error` code. It
   keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
   and pins them in its own tests. It exists only where the target has 64-bit atomics.
+- `entropy` is the words a client and an entropy service exchange to move random bytes, at most
+  eight in a reply. A client builds a request with `request` and reads a reply with
+  `delivered_bytes` and `copy_delivered_bytes`, or runs the whole loop with `fill_with`, which
+  refuses a partial answer. A service reads the request with `Request::decode`, which refuses an
+  unknown operation first, then a reserved bit, then a count out of range, and answers a refusal
+  with the `service_error` code `DecodeError::code` names. A count of zero is `NO_ENTROPY`: the
+  service never pads, repeats an answer or substitutes a pseudo-random stand-in. Before it serves,
+  it reports on a readiness endpoint the word `readiness` builds, which is `READY` only after a
+  first draw that is neither all zero nor, from eight bytes up, one value repeated. It keeps its
+  own `INTERFACE_ID` (12) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
+  them in its own tests.
+- `counter_frequency` is the page that says how many counter ticks make a second, on the two
+  architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
+  outside the band `is_plausible` accepts; a writer with no believable rate writes
+  `UNKNOWN_RATE_PAGE`. `CounterFrequencyPage::read` decodes the bytes and refuses an unknown rate,
+  a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` is
+  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`. A writer zeroes the rest of the frame, a reader
+  ignores it, and defining a field there raises the breaking part of the version. `TickScale` turns ticks into
+  nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
+  which covers the layout, the band and both addresses and which the crate's `VERSION` does not
+  cover, and pins them in its own tests.
 - `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
   the slot numbers say where the program finds each capability its spawner endows it with. A
   spawner endows from a manifest, a command-line planner checks a line against one, and the
@@ -133,6 +154,8 @@ number cannot mean two things on the two sides of the system call boundary.
 | `environment` | the environment page: its layout, the closed lists in `domain`, `PageBuilder`, `ConfigurationView`, `ConfigurationPage` and their errors |
 | `byte_sink` | the byte-sink framing: the first word's fields, `Operation`, `Kind`, `Severity`, `pack`, `pack_chunks`, `Message::decode`, `classify` and their errors |
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
+| `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
+| `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
@@ -152,34 +175,18 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 ## What is proven
 
-The pinned-values tests carry the compatibility claim for every number. Kani harnesses
-machine-check the address-space layout, the argument page, the block roster, the environment
-page's reader, the byte-sink framing and the grant declarations. Each of these modules'
-`verification.rs` opens with the list of what its harnesses prove.
-No proof covers the caller's promise that a page pointer names a mapped page, because Kani cannot
-see a mapping.
-
-The wall clock is machine-checked by Kani harnesses in `src/clock/verification.rs`:
-
-- `policy::decide` accepts a proposal only inside the plausibility window and the step bounds,
-  and accepts every plausible proposal when the time is unknown;
-- the request word and the offset round trip, and `Operation::decode` refuses an unknown
-  opcode first, then a reserved bit;
-- `decode` refuses a `STATE` request exactly when its second word is not zero;
-- `Reading::wall_nanoseconds` answers `None` for exactly the unknown state.
-
-The loom models in `src/clock/interleavings.rs` check that a reader never returns a torn pair or
-waits on a stopped writer, and that two writers never interleave. Making any acquire or release
-relaxed, or reducing any fence to a compiler fence, fails a model, except the compare-exchange in
-`initialize`, which needs no ordering. loom checks the C11 model, not the Arm or RISC-V one. Run
-them with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
+The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
+`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
+`counter_frequency` and `grant`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
+the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All forty-three harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All fifty-five harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 43 successfully verified harnesses, 0 failures, 43 total.` as its last line.
+A passing run prints `Complete - 55 successfully verified harnesses, 0 failures, 55 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -206,11 +213,12 @@ The block roster's reader and writer have fuzz targets in `fuzz/`, a workspace o
 they start from:
 
 ```sh
+mkdir -p fuzz/corpus/block_roster_read
 cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/seeds/block_roster_read
 ```
 
 No scheduled run fuzzes them in this repository. The weekly run is opt-in for a whole crate, and
-only a crate with no `unsafe` code opts in; `program_argument` and `environment` have `unsafe`.
+only a crate with no `unsafe` code opts in, which this one is not.
 
 ## BUGS
 
@@ -244,6 +252,14 @@ only a crate with no `unsafe` code opts in; `program_argument` and `environment`
 - `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
   clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
   here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
+- `entropy`: an all-zero first draw, or one of eight or more equal bytes, is read as a dead device.
+  Both are wrong only with a negligible probability, and the safe way round. A shorter draw is not
+  judged for repeats.
+- `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
+- `entropy`: no request carries `VERSION`, so a client of another version is not refused at bind.
+- `counter_frequency`: the page carries one number for the life of a process, so it cannot express
+  a counter whose rate changes, and a later, better number cannot reach a process that has read it.
+- `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.

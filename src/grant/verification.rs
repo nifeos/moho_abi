@@ -1,25 +1,6 @@
 //! **Machine-checked proofs (Kani) of the grant declarations**: an option set and a verb are checked,
 //! a manifest and its verb table are refused for exactly the first rule they break, and narrowing a
-//! manifest by its verb never widens it. Behind `#[cfg(kani)]`, so only `cargo kani` compiles them.
-//!
-//! What is machine-checked:
-//!
-//! - An option set holds exactly the letters it receives, at most sixteen ASCII letters or digits
-//!   with none twice. `ShortOptions::try_new` refuses any other input, with the rule its first bad
-//!   letter breaks when the length is in bounds.
-//! - `Manifest::check` refuses a manifest exactly when the option that widens its directory grant is
-//!   one it does not declare, or its memory grant's minimum exceeds its maximum, and names the first.
-//! - `Verb::try_new` accepts exactly one or two words of at most sixteen bytes in all, one space
-//!   between, and an accepted verb spells its input.
-//! - `Manifest::check` refuses a verb table exactly when an entry repeats a verb, writes the index
-//!   store without reading it, or names an authority the manifest does not declare, and names the
-//!   first entry and rule.
-//! - Narrowing a manifest by its verb never widens it. An authority survives only when the manifest
-//!   declares it and the verb's entry grants it, and an empty table keeps none. The index store
-//!   never rises, and nothing a verb cannot choose changes.
-//! - `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
-//!   space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
-//!   given, and leaves the rest of its array as it was.
+//! manifest by its verb never widens it.
 
 use super::*;
 
