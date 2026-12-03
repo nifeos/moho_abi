@@ -5,19 +5,15 @@
 //! One process, the service, holds the entropy device. A client holds an endpoint, a capability
 //! that names the service and no device, and `CALL`s it: the kernel's synchronous message call,
 //! one word in and two words back. The client sends a byte count and gets the bytes in the reply
-//! words, at most [`MAXIMUM_BYTES`] per round trip. There is no shared page, although bulk data
-//! usually travels in one, because random bytes are worth exactly that nobody else has seen them.
-//! No byte is transformed, so the claim stays "these are the device's bytes". A backend is the
-//! driver for one kind of random-number device.
+//! words, at most [`MAXIMUM_BYTES`] per round trip. No shared page holds random bytes, since nobody
+//! else may see them, and no byte is transformed. A backend is the driver for one kind of device.
 //!
 //! The interface number is [`INTERFACE_ID`] (12) and the version is [`VERSION`] (1.0).
 //!
 //! # Examples
 //!
-//! A service answers one request by decoding it and building the reply. A request that
-//! [`Request::decode`] refuses gets a [`service_error`](crate::service_error) code in the first
-//! reply word instead, the one [`DecodeError::code`] names, and 0 in the second. Here `draw` stands
-//! in for the device:
+//! A service answers a refused request with the [`service_error`](crate::service_error) code that
+//! [`DecodeError::code`] names and a second word of 0. Here `draw` stands in for the device:
 //!
 //! ```
 //! use moho_abi::entropy::{MAXIMUM_BYTES, Operation, Request, reply, request};
