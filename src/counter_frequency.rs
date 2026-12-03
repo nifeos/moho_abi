@@ -336,7 +336,7 @@ impl CounterFrequencyPage {
     /// # Safety
     ///
     /// [`PAGE_CONTENT_BYTES`] bytes (a page [`build_page`] wrote, or [`UNKNOWN_RATE_PAGE`]) must be
-    /// mapped at [`PAGE_VIRTUAL_ADDRESS`], and they must stay mapped and unwritten by this process
+    /// mapped at [`PAGE_VIRTUAL_ADDRESS`], and they must stay mapped and unwritten by anyone
     /// for as long as this value is used. The kernel maps exactly such a page, read-only, in every
     /// process of an `x86_64` or `riscv64` system; see this module's own `BUGS` section for a
     /// process with no such mapping.

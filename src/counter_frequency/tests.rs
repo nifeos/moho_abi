@@ -264,7 +264,7 @@ fn a_built_page_has_its_frozen_bytes() {
 /// maps one there.
 #[cfg(any(target_arch = "x86_64", target_arch = "riscv64"))]
 #[test]
-fn the_constructor_names_the_fixed_address() {
+fn the_constructor_names_the_fixed_virtual_address() {
     // SAFETY: the value is never read, so nothing need be mapped at the address.
     let page = unsafe { CounterFrequencyPage::new() };
     assert_eq!(page.base.addr() as u64, PAGE_VIRTUAL_ADDRESS);

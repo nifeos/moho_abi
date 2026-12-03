@@ -571,8 +571,8 @@ const UNBUILT_MODULES: &[&str] = &[
 /// module's types or from another pinned constant, or a list of the strings a field may hold. The
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
 /// names every member, `counter_frequency`'s `the_unknown_rate_page_reads_as_unknown` holds the
-/// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, and `clock`'s `the_identity_is_the_one_readers_were_built_against` gives
-/// `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
+/// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, and `clock`'s
+/// `the_identity_is_the_one_readers_were_built_against` gives `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "clock::MAGIC_WORD",

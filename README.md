@@ -112,8 +112,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
   `UNKNOWN_RATE_PAGE`. `CounterFrequencyPage::read` decodes the bytes and refuses an unknown rate,
-  a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` names
-  the page at the build target's fixed address. A writer zeroes the rest of the frame, a reader
+  a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` is
+  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`. A writer zeroes the rest of the frame, a reader
   ignores it, and defining a field there raises the breaking part of the version. `TickScale` turns ticks into
   nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
   which covers the layout, the band and both addresses and which the crate's `VERSION` does not
