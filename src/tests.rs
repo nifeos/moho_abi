@@ -424,6 +424,15 @@ fn the_last_object_modules_are_pinned() {
     }
 }
 
+/// **The message contracts' operation sits in bits 63 to 56.** Pinned by `assert_eq!` and not in a
+/// pinned list, because the version table reads those lists as the kernel interface, and this
+/// crate's `VERSION` does not cover the shift. Each contract module that puts its operation there
+/// pins it again in its own identity, because its `VERSION` does cover it.
+#[test]
+fn the_message_contracts_share_one_operation_shift() {
+    assert_eq!(crate::OPERATION_SHIFT, 56);
+}
+
 /// **Every error code is pinned to its number**, and the decode agrees. A program matches these
 /// negative values after every system call, so a renumber is an ABI break.
 #[test]
@@ -725,7 +734,8 @@ fn every_public_number_is_pinned() {
                 format!("crate::{module}::{name} =>")
             };
             let nested = format!("crate::{module}::record::{name} =>");
-            // The crate's own `VERSION` is pinned by `assert_eq!(crate::VERSION, ..)`.
+            // A root number outside the kernel interface's table, the crate's own `VERSION` and
+            // the contracts' `OPERATION_SHIFT`, is pinned by `assert_eq!(crate::NAME, ..)`.
             let version = module.is_empty() && surface_pins.contains(&format!("crate::{name}, "));
             if !(surface_pins.contains(&direct) || surface_pins.contains(&nested) || version) {
                 unpinned.push(format!("{module}::{name}"));
@@ -738,9 +748,9 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    // The clock's 25 numbers are read only where the module is built.
+    // The clock's 24 numbers are read only where the module is built.
     let floor = if cfg!(target_has_atomic = "64") {
-        218
+        217
     } else {
         193
     };

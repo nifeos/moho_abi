@@ -706,9 +706,10 @@ impl ClockWriter {
 // The propose protocol: two words out, two words back, over one endpoint.
 // ================================================================================================
 
-/// Where the opcode sits in a request's first word: bits 63 to 56. The low 56 bits are reserved,
-/// sent as zero, and the service refuses a request that sets any of them.
-pub const OPERATION_SHIFT: u32 = 56;
+// The opcode sits where every message contract of the crate puts it: bits 63 to 56 of a request's
+// first word. The low 56 bits are reserved, sent as zero, and the service refuses a request that
+// sets any of them.
+use crate::OPERATION_SHIFT;
 
 /// **An operation of the propose protocol** (a proposer to the clock service), spoken over an
 /// endpoint `CALL`: the opcode in the top byte of the request's first word.

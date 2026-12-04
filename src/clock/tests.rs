@@ -28,7 +28,7 @@ pinned_contract! {
     crate::clock::State::REAL_TIME_CLOCK => State::from(1u64),
     crate::clock::State::SET => State::from(2u64),
     crate::clock::State::SYNCHRONIZED => State::from(3u64),
-    crate::clock::OPERATION_SHIFT => 56,
+    crate::OPERATION_SHIFT => 56,
     crate::clock::Operation::PROPOSE => Operation::from(1u8),
     crate::clock::Operation::STATE => Operation::from(2u8),
     crate::clock::Status::ACCEPTED => Status::from(0u64),

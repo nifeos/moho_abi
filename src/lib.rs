@@ -343,6 +343,24 @@ pub mod uart;
 
 pub mod layout;
 
+/// **Where a message contract puts its operation**: bits 63 to 56, the top byte of a request's
+/// first word. Each message contract of this crate ([`byte_sink`], `clock` and [`entropy`]) puts
+/// its `Operation` there, so a receiver finds the operation of any of their requests the same way.
+/// Each of those modules' `VERSION` covers this position, as it covers every field of its words.
+/// This crate's [`VERSION`] does not, because the kernel carries a message's words without reading
+/// them.
+///
+/// # Examples
+/// ```
+/// use moho_abi::{OPERATION_SHIFT, entropy};
+///
+/// let word = entropy::request(entropy::Operation::GET, 8)?;
+/// assert_eq!(word >> OPERATION_SHIFT, u64::from(entropy::Operation::GET));
+/// # Ok::<(), entropy::RequestError>(())
+/// ```
+// Index exception (2026-12-04): every message contract module shares this one position.
+pub const OPERATION_SHIFT: u32 = 56;
+
 pub mod service_error;
 
 pub mod program_argument;
