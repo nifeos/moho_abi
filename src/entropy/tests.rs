@@ -14,7 +14,7 @@ pinned_contract! {
     crate::entropy::INTERFACE_ID => 12,
     crate::entropy::VERSION => 0x0001_0000,
     crate::entropy::MAXIMUM_BYTES => 8,
-    crate::entropy::OPERATION_SHIFT => 56,
+    crate::OPERATION_SHIFT => 56,
     crate::entropy::Operation::GET => Operation::from(1u8),
     crate::entropy::READY => 0x52_4E47_5550,
     crate::entropy::BRING_UP_FAILED => 0xDEAD_0000_0000_0000,

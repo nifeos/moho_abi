@@ -13,7 +13,7 @@ pinned_contract! {
     /// this list makes, so one added to this module without its pin fails there.
     crate::byte_sink::INTERFACE_ID => 6,
     crate::byte_sink::VERSION => 0x0001_0000,
-    crate::byte_sink::OPERATION_SHIFT => 56,
+    crate::OPERATION_SHIFT => 56,
     crate::byte_sink::Operation::BYTES => Operation::from(0u8),
     crate::byte_sink::Operation::END_OF_STREAM => Operation::from(1u8),
     crate::byte_sink::MAXIMUM_INLINE_BYTES => 16,

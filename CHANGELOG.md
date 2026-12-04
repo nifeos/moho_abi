@@ -50,6 +50,9 @@ sentence beside it.
 - State that a writer of the counter frequency page zeroes the rest of the frame and a reader
   ignores it, and make `CounterFrequencyPage::new` take no argument, because the contract fixes
   the address.
+- Define `OPERATION_SHIFT` once, at the crate root, where `byte_sink`, `clock` and `entropy` each
+  defined their own. Each module's operation stays in bits 63:56, so no word changes, and
+  `byte_sink::OPERATION_SHIFT`, `clock::OPERATION_SHIFT` and `entropy::OPERATION_SHIFT` are gone.
 
 ## BUGS
 

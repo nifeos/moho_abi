@@ -57,8 +57,9 @@
 /// does.
 pub const MAXIMUM_BYTES: usize = 8;
 
-/// Where a request packs its operation: bits 63:56 of the first `CALL` word.
-pub const OPERATION_SHIFT: u32 = 56;
+// A request packs its operation where every message contract of the crate puts it: bits 63:56 of
+// the first `CALL` word.
+use crate::OPERATION_SHIFT;
 
 /// The protocol's version, 1.0: the breaking part in bits 31:16 and the additions part in bits
 /// 15:0, which stays zero.

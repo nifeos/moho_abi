@@ -73,8 +73,8 @@
 //! # }
 //! ```
 
-/// The opcode's position in the first word: bits 63:56, its top byte.
-pub const OPERATION_SHIFT: u32 = 56;
+// The opcode sits where every message contract of the crate puts it: bits 63:56, the top byte.
+use crate::OPERATION_SHIFT;
 
 /// The framing's version: the breaking part in the high 16 bits and the additions part in the low
 /// 16, so 1.0 here. It covers the three words and the place of every field in them, the two
