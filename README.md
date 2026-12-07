@@ -127,11 +127,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
   be one program that holds different authority per line, and an empty verb table grants nothing a
   verb chooses. It keeps its own `INTERFACE_ID` (17) and
   `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
-- `interfaces_note` is the note that declares which interface versions a program was built against:
-  an encoder, a bounded decoder (`Interfaces::decode`) and the served-version check a host runs
-  when it spawns the program, with `carry_interfaces!` to place the note in a program. It keeps its
-  own `INTERFACE_ID` (21) and `VERSION` (2.0), which the crate's `VERSION` does not cover. The
-  descriptor's format word is a number of its own, `DESCRIPTOR_FORMAT`, a plain 2.
+- `interfaces_note` keeps its own `INTERFACE_ID` (21) and `VERSION` (2.0).
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
@@ -165,7 +161,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
-| `interfaces_note` | the interfaces note: `encode_interfaces`, `Interfaces::decode`, `Interfaces`, `DeclaredInterface`, `InterfaceVersion`, `InterfacesNote`, `check_served` and their errors; the macro `carry_interfaces!` sits at the crate root |
+| `interfaces_note` | the interfaces note and its decoder |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
@@ -271,12 +267,6 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
-- `interfaces_note`: a program names its interfaces by hand in `carry_interfaces!`, although each
-  version comes from the interface module's constant. Deriving the list at package build is not
-  built.
-- `interfaces_note`: `check_served` cannot tell a program that left an interface out of its note
-  from one that does not use it, so it passes both. A host that requires an entry has to refuse
-  its absence itself.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
@@ -291,17 +281,6 @@ only a crate with no `unsafe` code opts in, which this one is not.
   filesystem contract. A consumer that links both pins the two together in its own tests.
 - `grant`: a `Manifest` has no default, so every declaration spells out every field. That is
   deliberate: a new field is a compile error at each program, never a silent grant.
-
-## Fuzzing the interfaces note
-
-`fuzz/fuzz_targets/interfaces_decode.rs` feeds arbitrary bytes to `Interfaces::decode` and checks
-that an accepted list encodes back to the same bytes and that `version_of` and `check_served` agree
-with its records. It needs nightly and `cargo install --locked cargo-fuzz --version 0.13.2`:
-
-```sh
-mkdir -p fuzz/corpus/interfaces_decode
-cargo +nightly fuzz run interfaces_decode fuzz/corpus/interfaces_decode fuzz/seeds/interfaces_decode -- -max_total_time=60
-```
 
 ## Minimum Rust version
 

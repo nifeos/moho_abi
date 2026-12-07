@@ -158,3 +158,8 @@ The interfaces note's codec is machine-checked by Kani harnesses in
 
 No proof covers `carry_interfaces!`, which expands in the program that calls it, or the link script
 that must keep the note's section.
+
+Two things the note leaves open. A program names its interfaces by hand in `carry_interfaces!`,
+although each version comes from the interface module's constant, and deriving the list from the
+dependency graph at package build is not built. And `check_served` passes a program whose note
+leaves an interface out, so a host that requires an entry refuses its absence itself.
