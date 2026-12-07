@@ -244,7 +244,7 @@ fn removing_takes_one_attribute_and_says_so_when_there_is_none() {
 }
 
 /// **A truncated or zero-padded blob yields fewer attributes, never a torn one.** This is the
-/// property that matters after a crash: RedoxFS gives us whole transactions, but the reader must
+/// property that matters after a crash: `RedoxFS` gives us whole transactions, but the reader must
 /// not be the weak link, and a value that came back with the next record's bytes on the end of it
 /// would be corruption the checksums could not see.
 #[test]
