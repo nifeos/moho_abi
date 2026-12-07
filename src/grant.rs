@@ -1553,12 +1553,12 @@ fn parse(page: &[u8]) -> Option<program_argument::ArgumentPage<'_>> {
 pub mod rm_options {
     /// `-r`: recurse. It is also the option that widens `rm`'s directory grant to the subtree, so
     /// typing it visibly widens the grant.
-    pub const RECURSIVE: u64 = 1 << 0;
+    pub const RECURSIVE: u64 = 0b001;
     /// `-f`: ignore a name that is not there, and do not let its absence change the exit status.
     /// It is **not** "ignore errors": a removal that fails for any other reason still reports.
-    pub const FORCE: u64 = 1 << 1;
+    pub const FORCE: u64 = 0b010;
     /// `-v`: say what was removed. It exists because the default says nothing.
-    pub const VERBOSE: u64 = 1 << 2;
+    pub const VERBOSE: u64 = 0b100;
 }
 
 /// **What the `rm` program reports**: lines of text on its report endpoint under the
