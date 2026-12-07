@@ -78,7 +78,7 @@ macro_rules! pinned_value {
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
-/// [`blank_disk`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
+/// [`interfaces_note`], [`blank_disk`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
 /// this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -379,6 +379,59 @@ pub mod environment;
 
 #[doc(alias = "fs")]
 pub mod file_system;
+
+pub mod interfaces_note;
+
+/// **Declare the interface versions this program was built against.** One line at module scope in
+/// the program's root. It takes a `&[DeclaredInterface]` in ascending id order, each version read from the
+/// interface crate's constant, and places one [`InterfacesNote`](interfaces_note::InterfacesNote) in
+/// [`NOTE_SECTION`](interfaces_note::NOTE_SECTION):
+///
+/// ```
+/// # // The section name is an ELF one, and a Mach-O host refuses it, so `cargo test` on macOS
+/// # // builds the example only where the note can exist.
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod program_root {
+/// moho_abi::carry_interfaces!(&[
+///     moho_abi::interfaces_note::DeclaredInterface { id: 1, version: 1 },
+/// ]);
+/// # }
+/// ```
+///
+/// An unsorted list is a compile error, and so is a big-endian target, whose readers expect a note
+/// header this crate does not write. A program calls this macro once, in its root, and a library
+/// never calls it. The static it declares is named `CARRIED_INTERFACES_NOTE` and exports the
+/// provisional symbol `carried_interfaces_note`, so a second call anywhere in a program is a
+/// duplicate symbol, refused when the program is built or linked:
+///
+/// ```compile_fail
+/// mod first {
+///     moho_abi::carry_interfaces!(&[
+///         moho_abi::interfaces_note::DeclaredInterface { id: 1, version: 1 },
+///     ]);
+/// }
+/// mod second {
+///     moho_abi::carry_interfaces!(&[
+///         moho_abi::interfaces_note::DeclaredInterface { id: 2, version: 1 },
+///     ]);
+/// }
+/// fn main() {}
+/// ```
+#[macro_export]
+macro_rules! carry_interfaces {
+    ($list:expr) => {
+        #[cfg(target_endian = "big")]
+        ::core::compile_error!(
+            "interfaces_note writes a little-endian note, which no reader of a big-endian file can walk"
+        );
+        #[used]
+        #[unsafe(export_name = "carried_interfaces_note")] // provisional symbol name
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static CARRIED_INTERFACES_NOTE: $crate::interfaces_note::InterfacesNote<
+            { $crate::interfaces_note::note_bytes($list.len()) },
+        > = $crate::interfaces_note::InterfacesNote::of($list);
+    };
+}
 
 pub mod grant;
 

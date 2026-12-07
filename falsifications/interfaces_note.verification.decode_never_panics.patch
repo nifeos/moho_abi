@@ -1,0 +1,25 @@
+Falsifies `moho_abi::interfaces_note::verification::decode_never_panics`.
+
+The defect: `Interfaces::decode` drops the check that the descriptor is exactly as
+long as its count says, the check a refactor for brevity removes because the
+records are read later anyway. A note whose count promises more records than its
+bytes hold then panics inside a loader that is handed bytes from an untrusted
+binary, rather than returning `WrongLength`.
+
+Expected to fail: an index-out-of-bounds check inside `record_at`, reached from
+the ascending-id walk in `Interfaces::decode`, on a slice with a count of two and
+fewer than two records.
+
+diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
+--- a/src/interfaces_note.rs
++++ b/src/interfaces_note.rs
+@@ -553,9 +553,6 @@
+         if count > MAXIMUM_INTERFACES {
+             return Err(Error::TooManyInterfaces { offset: 4 });
+         }
+-        if d.len() != descriptor_bytes(count) {
+-            return Err(Error::WrongLength);
+-        }
+         let mut i = 1;
+         while i < count {
+             if record_at(records, i - 1).id >= record_at(records, i).id {

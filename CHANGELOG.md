@@ -76,6 +76,14 @@ sentence beside it.
 - Leave one system's start conventions for caretakers (`start_conventions`) out of the folded
   module, because neither interface carries them.
 
+- Add the `interfaces_note` module, the note that declares which interface versions a program was
+  built against, folded from its own crate, and `carry_interfaces!` at the crate root. It keeps its
+  interface id 21 and takes version 2.0 (`2 << 16`), which the crate's `VERSION` does not cover.
+  The descriptor's format word is a constant of its own, `DESCRIPTOR_FORMAT` (2), and the free
+  `decode_interfaces` becomes `Interfaces::decode`. New names, all provisional:
+  `DESCRIPTOR_FORMAT`, `DESCRIPTOR_FORMAT_ONE`, `encode_interfaces_format`,
+  `Interfaces::descriptor_format`, `Error::NoFormat` and `Error::UnknownFormat`.
+
 ## BUGS
 
 - The template's lag check guards the CI pin, not this file; a change that matters to a user of

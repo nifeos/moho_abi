@@ -176,3 +176,23 @@ the rights ladder by three in `src/file_system/directory/verification.rs`:
 
 No proof covers what a server does with a decoded request, or that a caretaker forwards what the
 verb table says.
+
+## `interfaces_note`
+
+The interfaces note's codec is machine-checked by Kani harnesses in
+`src/interfaces_note/verification.rs`:
+
+- a list of two round-trips through `encode_interfaces` and `Interfaces::decode`;
+- whatever `Interfaces::decode` accepts, `encode_interfaces_format` spells back byte for byte, so
+  one list has one encoding;
+- a host serves a version exactly when the breaking parts match and the program's additions part does
+  not exceed the host's, for any two words;
+- `Interfaces::decode` never panics, whatever bytes it reads.
+
+No proof covers `carry_interfaces!`, which expands in the program that calls it, or the link script
+that must keep the note's section.
+
+Two things the note leaves open. A program names its interfaces by hand in `carry_interfaces!`,
+although each version comes from the interface module's constant, and deriving the list from the
+dependency graph at package build is not built. And `check_served` passes a program whose note
+leaves an interface out, so a host that requires an entry refuses its absence itself.
