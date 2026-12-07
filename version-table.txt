@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0xd6ea471cf43f375c
-reason: Recorded at 2.0 as the crate stands after the services gained their refusal codes (service_error). 2.0 is not yet published and may change again before it is, as ruled for the steps that complete it; each such change re-pins here with its reason.
+digest: 0x5f3a82c8724f9992
+reason: Recorded at 2.0 as the crate stands after the services gained BadState and Busy (service_error). 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -331,6 +331,8 @@ reserved window 2 = 0x7ffff000..0x80000000
 service code AlreadyExists = -261
 service code AttributeNotFound = -274
 service code BadHandle = -260
+service code BadState = -276
+service code Busy = -277
 service code CrossesDevices = -262
 service code DirectoryNotEmpty = -272
 service code FileTooLarge = -267

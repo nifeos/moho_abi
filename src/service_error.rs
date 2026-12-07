@@ -54,7 +54,7 @@ pub const LAST_SERVICE_CODE: i64 = -4095;
 /// A code added later is an addition: a client built before it reads its word as
 /// [`Decoded::Unrecognized`], a failure it cannot name.
 ///
-/// *(Type and variant names provisional; the numbers are ruled.)*
+/// *(Type and variant names provisional; the ruling fixes the numbers.)*
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i64)]
 #[non_exhaustive]
@@ -121,6 +121,21 @@ pub enum Code {
     /// field of the word, so this answer comes first.
     #[doc(alias = "ENOTTY")]
     UnknownOperation = -275,
+    /// The request is valid, but the object's current state forbids it. Change the state first;
+    /// repeating the request does not help. A terminal answers a raw read outside raw mode this
+    /// way.
+    ///
+    /// POSIX spells the nearest case `EINVAL` on an object in the wrong state, and Zircon has
+    /// `ZX_ERR_BAD_STATE`. It differs from [`Code::InvalidInput`], whose request is itself
+    /// malformed, and from [`Code::Busy`], which clears by waiting.
+    #[doc(alias = "ZX_ERR_BAD_STATE")]
+    BadState = -276,
+    /// The request is valid and becomes acceptable once an outstanding operation completes. Wait,
+    /// then retry. A terminal answers a second parked read this way.
+    ///
+    /// POSIX spells it `EBUSY`, and Zircon `ZX_ERR_SHOULD_WAIT`.
+    #[doc(alias = "EBUSY", alias = "ZX_ERR_SHOULD_WAIT")]
+    Busy = -277,
 }
 
 /// **What a reply's refusal word decodes to**: a code this crate names, a number in the services'
@@ -147,6 +162,8 @@ impl Code {
     ///
     /// assert_eq!(Code::PermissionDenied.word(), FIRST_SERVICE_CODE);
     /// assert_eq!(Code::UnknownOperation.word(), -275);
+    /// assert_eq!(Code::BadState.word(), -276);
+    /// assert_eq!(Code::Busy.word(), -277);
     /// ```
     /// *(Name provisional.)*
     pub const fn word(self) -> i64 {
@@ -196,6 +213,8 @@ impl Code {
             -273 => Decoded::Code(Code::FilesystemLoop),
             -274 => Decoded::Code(Code::AttributeNotFound),
             -275 => Decoded::Code(Code::UnknownOperation),
+            -276 => Decoded::Code(Code::BadState),
+            -277 => Decoded::Code(Code::Busy),
             _ => Decoded::Unrecognized(word),
         })
     }
@@ -226,6 +245,8 @@ impl core::fmt::Display for Code {
             Code::FilesystemLoop => "a symbolic link, which a grant never follows",
             Code::AttributeNotFound => "the named attribute is not set",
             Code::UnknownOperation => "an operation number the protocol does not carry",
+            Code::BadState => "the object's state forbids the request; change the state first",
+            Code::Busy => "an outstanding operation holds the object; wait and retry",
         })
     }
 }
