@@ -35,24 +35,9 @@
 //! - **The shared region** is the memory both parties map before the first call, one page or
 //!   more. A name, a record or a payload travels there; the words carry only its length.
 //! - **A caretaker** is a server that holds a capability on a client's behalf and serves this
-//!   same protocol over a narrower grant: one file, a set of names or a subtree. The client holds
-//!   only the caretaker's endpoint, so it cannot reach past the grant. What a caretaker receives
-//!   when it starts is a convention between the program that starts it and the caretaker, and
-//!   neither interface carries it.
-//!
-//! # Examples
-//!
-//! ```
-//! use moho_abi::file_system::{self, Operation, Request};
-//!
-//! // A client packs a read of 1024 bytes from handle 3, at offset 4096 in the second word.
-//! let first_word = file_system::request(Operation::READ, 3, 1024)?;
-//! // The server decodes the same two words.
-//! let asked = Request::decode(first_word, 4096)?;
-//! assert_eq!(asked.operation, Operation::READ);
-//! assert_eq!((asked.handle, asked.length_bytes, asked.second_word), (3, 1024, 4096));
-//! # Ok::<(), Box<dyn std::error::Error>>(())
-//! ```
+//!   same protocol over a narrower grant: one file, a set of names or a subtree. What it receives
+//!   when it starts is a convention between its starter and itself, and neither interface carries
+//!   it.
 
 use crate::service_error::Code;
 

@@ -172,7 +172,7 @@ the rights ladder by three in `src/file_system/directory/verification.rs`:
 - a resolved request never widens, the parent-rights sentinel included, and `Rights::attenuate`
   never widens at any depth. A root carries nothing undefined;
 - the walks over a directory listing, an attribute listing and an attribute store end and yield
-  only whole records, and a directory record's kind byte is read exactly when a kind defines it.
+  only whole records, and a directory record's kind byte reads back exactly when a kind defines it.
 
 No proof covers what a server does with a decoded request, or that a caretaker forwards what the
 verb table says.

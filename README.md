@@ -57,41 +57,33 @@ definition, so a number cannot mean two things on the two sides of the system ca
   a new fixed window inside a band raises the additions part. Interface id 2 named the layout
   before this crate held it, is retired and is never reused.
 - `program_argument` is the argument page: one read-only 4 KiB page that carries a program's argv
-  as length-prefixed bytes. Whoever spawns the program writes it with `PageBuilder`, and the
-  program's runtime reads it with `ArgumentPage`. The builder refuses an argument that does not
-  fit whole, and the reader refuses a page that does not parse with the check it failed, never
-  reading it as a partial argv. It is a contract, not part of the system call surface: it keeps
-  its own `INTERFACE_ID` (18) and `VERSION` (2.0), which the crate's `VERSION` does not cover. It
-  pins its numbers, sizes and magic in its own tests and nowhere else. A test holds every
-  interface id the crate carries distinct. `ArgumentPage::from_pointer` is the crate's one
-  `unsafe` function: the caller promises that the pointer names a mapped page.
-- `block_roster` is the page that lists the attached block devices: one party writes it once, at
-  wiring time, with `write`, and other programs map it read-only and read it with `Roster::read`.
-  It is a shared page, not a message protocol: there is no request and no reply, and holding the
-  page tells a program that a device exists without letting it touch the device. The reader
-  refuses a page that does not parse, and tells a roster of another version from a foreign page.
-  Like the argument page, it keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0), which the
-  crate's `VERSION` does not cover, and pins them in its own tests.
+  as length-prefixed bytes, written with `PageBuilder` and read with `ArgumentPage`. The builder
+  refuses an argument that does not fit whole, and the reader refuses a page that does not parse
+  with the check it failed, never reading a partial argv. It keeps its own `INTERFACE_ID` (18) and
+  `VERSION` (2.0), which the crate's `VERSION` does not cover, and pins them in its own tests. A
+  test holds every interface id the crate carries distinct. `ArgumentPage::from_pointer` is the
+  crate's one `unsafe` function: the caller promises that the pointer names a mapped page.
+- `block_roster` is the page that lists the attached block devices: one party writes it once with
+  `write`, and other programs map it read-only and read it with `Roster::read`. It is a shared page,
+  not a message protocol, and holding it tells a program that a device exists without letting it
+  touch the device. The reader refuses a page that does not parse, and tells a roster of another
+  version from a foreign page. It keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0).
 - `environment` is the read-only page that carries a process's time zone (`TZ`), locale (`LANG`)
-  and terminal type (`TERM`): settings that change how a program shows text, and never what it may
-  run or reach. The starter writes it with `PageBuilder`, and the process's start-up code reads it
-  with `ConfigurationView::read`, or through `ConfigurationPage` when it holds only a pointer to
-  the mapped page. A value reaches the page only as a member of a closed list in
-  `environment::domain`: the writer refuses anything else, and the reader answers only a member,
-  so a page another writer produced cannot hand a program an arbitrary string. The reader refuses
-  a page without the magic, and tells a page of another version from a foreign one. It keeps its
-  own `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout, the magic, the
-  three field widths and the three lists, so a new list member raises the breaking part.
+  and terminal type (`TERM`). The starter writes it with `PageBuilder`, and the process's start-up
+  code reads it with `ConfigurationView::read`, or through `ConfigurationPage` when it holds only a
+  pointer. A value reaches the page only as a member of a closed list in `environment::domain`, so
+  a page another writer produced cannot hand a program an arbitrary string. The reader refuses a
+  page without the magic, and tells a page of another version from a foreign one. It keeps its own
+  `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout, the magic, the three
+  field widths and the three lists, so a new list member raises the breaking part.
   `ConfigurationPage::new` is `unsafe`: the caller promises that the pointer names a mapped page.
 - `byte_sink` is one framing for "write these bytes there", so a terminal, a file and a pipe can sit
-  behind one capability slot. A sink is a rendezvous that grants the write right and nothing else.
-  A writer sends up to sixteen bytes a message in the three message registers and gets no reply.
-  The first word carries an opcode, a body kind, a severity and a count. A writer packs its bytes
-  with `pack` or `pack_chunks` and ends the stream with one end-of-stream message, and a sink
-  decodes each message with `Message::decode`, which refuses anything the framing does not define
-  and names why. `classify` tells a delivered message from a missing sink and from a destroyed
-  one by the return of the send. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0), which the
-  crate's `VERSION` does not cover, and pins them in its own tests.
+  behind one capability slot. A writer sends up to sixteen bytes a message in the three message
+  registers and gets no reply. The first word carries an opcode, a body kind, a severity and a
+  count. A writer packs its bytes with `pack` or `pack_chunks` and ends the stream with one
+  end-of-stream message, and a sink decodes each message with `Message::decode`, which refuses
+  anything the framing does not define and names why. `classify` tells a delivered message from a
+  missing sink and from a destroyed one. It keeps its own `INTERFACE_ID` (6) and `VERSION` (1.0).
 - `clock` is the wall-clock page, the propose protocol, and the policy a proposal must meet.
   Wall-clock time is the monotonic counter plus an offset, so stepping the clock cannot disturb a
   monotonic instant. `ClockPage` reads without waiting on a writer, and `ClockWriter` publishes
@@ -103,45 +95,25 @@ definition, so a number cannot mean two things on the two sides of the system ca
   `delivered_bytes` and `copy_delivered_bytes`, or runs the whole loop with `fill_with`, which
   refuses a partial answer. A service reads the request with `Request::decode`, which refuses an
   unknown operation first, then a reserved bit, then a count out of range, and answers a refusal
-  with the `service_error` code `DecodeError::code` names. A count of zero is `NO_ENTROPY`: the
-  service never pads, repeats an answer or substitutes a pseudo-random stand-in. Before it serves,
-  it reports on a readiness endpoint the word `readiness` builds, which is `READY` only after a
-  first draw that is neither all zero nor, from eight bytes up, one value repeated. It keeps its
-  own `INTERFACE_ID` (12) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
-  them in its own tests.
+  with the `service_error` code `DecodeError::code` names. The service never pads, repeats an
+  answer or substitutes a pseudo-random stand-in. Before it serves, it reports on a readiness
+  endpoint the word `readiness` builds, which is `READY` only after a first draw that is neither
+  all zero nor, from eight bytes up, one value repeated. It keeps its own `INTERFACE_ID` (12) and
+  `VERSION` (1.0).
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
   `UNKNOWN_RATE_PAGE`. `CounterFrequencyPage::read` decodes the bytes and refuses an unknown rate,
   a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` is
-  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`. A writer zeroes the rest of the frame, a reader
-  ignores it, and defining a field there raises the breaking part of the version. `TickScale` turns ticks into
-  nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
-  which covers the layout, the band and both addresses and which the crate's `VERSION` does not
-  cover, and pins them in its own tests.
+  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`.
+  `TickScale` turns ticks into nanoseconds without a division. The module keeps its own
+  `INTERFACE_ID` (9) and `VERSION` (1.0), which cover the layout, the band and both addresses.
 - `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
   the slot numbers say where the program finds each capability its spawner endows it with. A
   spawner endows from a manifest, a command-line planner checks a line against one, and the
   program reads its slots from the same numbers, so none of the three keeps a copy that could
-  drift. `narrow_by_verb` narrows a manifest to what one verb needs, so `list` and `install` can
-  be one program that holds different authority per line, and an empty verb table grants nothing a
-  verb chooses. It keeps its own `INTERFACE_ID` (17) and
-  `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
-- `block` is the block protocol between a filesystem server and a block server: `READ`, `WRITE`,
-  `GET_SIZE_BYTES`, `FLUSH` and `GET_LOGICAL_BLOCK_BYTES`, in blocks of 4096 bytes, up to sixteen a
-  request. It keeps its own `INTERFACE_ID` (14) and `VERSION` (1.0).
-- `file_system` is the file protocol between a client and the filesystem server. The endpoint a
-  client holds is a directory capability, and every name resolves relative to a handle under it, so
-  there is no global namespace and no absolute path. Its `request` builders refuse a value a field
-  cannot hold. `Request::decode` refuses an unknown operation first, then a set reserved bit, then
-  a length past the channel, and `DecodeError::code` names the `service_error` code a server
-  answers: `UnknownOperation` for the first and `InvalidInput` for the others. `directory` is the
-  rights ladder, whose `Rights::attenuate` is one bitwise AND, so no child carries more than its
-  parent, and `explain`, a fact-only sentence for each code. `verb` declares each request's
-  argument shape and the rights a server demands, once. `directory_entry`, `volume_statistics`
-  and `extended_attribute` are the encodings, and every encoder takes the output buffer last.
-  What one system's caretakers agree on at start is no part of either interface. The module keeps
-  its own `INTERFACE_ID` (15) and `VERSION` (2.0).
+  drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
+  `INTERFACE_ID` (17) and `VERSION` (1.0).
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
@@ -177,8 +149,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
-| `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors, and the block and transfer sizes |
-| `file_system` | the file protocol: `Operation`, `request`, `Request::decode` and their errors, the transfer limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
+| `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
+| `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -251,15 +223,10 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `program_argument`: a secret on a command line is plain bytes on the page.
 - `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
   page carries no checksum.
-- `file_system`: `GET_VOLUME_STATISTICS` answers about the whole image, never a subtree. Its free
-  count is a forecast, not a reservation, because the store's `StorageFull` at write time decides.
-  Two subtrees on one image can signal through it.
-- `file_system`: `SYNC` syncs the whole device and does not fence. A write and a sync issued at once
-  on two handles have no order.
-- `file_system`: the verb table does not make the caretakers interchangeable. What each one
-  attenuates to stays hand-written.
-- `file_system`: `directory::explain` renders `Unsupported` as the attribute sentence, though the
-  block protocol answers the same code when a device cannot flush.
+- `file_system`: `GET_VOLUME_STATISTICS` answers about the whole image, and its free count is a
+  forecast. `SYNC` syncs the whole device and does not fence. `directory::explain` renders
+  `Unsupported` as the attribute sentence, though the block protocol answers it when a device
+  cannot flush.
 - A contract module's pinned numbers are not tied to its own `VERSION`: a number changed
   together with its pinned line passes the tests although the module's `VERSION` stayed. Only
   review catches it, until each contract has a record of its own like `pinned-at-version-<N>.txt`.

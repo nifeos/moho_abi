@@ -756,17 +756,7 @@ fn every_public_number_is_pinned() {
                 scanned.push((format!("{module}::{submodule}"), body));
             }
             // A submodule in a file of its own is read the same way, under its own path.
-            let submodule_sources: Vec<(&str, String)> = submodule_files(module)
-                .iter()
-                .map(|&file_name| (file_name, read(&format!("{module}/{file_name}.rs"))))
-                .collect();
-            for (file_name, text) in &submodule_sources {
-                let (outside, nested) = inline_submodules(text);
-                scanned.push((format!("{module}::{file_name}"), outside));
-                for (inner, body) in nested {
-                    scanned.push((format!("{module}::{file_name}::{inner}"), body));
-                }
-            }
+            scanned.extend(submodule_scans(module, &read));
             let constants = scanned
                 .iter()
                 .flat_map(|(path, text)| contract_constants(path, text));
@@ -886,6 +876,25 @@ fn every_source_file_is_counted(source_directory: &str) {
             );
         }
     }
+}
+
+/// The scan paths and bodies of a contract module's submodules that live in files of their own,
+/// with the inline submodules of each split out under their own paths.
+fn submodule_scans(
+    module: &str,
+    read: &dyn Fn(&str) -> std::string::String,
+) -> std::vec::Vec<(std::string::String, std::string::String)> {
+    use std::format;
+    let mut scans = std::vec::Vec::new();
+    for &file_name in submodule_files(module) {
+        let text = read(&format!("{module}/{file_name}.rs"));
+        let (outside, nested) = inline_submodules(&text);
+        scans.push((format!("{module}::{file_name}"), outside));
+        for (inner, body) in nested {
+            scans.push((format!("{module}::{file_name}::{inner}"), body));
+        }
+    }
+    scans
 }
 
 /// The submodules of a contract module that [`CONTRACT_SUBMODULES`] puts in files of their own.
