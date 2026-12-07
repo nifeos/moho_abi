@@ -127,7 +127,6 @@ definition, so a number cannot mean two things on the two sides of the system ca
   be one program that holds different authority per line, and an empty verb table grants nothing a
   verb chooses. It keeps its own `INTERFACE_ID` (17) and
   `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
-- `interfaces_note` keeps its own `INTERFACE_ID` (21) and `VERSION` (2.0).
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
