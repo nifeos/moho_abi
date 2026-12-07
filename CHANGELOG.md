@@ -62,6 +62,19 @@ sentence beside it.
 - Define `OPERATION_SHIFT` once, at the crate root, where `byte_sink`, `clock` and `entropy` each
   defined their own. Each module's operation stays in bits 63:56, so no word changes, and
   `byte_sink::OPERATION_SHIFT`, `clock::OPERATION_SHIFT` and `entropy::OPERATION_SHIFT` are gone.
+- Add the `block` and `file_system` modules, the block protocol and the file protocol of a
+  filesystem stack, folded from their own crate so the block server, the filesystem server and
+  their clients share this crate. They keep their interface ids 14 and 15 and their versions 1.0
+  and 2.0, which the crate's `VERSION` does not cover. `file_system` holds the `directory`,
+  `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` modules. A contract
+  module's scan now reads a submodule that lives in a file of its own.
+- Refuse a block or file request the server cannot decode with a `service_error` code: a
+  `DecodeError::code` answers `UnknownOperation` for an operation the protocol does not carry and
+  `InvalidInput` for a reserved bit or a count out of range. The reply word's refusals are the
+  `service_error` `Code`s, so the negated errno convention, `MAXIMUM_ERRNO`, `EPROTO` and every
+  errno constant are gone, `directory::explain` takes a `Code`, and `EditError::Rejected` holds one.
+- Leave one system's start conventions for caretakers (`start_conventions`) out of the folded
+  module, because neither interface carries them.
 
 ## BUGS
 

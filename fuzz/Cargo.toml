@@ -30,4 +30,32 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "directory_entry_walk"
+path = "fuzz_targets/directory_entry_walk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "attribute_list_walk"
+path = "fuzz_targets/attribute_list_walk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "attribute_store_walk"
+path = "fuzz_targets/attribute_store_walk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "attribute_store_edit"
+path = "fuzz_targets/attribute_store_edit.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]

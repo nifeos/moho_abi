@@ -10,8 +10,8 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the grant declarations and the
-blank test disk. The
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the
+blank test disk, the block protocol and the file protocol. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -127,6 +127,21 @@ definition, so a number cannot mean two things on the two sides of the system ca
   be one program that holds different authority per line, and an empty verb table grants nothing a
   verb chooses. It keeps its own `INTERFACE_ID` (17) and
   `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
+- `block` is the block protocol between a filesystem server and a block server: `READ`, `WRITE`,
+  `GET_SIZE_BYTES`, `FLUSH` and `GET_LOGICAL_BLOCK_BYTES`, in blocks of 4096 bytes, up to sixteen a
+  request. It keeps its own `INTERFACE_ID` (14) and `VERSION` (1.0).
+- `file_system` is the file protocol between a client and the filesystem server. The endpoint a
+  client holds is a directory capability, and every name resolves relative to a handle under it, so
+  there is no global namespace and no absolute path. Its `request` builders refuse a value a field
+  cannot hold. `Request::decode` refuses an unknown operation first, then a set reserved bit, then
+  a length past the channel, and `DecodeError::code` names the `service_error` code a server
+  answers: `UnknownOperation` for the first and `InvalidInput` for the others. `directory` is the
+  rights ladder, whose `Rights::attenuate` is one bitwise AND, so no child carries more than its
+  parent, and `explain`, a fact-only sentence for each code. `verb` declares each request's
+  argument shape and the rights a server demands, once. `directory_entry`, `volume_statistics`
+  and `extended_attribute` are the encodings, and every encoder takes the output buffer last.
+  What one system's caretakers agree on at start is no part of either interface. The module keeps
+  its own `INTERFACE_ID` (15) and `VERSION` (2.0).
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
@@ -162,6 +177,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
+| `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors, and the block and transfer sizes |
+| `file_system` | the file protocol: `Operation`, `request`, `Request::decode` and their errors, the transfer limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -182,16 +199,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
 `layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
-`counter_frequency` and `grant`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`counter_frequency`, `grant`, `block` and `file_system`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All fifty-five harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All seventy-one harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 55 successfully verified harnesses, 0 failures, 55 total.` as its last line.
+A passing run prints `Complete - 71 successfully verified harnesses, 0 failures, 71 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -213,8 +230,9 @@ rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac
 cargo build --lib --target x86_64-unknown-none   # and the other two targets
 ```
 
-The block roster's reader and writer have fuzz targets in `fuzz/`, a workspace of its own that
-`cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
+The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
+walkers over a directory listing, an attribute listing and an attribute store, and the store's
+edits. It is a workspace of its own that `cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
 they start from:
 
 ```sh
@@ -233,6 +251,15 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `program_argument`: a secret on a command line is plain bytes on the page.
 - `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
   page carries no checksum.
+- `file_system`: `GET_VOLUME_STATISTICS` answers about the whole image, never a subtree. Its free
+  count is a forecast, not a reservation, because the store's `StorageFull` at write time decides.
+  Two subtrees on one image can signal through it.
+- `file_system`: `SYNC` syncs the whole device and does not fence. A write and a sync issued at once
+  on two handles have no order.
+- `file_system`: the verb table does not make the caretakers interchangeable. What each one
+  attenuates to stays hand-written.
+- `file_system`: `directory::explain` renders `Unsupported` as the attribute sentence, though the
+  block protocol answers the same code when a device cannot flush.
 - A contract module's pinned numbers are not tied to its own `VERSION`: a number changed
   together with its pinned line passes the tests although the module's `VERSION` stayed. Only
   review catches it, until each contract has a record of its own like `pinned-at-version-<N>.txt`.

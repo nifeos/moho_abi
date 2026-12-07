@@ -143,3 +143,36 @@ The grant declarations are machine-checked by Kani harnesses in `src/grant/verif
 - `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
   space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
   given, and leaves the rest of its array as it was.
+
+## `block`
+
+The block protocol is machine-checked by Kani harnesses in `src/block/verification.rs`:
+
+- a block request word reads back its operation and its count for every count from one to
+  `TRANSFER_BLOCKS`;
+- `request` refuses exactly a count outside that range, for every operation;
+- `Request::decode` refuses exactly the bits an operation leaves undefined, for every pair of
+  words with a known operation: bits 55:8, and the count field and second word of an operation
+  that moves no blocks. A request with none of those set is refused only for its count.
+
+## `file_system`
+
+The file protocol is machine-checked by Kani harnesses in `src/file_system/verification.rs`, and
+the rights ladder by three in `src/file_system/directory/verification.rs`:
+
+- a file request word reads back its operation, handle and length for every in-range value, and no
+  field bleeds into another. A rename destination reads back the same way;
+- `request` and `rename_destination` refuse exactly a handle or a length their fields cannot hold;
+- `Request::decode` refuses exactly the bits a verb leaves undefined, for every pair of words: the
+  length of a verb that carries none, the second word of a verb that carries none, the top byte of
+  a rename destination, and the handle and length the badge verbs omit;
+- an attribute reply is non-negative for every kind and length, and reads back;
+- `verb::of` answers `None` outside the table's bounds and the row filed under the opcode inside
+  them, for every opcode;
+- a resolved request never widens, the parent-rights sentinel included, and `Rights::attenuate`
+  never widens at any depth. A root carries nothing undefined;
+- the walks over a directory listing, an attribute listing and an attribute store end and yield
+  only whole records, and a directory record's kind byte is read exactly when a kind defines it.
+
+No proof covers what a server does with a decoded request, or that a caretaker forwards what the
+verb table says.

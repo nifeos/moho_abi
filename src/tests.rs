@@ -246,6 +246,7 @@ fn retired_interface_ids_are_never_reused() {
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
 const CONTRACT_MODULES: &[&str] = &[
     "blank_disk",
+    "block",
     "block_roster",
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
@@ -253,15 +254,31 @@ const CONTRACT_MODULES: &[&str] = &[
     "counter_frequency",
     "entropy",
     "environment",
+    "file_system",
     "grant",
     "program_argument",
 ];
+
+/// The submodules of a contract module that live in files of their own, `src/<module>/<name>.rs`,
+/// each declared in the module's file as `pub mod <name>;`. The scan reads each as a module of the
+/// contract, `<module>::<name>`, and its pins sit in the contract's own `tests.rs`.
+const CONTRACT_SUBMODULES: &[(&str, &[&str])] = &[(
+    "file_system",
+    &[
+        "directory",
+        "directory_entry",
+        "extended_attribute",
+        "verb",
+        "volume_statistics",
+    ],
+)];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
     ("blank_disk", crate::blank_disk::INTERFACE_ID),
+    ("block", crate::block::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
@@ -269,6 +286,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
     ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
+    ("file_system", crate::file_system::INTERFACE_ID),
     ("grant", crate::grant::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
@@ -539,6 +557,7 @@ const MODULES: &[&str] = &[
     "address_space",
     "address_wait",
     "blank_disk",
+    "block",
     "block_roster",
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
@@ -549,6 +568,7 @@ const MODULES: &[&str] = &[
     "entropy",
     "environment",
     "fault",
+    "file_system",
     "grant",
     "interrupt",
     "layout",
@@ -642,6 +662,7 @@ const CONTRACT_VALUES: &[&str] = &[
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
         "blank_disk" => crate::blank_disk::tests::PINS,
+        "block" => crate::block::tests::PINS,
         "block_roster" => crate::block_roster::tests::PINS,
         "byte_sink" => crate::byte_sink::tests::PINS,
         #[cfg(target_has_atomic = "64")]
@@ -649,6 +670,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "counter_frequency" => crate::counter_frequency::tests::PINS,
         "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
+        "file_system" => crate::file_system::tests::PINS,
         "grant" => crate::grant::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -733,6 +755,18 @@ fn every_public_number_is_pinned() {
             for (submodule, body) in submodules {
                 scanned.push((format!("{module}::{submodule}"), body));
             }
+            // A submodule in a file of its own is read the same way, under its own path.
+            let submodule_sources: Vec<(&str, String)> = submodule_files(module)
+                .iter()
+                .map(|&file_name| (file_name, read(&format!("{module}/{file_name}.rs"))))
+                .collect();
+            for (file_name, text) in &submodule_sources {
+                let (outside, nested) = inline_submodules(text);
+                scanned.push((format!("{module}::{file_name}"), outside));
+                for (inner, body) in nested {
+                    scanned.push((format!("{module}::{file_name}::{inner}"), body));
+                }
+            }
             let constants = scanned
                 .iter()
                 .flat_map(|(path, text)| contract_constants(path, text));
@@ -805,7 +839,25 @@ fn every_source_file_is_counted(source_directory: &str) {
             let module_source =
                 std::fs::read_to_string(std::format!("{source_directory}{name}.rs")).unwrap();
             for inner in std::fs::read_dir(entry.path()).unwrap() {
-                let inner = inner.unwrap().file_name().into_string().unwrap();
+                let inner = inner.unwrap();
+                let is_directory = inner.file_type().unwrap().is_dir();
+                let inner = inner.file_name().into_string().unwrap();
+                let stem = inner.trim_end_matches(".rs");
+                if submodule_files(&name).contains(&stem) {
+                    // A submodule of its own: a `pub mod <name>;` of the module's file, whose
+                    // directory holds only the three files below.
+                    let declared = module_source
+                        .lines()
+                        .any(|line| line == std::format!("pub mod {stem};"));
+                    assert!(
+                        declared,
+                        "{name}/{inner} is read only if {name}.rs declares `pub mod {stem};`"
+                    );
+                    if is_directory {
+                        every_submodule_file_is_counted(source_directory, &name, stem);
+                    }
+                    continue;
+                }
                 let condition = match inner.as_str() {
                     "tests.rs" => "#[cfg(test)]",
                     "verification.rs" => "#[cfg(kani)]",
@@ -833,6 +885,42 @@ fn every_source_file_is_counted(source_directory: &str) {
                 "{name} is not in MODULES, so its numbers are not counted"
             );
         }
+    }
+}
+
+/// The submodules of a contract module that [`CONTRACT_SUBMODULES`] puts in files of their own.
+fn submodule_files(module: &str) -> &'static [&'static str] {
+    CONTRACT_SUBMODULES
+        .iter()
+        .find(|&&(listed, _)| listed == module)
+        .map_or(&[], |&(_, names)| names)
+}
+
+/// The directory of a submodule in a file of its own holds only its `tests.rs` and
+/// `verification.rs`, each declared under `cfg(test)` or `cfg(kani)` in the submodule's file, so
+/// no file of it hides a number.
+fn every_submodule_file_is_counted(source_directory: &str, module: &str, submodule: &str) {
+    let source =
+        std::fs::read_to_string(std::format!("{source_directory}{module}/{submodule}.rs")).unwrap();
+    for inner in std::fs::read_dir(std::format!("{source_directory}{module}/{submodule}")).unwrap()
+    {
+        let inner = inner.unwrap().file_name().into_string().unwrap();
+        let condition = match inner.as_str() {
+            "tests.rs" => "#[cfg(test)]",
+            "verification.rs" => "#[cfg(kani)]",
+            _ => panic!("{module}/{submodule}/{inner} is not read, so its numbers are not counted"),
+        };
+        let stem = inner.trim_end_matches(".rs");
+        let declared = source
+            .lines()
+            .zip(source.lines().skip(1))
+            .any(|(attribute, item)| {
+                attribute == condition && item.ends_with(&std::format!("mod {stem};"))
+            });
+        assert!(
+            declared,
+            "{module}/{submodule}/{inner} is read only if {submodule}.rs declares it under {condition}"
+        );
     }
 }
 

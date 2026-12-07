@@ -1,0 +1,18 @@
+Falsifies `moho_abi::block::verification::a_block_request_round_trips`.
+
+The defect: `block::request` stores the count rather than the count minus one.
+
+Expected to fail: `assert!(block::request_block_count(first_word) == Some(blocks))` for every count.
+
+diff --git a/src/block.rs b/src/block.rs
+--- a/src/block.rs
++++ b/src/block.rs
+@@ -176,7 +176,7 @@
+     if blocks < 1 || blocks > TRANSFER_BLOCKS {
+         return Err(RequestError::BlockCountOutOfRange { blocks });
+     }
+-    Ok(((operation.0 as u64) << crate::OPERATION_SHIFT) | (blocks as u64 - 1))
++    Ok(((operation.0 as u64) << crate::OPERATION_SHIFT) | (blocks as u64))
+ }
+ 
+ /// Why [`request`] refused to pack a block request.

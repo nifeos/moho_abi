@@ -1,0 +1,18 @@
+Falsifies `moho_abi::file_system::verification::the_attribute_store_walk_ends`.
+
+The defect: `extended_attribute::store::iter` advances by the name and value alone and skips the seven-byte header, so records overlap.
+
+Expected to fail: `assert!(consumed <= length)`, and the unwinding assertion of the walk's loop.
+
+diff --git a/src/file_system/extended_attribute.rs b/src/file_system/extended_attribute.rs
+--- a/src/file_system/extended_attribute.rs
++++ b/src/file_system/extended_attribute.rs
+@@ -552,7 +552,7 @@
+                 self.damage = Some(self.at);
+                 return None;
+             };
+-            self.at += record_len(record.name.len(), record.value.len());
++            self.at += record.name.len() + record.value.len();
+             Some(record)
+         }
+     }
