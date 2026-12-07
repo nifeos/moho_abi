@@ -1,0 +1,20 @@
+Falsifies `moho_abi::interfaces_note::verification::a_version_is_served_when_breaking_parts_match_and_additions_do_not_exceed`.
+
+The defect: `InterfaceVersion::is_served_by` compares the additions part with `<` instead of
+`<=`. A program built against the provider's exact version is then refused, and the harness
+finds the pair of equal words that the rule must serve.
+
+Expected to fail: the assertion that the verdict equals the rule, on any two equal words.
+
+diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
+--- a/src/interfaces_note.rs
++++ b/src/interfaces_note.rs
+@@ -215,7 +215,7 @@
+     /// **Whether a provider at `provider` can serve a program built against this version.** The
+     /// breaking parts must be equal, and this additions part must be at most the provider's.
+     pub const fn is_served_by(self, provider: Self) -> bool {
+-        self.breaking == provider.breaking && self.additions <= provider.additions
++        self.breaking == provider.breaking && self.additions < provider.additions
+     }
+ }
+ 

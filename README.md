@@ -10,7 +10,7 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the grant declarations and the
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the interfaces note and the
 blank test disk. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
@@ -160,6 +160,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
+| `interfaces_note` | the interfaces note and its decoder |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
@@ -182,16 +183,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
 `layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
-`counter_frequency` and `grant`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`counter_frequency`, `grant` and `interfaces_note`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All fifty-five harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All fifty-nine harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 55 successfully verified harnesses, 0 failures, 55 total.` as its last line.
+A passing run prints `Complete - 59 successfully verified harnesses, 0 failures, 59 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.

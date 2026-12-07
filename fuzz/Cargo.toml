@@ -30,4 +30,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "interfaces_decode"
+path = "fuzz_targets/interfaces_decode.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]

@@ -1,0 +1,24 @@
+Falsifies `moho_abi::interfaces_note::verification::a_decoded_interface_list_encodes_back_to_its_bytes`.
+
+The defect: `Interfaces::decode` rejects a decreasing id (`>`) but lets a
+repeated id through, where the contract is strictly ascending, each once. A list
+with a duplicate then decodes, and re-encoding it trips the encoder's own
+strictly-ascending assertion, so what the decoder accepted is not something the
+encoder can spell: the one-encoding claim is broken.
+
+Expected to fail: the `interface ids strictly ascend, each once` assertion inside
+`encode_interfaces`, reached from the harness's last line, on any two-entry list
+with equal ids.
+
+diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
+--- a/src/interfaces_note.rs
++++ b/src/interfaces_note.rs
+@@ -558,7 +558,7 @@
+         }
+         let mut i = 1;
+         while i < count {
+-            if record_at(records, i - 1).id >= record_at(records, i).id {
++            if record_at(records, i - 1).id > record_at(records, i).id {
+                 return Err(Error::IdsNotAscending {
+                     offset: descriptor_bytes(i),
+                 });
