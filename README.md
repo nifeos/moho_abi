@@ -10,9 +10,8 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the
-interfaces note, the blank test disk, the block protocol and the file protocol. The
-crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations.
+The list goes on with the interfaces note, the blank test disk, the block protocol and the file protocol. The crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
 
