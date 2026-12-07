@@ -8,6 +8,12 @@ extern crate std;
 use std::vec::Vec;
 use std::{format, vec};
 
+/// Walk at most this many records. A mutant that stops a walk advancing would otherwise loop for
+/// the whole time limit instead of failing the first assertion.
+fn bounded<I: Iterator>(walk: I) -> core::iter::Take<I> {
+    walk.take(10_000)
+}
+
 // --- Extended attributes ---
 
 /// Scratch big enough for any blob this store can hold, so a test never fails on its own buffer.
@@ -184,7 +190,11 @@ fn a_replacement_keeps_its_position_and_a_new_name_appends() {
         let n = store::set(&blob, name, extended_attribute::RAW, b"v1", &mut out).unwrap();
         blob = out[..n].to_vec();
     }
-    let names = |b: &[u8]| store::iter(b).map(|a| a.name.to_vec()).collect::<Vec<_>>();
+    let names = |b: &[u8]| {
+        bounded(store::iter(b))
+            .map(|a| a.name.to_vec())
+            .collect::<Vec<_>>()
+    };
     assert_eq!(
         names(&blob),
         [b"one".to_vec(), b"two".to_vec(), b"three".to_vec()]
@@ -259,12 +269,12 @@ fn a_torn_blob_reads_back_short_rather_than_wrong() {
     let whole = store::count(&blob);
     assert_eq!(whole, 2);
     for cut in 0..blob.len() {
-        let seen = store::iter(&blob[..cut]).count();
+        let seen = bounded(store::iter(&blob[..cut])).count();
         assert!(
             seen < whole,
             "a cut at {cut} produced a whole second record"
         );
-        for store::Attribute { name, value, .. } in store::iter(&blob[..cut]) {
+        for store::Attribute { name, value, .. } in bounded(store::iter(&blob[..cut])) {
             assert!(
                 !name.is_empty() && value == b"value",
                 "a torn record was read as data"
@@ -309,7 +319,7 @@ fn the_widest_listing_fits_one_page_and_round_trips() {
         used, PAGE_BYTES,
         "sixteen widest names fill the page and no more"
     );
-    let back: Vec<Vec<u8>> = extended_attribute::list::iter(&page[..used])
+    let back: Vec<Vec<u8>> = bounded(extended_attribute::list::iter(&page[..used]))
         .map(|n| n.to_vec())
         .collect();
     assert_eq!(back, names, "the listing did not come back as it went in");
@@ -317,7 +327,10 @@ fn the_widest_listing_fits_one_page_and_round_trips() {
     // A short buffer stops before the record that will not fit rather than splitting a name.
     let mut tiny = [0u8; 300];
     let n = store::list(&blob, &mut tiny);
-    assert_eq!(extended_attribute::list::iter(&tiny[..n]).count(), 1);
+    assert_eq!(
+        bounded(extended_attribute::list::iter(&tiny[..n])).count(),
+        1
+    );
 }
 
 /// The two packed words carry their fields without bleeding, at the extremes. A value length
@@ -433,7 +446,7 @@ fn a_record_wider_than_the_contract_is_refused_when_a_blob_is_rewritten() {
     blob[RECORD_HEADER_BYTES] = b'a';
     // The walker has to hand the oversized record over, or the rewrite path is never reached
     // and the refusals below would be about an empty blob instead.
-    assert_eq!(store::iter(&blob).count(), 1);
+    assert_eq!(bounded(store::iter(&blob)).count(), 1);
 
     let mut out = vec![0u8; blob.len() + store::record_len(1, 1)];
     assert_eq!(
@@ -494,7 +507,7 @@ fn a_page_of_the_smallest_records_walks_to_its_end() {
         page[at..at + 2].copy_from_slice(&[1, b'a']);
     }
     assert_eq!(
-        extended_attribute::list::iter(&page).count(),
+        bounded(extended_attribute::list::iter(&page)).count(),
         PAGE_BYTES / extended_attribute::list::record_len(1)
     );
     let smallest = extended_attribute::store::record_len(1, 0);
@@ -504,7 +517,7 @@ fn a_page_of_the_smallest_records_walks_to_its_end() {
         blob[at + smallest - 1] = b'a';
     }
     assert_eq!(
-        extended_attribute::store::iter(&blob).count(),
+        bounded(extended_attribute::store::iter(&blob)).count(),
         PAGE_BYTES / smallest
     );
 }
@@ -518,13 +531,13 @@ fn a_listing_walk_reports_where_it_stopped_short() {
     let used = list::encode(b"ab", &mut page).unwrap();
     let used = used + list::encode(b"cd", &mut page[used..]).unwrap();
     let mut whole = list::iter(&page[..used]);
-    assert_eq!(whole.by_ref().count(), 2);
+    assert_eq!(bounded(whole.by_ref()).count(), 2);
     assert_eq!(whole.damage_offset(), None);
     let mut padded = list::iter(&page[..used + 4]);
-    assert_eq!(padded.by_ref().count(), 2);
+    assert_eq!(bounded(padded.by_ref()).count(), 2);
     assert_eq!(padded.damage_offset(), None);
     let mut cut = list::iter(&page[..used - 1]);
-    assert_eq!(cut.by_ref().count(), 1);
+    assert_eq!(bounded(cut.by_ref()).count(), 1);
     assert_eq!(cut.damage_offset(), Some(3));
     assert_eq!(cut.next(), None);
     assert_eq!(cut.clone().damage_offset(), Some(3));
@@ -555,7 +568,7 @@ fn an_edit_refuses_a_blob_its_walk_did_not_consume() {
     let blob = &blob[..used];
 
     let mut walk = store::iter(blob);
-    assert_eq!(walk.by_ref().count(), 1);
+    assert_eq!(bounded(walk.by_ref()).count(), 1);
     assert_eq!(walk.damage_offset(), Some(9));
     assert_eq!(walk.next(), None);
 
@@ -568,15 +581,15 @@ fn an_edit_refuses_a_blob_its_walk_did_not_consume() {
     assert_eq!(store::remove(blob, b"a", &mut out), damaged);
     // A cut record is damage too, at its own start; a zero name length and the end are not.
     let mut cut = store::iter(&blob[..26]);
-    cut.by_ref().for_each(drop);
+    bounded(cut.by_ref()).for_each(drop);
     assert_eq!(cut.damage_offset(), Some(9));
     let mut short_header = store::iter(&blob[..12]);
-    short_header.by_ref().for_each(drop);
+    bounded(short_header.by_ref()).for_each(drop);
     assert_eq!(short_header.damage_offset(), Some(9));
     let mut padded = std::vec![0u8; 9 + 5];
     padded[..9].copy_from_slice(&blob[..9]);
     let mut clean = store::iter(&padded);
-    assert_eq!(clean.by_ref().count(), 1);
+    assert_eq!(bounded(clean.by_ref()).count(), 1);
     assert_eq!(clean.damage_offset(), None);
     assert_eq!(
         store::remove(&padded, b"a", &mut out),

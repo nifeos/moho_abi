@@ -44,3 +44,6 @@ src/file_system/verb.rs:188 # the bits or'd are disjoint, so `|` and `^` build t
 src/file_system/verb.rs:264 # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system/verb.rs:274 # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system/verb.rs:382 # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/extended_attribute.rs:119 # `i *= 1` from zero never advances, so the zero-byte scan inside the function never ends; no test can bound a loop in the code under test
+src/file_system/extended_attribute.rs:264 # `i *= 1` from zero never advances, so the nibble loop inside the function never ends; no test can bound a loop in the code under test
+src/file_system/extended_attribute.rs:555 # `at *= n` from zero never advances, and `count`, `get` and `set` loop over the walk inside the library, so no test can bound it

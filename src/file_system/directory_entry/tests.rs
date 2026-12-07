@@ -7,6 +7,12 @@ use crate::file_system::directory_entry::Kind;
 extern crate std;
 use std::vec;
 
+/// Walk at most this many records. A mutant that stops a walk advancing would otherwise loop for
+/// the whole time limit instead of failing the first assertion.
+fn bounded<I: Iterator>(walk: I) -> core::iter::Take<I> {
+    walk.take(10_000)
+}
+
 // --- The directory capability ---
 
 /// A listing round-trips: every name comes back byte for byte, with its kind, in order.
@@ -27,7 +33,8 @@ fn a_directory_listing_round_trips_through_the_page() {
         at += directory_entry::encode(name, kind, &mut page[at..]).expect("encode");
     }
     let mut seen = 0;
-    for (i, directory_entry::Entry { name, kind }) in directory_entry::iter(&page[..at]).enumerate()
+    for (i, directory_entry::Entry { name, kind }) in
+        bounded(directory_entry::iter(&page[..at])).enumerate()
     {
         assert_eq!(name, entries[i].0, "entry {i}'s name");
         assert_eq!(kind, entries[i].1, "entry {i}'s kind");
@@ -57,10 +64,10 @@ fn a_listing_that_does_not_fit_encodes_nothing_and_reads_back_nothing_partial() 
     let n = directory_entry::encode(b"one", Kind::RegularFile, &mut page).unwrap()
         + directory_entry::encode(b"two", Kind::RegularFile, &mut page[5..]).unwrap();
     for cut in 0..n {
-        let seen = directory_entry::iter(&page[..cut]).count();
+        let seen = bounded(directory_entry::iter(&page[..cut])).count();
         assert!(seen <= 1, "a cut at {cut} produced a torn entry");
     }
-    assert_eq!(directory_entry::iter(&page[..n]).count(), 2);
+    assert_eq!(bounded(directory_entry::iter(&page[..n])).count(), 2);
 }
 
 /// **A 255-byte name fills the length byte exactly, and 256 is refused.** The boundary is
@@ -139,7 +146,7 @@ fn an_empty_name_is_refused() {
 fn a_page_of_the_smallest_records_walks_to_its_end() {
     let page = [0u8; PAGE_BYTES];
     assert_eq!(
-        directory_entry::iter(&page).count(),
+        bounded(directory_entry::iter(&page)).count(),
         PAGE_BYTES / directory_entry::record_len(0)
     );
 }
@@ -155,17 +162,17 @@ fn a_walk_reports_where_it_stopped_short() {
 
     let mut whole = directory_entry::iter(&page[..used]);
     assert_eq!(whole.damage_offset(), None);
-    assert_eq!(whole.by_ref().count(), 2);
+    assert_eq!(bounded(whole.by_ref()).count(), 2);
     assert_eq!(whole.damage_offset(), None);
     assert_eq!(whole.next(), None);
 
     // One byte of a second header.
     let mut header = directory_entry::iter(&page[..6]);
-    assert_eq!(header.by_ref().count(), 1);
+    assert_eq!(bounded(header.by_ref()).count(), 1);
     assert_eq!(header.damage_offset(), Some(5));
     // A second name one byte short.
     let mut name = directory_entry::iter(&page[..used - 1]);
-    assert_eq!(name.by_ref().count(), 1);
+    assert_eq!(bounded(name.by_ref()).count(), 1);
     assert_eq!(name.damage_offset(), Some(5));
     assert_eq!(name.next(), None);
     assert_eq!(name.damage_offset(), Some(5));
@@ -202,7 +209,7 @@ fn the_kind_byte_is_one_of_four_values() {
     for byte in 4..=u8::MAX {
         let reply = [0, 1, b'a', byte, 1, b'b'];
         let mut walk = directory_entry::iter(&reply);
-        assert_eq!(walk.by_ref().count(), 1, "kind byte {byte}");
+        assert_eq!(bounded(walk.by_ref()).count(), 1, "kind byte {byte}");
         assert_eq!(walk.damage_offset(), Some(3), "kind byte {byte}");
     }
 }
