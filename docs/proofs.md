@@ -152,7 +152,7 @@ The interfaces note's codec is machine-checked by Kani harnesses in
 - a list of two round-trips through `encode_interfaces` and `Interfaces::decode`;
 - whatever `Interfaces::decode` accepts, `encode_interfaces_format` spells back byte for byte, so
   one list has one encoding;
-- a version is served exactly when the breaking parts match and the program's additions part does
+- a host serves a version exactly when the breaking parts match and the program's additions part does
   not exceed the host's, for any two words;
 - `Interfaces::decode` never panics, whatever bytes it reads.
 
