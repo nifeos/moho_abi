@@ -9,7 +9,8 @@
 //! copy.
 //!
 //! [`page_verb`] reads a line's verb from the argument page, which
-//! [`program_argument`] lays out.
+//! [`program_argument`] lays out. [`rm_options`] and [`rm_report`] hold the numbers one program,
+//! `rm`, shares with the shell that plans its line.
 //!
 //! # Identity
 //!
@@ -38,7 +39,8 @@ use crate::program_argument;
 /// - [`MAXIMUM_VERB_BYTES`], and the key [`verb_key`] joins two words into;
 /// - [`MAXIMUM_DECLARED_SHORT_OPTIONS`], and the order of an option set's letters, which numbers
 ///   their bits;
-/// - the rights [`WordGrant::rights`] and [`IndexStoreDeclaration::rights`] answer.
+/// - the rights [`WordGrant::rights`] and [`IndexStoreDeclaration::rights`] answer;
+/// - `rm`'s option bits in [`rm_options`], and its verdict slot and status words in [`rm_report`].
 ///
 /// `VERSION` rides in no message, only in the pair a program declares. The types, such as
 /// [`Manifest`], are compiled in and travel in no layout this module fixes, so a new field or
@@ -1540,6 +1542,64 @@ pub fn page_verb<'o>(page: &[u8], out: &'o mut [u8; MAXIMUM_VERB_BYTES]) -> Opti
 fn parse(page: &[u8]) -> Option<program_argument::ArgumentPage<'_>> {
     let page: &[u8; program_argument::PAGE_BYTES] = page.try_into().ok()?;
     program_argument::ArgumentPage::parse(page).ok()
+}
+
+/// **`rm`'s options**, by the bit each occupies in the short-option word a planner hands the
+/// program, which is the letter's position in `rm`'s manifest ([`ShortOptions`]). The shell that
+/// plans the line, the program that reads the word and their tests share this one numbering, so
+/// the program and the prompt cannot disagree on what `-r` means.
+///
+/// **Provisional name**, as are the module's constants.
+pub mod rm_options {
+    /// `-r`: recurse. It is also the option that widens `rm`'s directory grant to the subtree, so
+    /// typing it visibly widens the grant.
+    pub const RECURSIVE: u64 = 1 << 0;
+    /// `-f`: ignore a name that is not there, and do not let its absence change the exit status.
+    /// It is **not** "ignore errors": a removal that fails for any other reason still reports.
+    pub const FORCE: u64 = 1 << 1;
+    /// `-v`: say what was removed. It exists because the default says nothing.
+    pub const VERBOSE: u64 = 1 << 2;
+}
+
+/// **What the `rm` program reports**: lines of text on its report endpoint under the
+/// [`byte_sink`](crate::byte_sink) framing, then its verdict on an endpoint of its own.
+///
+/// - A line is framed as a program's standard output is: word 0 is the byte count (at most 16)
+///   and words 1 and 2 hold the bytes, little-endian. Diagnostics always go out this way; `-v`
+///   adds one line per name removed.
+/// - The report ends with the byte sink's end of stream,
+///   ([`end_of_stream`](crate::byte_sink::end_of_stream), 0, 0), whose two words after the first
+///   are reserved and carry nothing.
+/// - The verdict goes out once, after that end of stream, on [`VERDICT_SLOT`](rm_report::VERDICT_SLOT):
+///   word 0 is the exit status, word 1 how many names were removed, word 2 is 0. A send returns
+///   only once its message is received, so by the time the verdict goes out every line and the end
+///   of stream are already with the reader. A reader drains the report to its end and only then
+///   receives the verdict, and a run whose report holds only the end of stream printed nothing.
+/// - A spawner that wants no verdict leaves the slot empty. The send is then refused, and the
+///   program exits as it would have anyway.
+///
+/// **Provisional name**, as are [`OK`](rm_report::OK) and [`status`](rm_report::status).
+pub mod rm_report {
+    /// The slot `rm` sends its verdict on: after the directory at 0 and the report at 1. It is a
+    /// separate endpoint, rather than words on the report stream, because the report is a byte sink
+    /// that a word counter or a terminal may hold, and a verdict there would be a meaning those sinks
+    /// cannot read.
+    pub const VERDICT_SLOT: u64 = 2;
+
+    /// The exit status of a run in which everything named was removed. `rm(1)`: "exits 0 if all
+    /// of the named files or file hierarchies were removed".
+    pub const OK: u64 = 0;
+
+    /// A non-zero exit status **is the errno of the first failure**, rather than a generic 1.
+    ///
+    /// `rm(1)` promises only "a value >0", so this is a choice, and it is the one that costs
+    /// nothing and says more: a test that expected `EROFS` and got `ENOENT` has learned that the
+    /// walk stopped somewhere else than it thought. The sentence the filesystem contract gives for
+    /// that number is what the program prints as its diagnostic, so the status word and the text a
+    /// person reads come from the same decision.
+    pub const fn status(errno: i32) -> u64 {
+        errno as u64
+    }
 }
 
 #[cfg(kani)]
