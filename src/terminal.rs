@@ -50,6 +50,10 @@
 //! | the wrong mode (a raw read outside raw mode, a line read in raw mode), or a quiesce with no control endpoint | [`Code::BadState`] |
 //! | a second read while one is parked | [`Code::Busy`] |
 //!
+//! A terminal that does not carry an operation it knows, such as a display terminal asked for a
+//! line read, answers [`Code::Unsupported`]. That cause has no ruling of its own: the answer is
+//! a provisional maintainer ruling of 2026-12-07, and a later ruling may change it.
+//!
 #![forbid(unsafe_code)]
 
 //! # Limits
