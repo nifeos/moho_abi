@@ -256,6 +256,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "grant",
     "interfaces_note",
     "program_argument",
+    "terminal",
 ];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
@@ -273,6 +274,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("grant", crate::grant::INTERFACE_ID),
     ("interfaces_note", crate::interfaces_note::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
+    ("terminal", crate::terminal::INTERFACE_ID),
 ];
 
 /// **Every interface this crate holds has an id of its own**, and every contract module is listed
@@ -570,6 +572,7 @@ const MODULES: &[&str] = &[
     "service_error",
     "survey",
     "system_call",
+    "terminal",
     "thread_control_block",
     "timer",
     "uart",
@@ -657,6 +660,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "grant" => crate::grant::tests::PINS,
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
+        "terminal" => crate::terminal::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }
 }

@@ -163,3 +163,18 @@ Two things the note leaves open. A program names its interfaces by hand in `carr
 although each version comes from the interface module's constant, and deriving the list from the
 dependency graph at package build is not built. And `check_served` passes a program whose note
 leaves an interface out, so a host that requires an entry refuses its absence itself.
+
+## `terminal`
+
+The terminal's words are machine-checked by Kani harnesses in `src/terminal/verification.rs`:
+
+- `Request::decode` answers every first word without panicking, and a word it accepts is the word
+  `request` builds from the operation and count it answers;
+- `Request::decode` names a reserved bit exactly when the operation is one the contract defines and
+  one of bits 55 to 32 is set;
+- `request` builds a word for exactly the operations and counts the documentation states;
+- `admits` follows the documented badge table for every badge and operation;
+- `unpack_bytes` reads back what `pack_bytes` packed, and refuses a count past eight.
+
+No proof covers what a terminal does with a request in its state, such as answering `BadState`
+for the wrong mode or `Busy` for a second parked read: the server that holds the state does that.

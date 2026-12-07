@@ -19,4 +19,6 @@ src/grant.rs:1043 # CLOCK is `1 << 0`, and `1 >> 0` is the same bit
 src/lib.rs:101 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
 src/rights.rs:2 # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
 src/rights.rs:22 # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
+src/terminal.rs:508 # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
+src/terminal.rs:791 # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
 src/uart.rs:52 # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word

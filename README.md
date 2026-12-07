@@ -10,8 +10,8 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the interfaces note and the
-blank test disk. The
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the interfaces note, the
+terminal and the blank test disk. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -54,21 +54,20 @@ definition, so a number cannot mean two things on the two sides of the system ca
   A program writes its own fixed addresses as `Band::page` or `Band::window`, which stop the build
   on an address outside the band, and holds the windows one process maps apart with
   `assert_disjoint`. A band, `PAGE_BYTES` or a fixed address that moves raises the breaking part;
-  a new fixed window inside a band raises the additions part. Interface id 2 named the layout
-  before this crate held it, is retired and is never reused.
+  a new fixed window inside a band raises the additions part. Retired interface id 2 is never
+  reused.
 - `program_argument` is the argument page: one read-only 4 KiB page that carries a program's argv
   as length-prefixed bytes. Whoever spawns the program writes it with `PageBuilder`, and the
   program's runtime reads it with `ArgumentPage`. The builder refuses an argument that does not
   fit whole, and the reader refuses a page that does not parse with the check it failed, never
-  reading it as a partial argv. It is a contract, not part of the system call surface: it keeps
-  its own `INTERFACE_ID` (18) and `VERSION` (2.0), which the crate's `VERSION` does not cover. It
-  pins its numbers, sizes and magic in its own tests and nowhere else. A test holds every
+  reading it as a partial argv. It keeps its own `INTERFACE_ID` (18) and `VERSION` (2.0), which
+  the crate's `VERSION` does not cover, and pins its numbers in its own tests. A test holds every
   interface id the crate carries distinct. `ArgumentPage::from_pointer` is the crate's one
   `unsafe` function: the caller promises that the pointer names a mapped page.
 - `block_roster` is the page that lists the attached block devices: one party writes it once, at
   wiring time, with `write`, and other programs map it read-only and read it with `Roster::read`.
-  It is a shared page, not a message protocol: there is no request and no reply, and holding the
-  page tells a program that a device exists without letting it touch the device. The reader
+  It is a shared page, not a message protocol: holding the page tells a program that a device
+  exists without letting it touch the device. The reader
   refuses a page that does not parse, and tells a roster of another version from a foreign page.
   Like the argument page, it keeps its own `INTERFACE_ID` (5) and `VERSION` (1.0), which the
   crate's `VERSION` does not cover, and pins them in its own tests.
@@ -80,13 +79,13 @@ definition, so a number cannot mean two things on the two sides of the system ca
   `environment::domain`: the writer refuses anything else, and the reader answers only a member,
   so a page another writer produced cannot hand a program an arbitrary string. The reader refuses
   a page without the magic, and tells a page of another version from a foreign one. It keeps its
-  own `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout, the magic, the
-  three field widths and the three lists, so a new list member raises the breaking part.
+  own `INTERFACE_ID` (13) and `VERSION` (1.0), which cover the 107-byte layout and the three
+  lists, so a new list member raises the breaking part.
   `ConfigurationPage::new` is `unsafe`: the caller promises that the pointer names a mapped page.
 - `byte_sink` is one framing for "write these bytes there", so a terminal, a file and a pipe can sit
   behind one capability slot. A sink is a rendezvous that grants the write right and nothing else.
   A writer sends up to sixteen bytes a message in the three message registers and gets no reply.
-  The first word carries an opcode, a body kind, a severity and a count. A writer packs its bytes
+  A writer packs its bytes
   with `pack` or `pack_chunks` and ends the stream with one end-of-stream message, and a sink
   decodes each message with `Message::decode`, which refuses anything the framing does not define
   and names why. `classify` tells a delivered message from a missing sink and from a destroyed
@@ -99,16 +98,19 @@ definition, so a number cannot mean two things on the two sides of the system ca
   keeps its own `INTERFACE_ID` (8) and `VERSION` (1.0), which the crate's `VERSION` does not cover,
   and pins them in its own tests. It exists only where the target has 64-bit atomics.
 - `entropy` is the words a client and an entropy service exchange to move random bytes, at most
-  eight in a reply. A client builds a request with `request` and reads a reply with
-  `delivered_bytes` and `copy_delivered_bytes`, or runs the whole loop with `fill_with`, which
-  refuses a partial answer. A service reads the request with `Request::decode`, which refuses an
-  unknown operation first, then a reserved bit, then a count out of range, and answers a refusal
-  with the `service_error` code `DecodeError::code` names. A count of zero is `NO_ENTROPY`: the
-  service never pads, repeats an answer or substitutes a pseudo-random stand-in. Before it serves,
-  it reports on a readiness endpoint the word `readiness` builds, which is `READY` only after a
-  first draw that is neither all zero nor, from eight bytes up, one value repeated. It keeps its
-  own `INTERFACE_ID` (12) and `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins
-  them in its own tests.
+  eight in a reply. A client builds a request with `request`, or runs the whole loop with
+  `fill_with`, which refuses a partial answer. A service reads the request with `Request::decode`
+  and answers a refusal with the `service_error` code `DecodeError::code` names. A count of zero
+  is `NO_ENTROPY`: the service never pads or repeats an answer. Before it serves, it reports
+  `READY` on a readiness endpoint, only after a first draw that is neither all zero nor, from
+  eight bytes up, one value repeated. It keeps its own `INTERFACE_ID` (12) and `VERSION` (1.0),
+  which the crate's `VERSION` does not cover.
+- `terminal` is the words a terminal's clients, input driver and supervisor exchange. A request's
+  first word carries an `Operation` and a count, each `Badge` allows the operations `admits`
+  names, and the supervisor's swap messages are here too. `Request::decode` refuses an unknown
+  operation first. A refusal is a `service_error` code in `r0`: `InvalidInput`, `PermissionDenied`,
+  `BadState` for the wrong mode or `Busy` for a second parked read. It keeps its own
+  `INTERFACE_ID` (25) and `VERSION` (1.0).
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
@@ -162,6 +164,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
 | `interfaces_note` | the interfaces note and its decoder |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
+| `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
@@ -183,16 +186,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
 `layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
-`counter_frequency`, `grant` and `interfaces_note`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`counter_frequency`, `grant`, `interfaces_note` and `terminal`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All fifty-nine harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All sixty-four harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 59 successfully verified harnesses, 0 failures, 59 total.` as its last line.
+A passing run prints `Complete - 64 successfully verified harnesses, 0 failures, 64 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
