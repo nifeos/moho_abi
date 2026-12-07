@@ -10,7 +10,8 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page and the grant declarations. The
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations and the
+blank test disk. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -124,8 +125,10 @@ definition, so a number cannot mean two things on the two sides of the system ca
   program reads its slots from the same numbers, so none of the three keeps a copy that could
   drift. `narrow_by_verb` narrows a manifest to what one verb needs, so `list` and `install` can
   be one program that holds different authority per line, and an empty verb table grants nothing a
-  verb chooses. It keeps its own `INTERFACE_ID` (17) and `VERSION` (1.0), which the crate's
-  `VERSION` does not cover, and pins its numbers in its own tests.
+  verb chooses. It keeps its own `INTERFACE_ID` (17) and
+  `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
+- `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
+  version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -156,7 +159,9 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `clock` | on a target with 64-bit atomics only, the wall-clock page: its layout, `State`, `ClockPage`, `ClockWriter`, `Reading`, the propose words in `Operation` and `Status`, and `policy` |
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
-| `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors |
+| `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
+| `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
+| `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES

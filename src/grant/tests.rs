@@ -31,6 +31,26 @@ pinned_contract! {
     crate::grant::SHELL_CONFIGURATION_VIRTUAL_ADDRESS => 0x00d0_1000,
     crate::grant::MAXIMUM_VERB_BYTES => 16,
     crate::grant::MAXIMUM_DECLARED_SHORT_OPTIONS => 16,
+    crate::grant::rm_options::RECURSIVE => 1,
+    crate::grant::rm_options::FORCE => 2,
+    crate::grant::rm_options::VERBOSE => 4,
+    crate::grant::rm_report::VERDICT_SLOT => 2,
+    crate::grant::rm_report::OK => 0,
+}
+
+/// **`rm`'s options are three distinct bits, in the order of its manifest's letters**, and a
+/// failed run's status is the errno of its first failure while a clean run's is 0.
+#[test]
+fn rm_options_are_distinct_bits_and_a_status_is_the_errno() {
+    use rm_options::{FORCE, RECURSIVE, VERBOSE};
+    assert_eq!(RECURSIVE & FORCE, 0);
+    assert_eq!((RECURSIVE | FORCE) & VERBOSE, 0);
+    for bit in [RECURSIVE, FORCE, VERBOSE] {
+        assert_eq!(bit.count_ones(), 1);
+        assert!(bit.trailing_zeros() < MAXIMUM_DECLARED_SHORT_OPTIONS as u32);
+    }
+    assert_eq!(rm_report::status(2), 2);
+    assert_eq!(rm_report::status(30), 30);
 }
 
 /// **Every other number [`VERSION`] covers**, as literals: the authorities' bits, the rights, the

@@ -207,6 +207,24 @@ fn reserved_error_codes_are_never_reused() {
     }
 }
 
+/// **The partition types are pinned as literals, and each is a random version-4 GUID.** Every
+/// installed disk carries them, so no version may move them. They are `u128`, which the scan of
+/// public numbers does not read and the version table does not hold, because no version covers
+/// them: this test is their only pin, and a new constant of `partition_type` joins it in the change
+/// that defines it.
+#[test]
+fn the_partition_types_are_pinned_and_random() {
+    use crate::partition_type::{MOHO_BOOT, MOHO_DATA};
+    assert_eq!(MOHO_DATA, 0xEC5C_C08B_D749_4434_AC38_A274_C503_85BA);
+    assert_eq!(MOHO_BOOT, 0x1163_1EE3_E18F_4AFC_9D7F_1715_7263_5629);
+    for guid in [MOHO_DATA, MOHO_BOOT] {
+        // The version digit is 4 and the variant's top two bits are 10 (RFC 9562 section 4).
+        assert_eq!((guid >> 76) & 0xF, 4);
+        assert_eq!((guid >> 62) & 0b11, 0b10);
+    }
+    assert_ne!(MOHO_DATA, MOHO_BOOT);
+}
+
 /// A retired interface id is never reused. Id 2 named the user address-space layout, which
 /// [`layout`](crate::layout) now holds under [`INTERFACE_ID`](crate::INTERFACE_ID) 1, so a program
 /// that still declares id 2 names an interface no kernel serves.
@@ -227,6 +245,7 @@ fn retired_interface_ids_are_never_reused() {
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
 const CONTRACT_MODULES: &[&str] = &[
+    "blank_disk",
     "block_roster",
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
@@ -242,6 +261,7 @@ const CONTRACT_MODULES: &[&str] = &[
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
+    ("blank_disk", crate::blank_disk::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
@@ -518,6 +538,7 @@ const MODULES: &[&str] = &[
     "",
     "address_space",
     "address_wait",
+    "blank_disk",
     "block_roster",
     "byte_sink",
     #[cfg(target_has_atomic = "64")]
@@ -535,6 +556,7 @@ const MODULES: &[&str] = &[
     "notification",
     "object_type",
     "page_frame",
+    "partition_type",
     "port_range",
     "process",
     "program_argument",
@@ -584,9 +606,11 @@ const UNBUILT_MODULES: &[&str] = &[
 /// module's own tests state what each holds; `environment`'s `the_lists_hold_exactly_their_members`
 /// names every member, `counter_frequency`'s `the_unknown_rate_page_reads_as_unknown` holds the
 /// zero page and `a_built_page_has_its_frozen_bytes` the build target's address, `grant`'s
-/// `the_bits_and_the_rights_are_pinned` each authority's bits, and `clock`'s
+/// `the_bits_and_the_rights_are_pinned` each authority's bits, `blank_disk`'s
+/// `the_partition_names_are_pinned` the names written into its entries, and `clock`'s
 /// `the_identity_is_the_one_readers_were_built_against` gives `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
+    "blank_disk::NAMES",
     #[cfg(target_has_atomic = "64")]
     "clock::MAGIC_WORD",
     "counter_frequency::PAGE_VIRTUAL_ADDRESS",
@@ -617,6 +641,7 @@ const CONTRACT_VALUES: &[&str] = &[
 /// out, quoted in a string or swallowed by a macro does not.
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
+        "blank_disk" => crate::blank_disk::tests::PINS,
         "block_roster" => crate::block_roster::tests::PINS,
         "byte_sink" => crate::byte_sink::tests::PINS,
         #[cfg(target_has_atomic = "64")]
@@ -640,7 +665,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
 /// `pub` constant or static of the module counts, whatever its type, an associated one of an
 /// inherent `impl` by its type's path, unless [`CONTRACT_VALUES`] names it. Each must be among the
 /// pins [`contract_pins`] returns, with a literal: a number, which may be negative or suffixed,
-/// `true` or `false`, a string, a character or byte, a `*b"..."` magic, an array of numbers, or a
+/// `true` or `false`, a string, a character or byte, a `*b"..."` magic, an array or a tuple of numbers, or a
 /// `Kind::new(<number>)` or `Kind::from(<number>)`; no path is pinned twice. A variant of a public
 /// enum opened on its own line after a column-0 integer representation counts too, as
 /// `module::Kind::Variant`, and must give its value. A column-0 `pub mod <name> {` is read as a module of its own
@@ -1323,7 +1348,7 @@ fn has_explicit_value(code: &str) -> bool {
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
 /// negative or carry a type suffix, `true` or `false`, a string, a character or byte, a
-/// `*b"..."` magic, an array of numbers, or a `Kind::new(<number>)` or `Kind::from(<number>)`. The
+/// `*b"..."` magic, an array or a tuple of numbers, or a `Kind::new(<number>)` or `Kind::from(<number>)`. The
 /// last two are literals only as far as `new` and `From` keep the number; the module's tests pin
 /// that each does.
 fn is_literal(value: &str) -> bool {
@@ -1348,10 +1373,12 @@ fn is_literal(value: &str) -> bool {
         || (value.trim_start_matches('b').starts_with('"') && value.ends_with('"'))
         || (value.trim_start_matches('b').starts_with('\'') && value.ends_with('\''))
         || matches!(value, "true" | "false")
-        || value
-            .strip_prefix('[')
-            .and_then(|inner| inner.strip_suffix(']'))
-            .is_some_and(|inner| inner.split(", ").all(number))
+        || [('[', ']'), ('(', ')')].iter().any(|&(open, close)| {
+            value
+                .strip_prefix(open)
+                .and_then(|inner| inner.strip_suffix(close))
+                .is_some_and(|inner| inner.split(", ").all(number))
+        })
         || ["::new(", "::from("].iter().any(|call| {
             value.split_once(call).is_some_and(|(kind, inner)| {
                 is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)

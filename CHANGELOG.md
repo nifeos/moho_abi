@@ -29,6 +29,15 @@ sentence beside it.
 - Add the `grant` module, the grant declarations and capability slot numbers, folded from its own
   crate so a program, its spawner and its planner share this crate. It keeps its interface id 17
   and its version 1.0, which the crate's `VERSION` does not cover.
+- Add `grant::rm_options` and `grant::rm_report`, the numbers the `rm` program shares with the
+  shell that plans its line, so the program can build outside the shell's tree. `grant` keeps its
+  id 17 and version 1.0: the numbers are the ones both sides already used.
+- Add the `blank_disk` module, the blank test disk's layout, so a partitioner and the host that
+  checks its disk share this crate. It keeps its interface id 16 and its version 1, which the
+  crate's `VERSION` does not cover. A contract module's scan now reads a tuple of numbers as a
+  literal.
+- Add the `partition_type` module, the partition type globally unique identifiers (GUIDs) of the
+  data partition and the boot slot, with their values unchanged.
 - Refuse a clock request the service cannot decode with a `service_error` code rather than the
   clock's own `Status` 4, so every service's refusals read alike. `Status::BAD_REQUEST` is gone,
   and `Status::from_reply` and `State::from_reply` read a reply's first word.
