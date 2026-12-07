@@ -7,9 +7,9 @@ Expected to fail: the harness's `assert_eq!(m.check(&[]), expected)`.
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -498,7 +498,7 @@
+@@ -444,7 +444,7 @@
              }
-             i += 1;
+             rest = tail;
          }
 -        false
 +        true

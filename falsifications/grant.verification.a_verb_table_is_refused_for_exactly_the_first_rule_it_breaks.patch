@@ -7,12 +7,12 @@ Expected to fail: the harness's `assert_eq!(checked, expected)`.
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -807,7 +807,7 @@
-         while index < verbs.len() {
-             let entry = verbs[index];
-             let mut earlier = 0;
--            while earlier < index {
-+            while earlier + 1 < index {
-                 if verbs[earlier].verb.is(&entry.verb) {
+@@ -753,7 +753,7 @@
+         while let [first, tail @ ..] = rest {
+             let entry = *first;
+             let index = verbs.len() - rest.len();
+-            let mut earlier = verbs.split_at(index).0;
++            let mut earlier = verbs.split_at(index.saturating_sub(1)).0;
+             while let [prior, more @ ..] = earlier {
+                 if prior.verb.is(&entry.verb) {
                      return Err(ManifestError::RepeatedVerb { index });
-                 }

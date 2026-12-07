@@ -386,21 +386,23 @@ impl ShortOptions {
             return Err(ShortOptionsError::TooManyLetters);
         }
         let mut out = [0u8; MAXIMUM_DECLARED_SHORT_OPTIONS];
-        let mut i = 0;
-        while i < letters.len() {
-            let l = letters[i];
+        // The walks peel one element off the front of a slice, so no counter can stall them.
+        let mut rest = letters;
+        while let [first, tail @ ..] = rest {
+            let i = letters.len() - rest.len();
+            let l = *first;
             if !l.is_ascii_alphanumeric() {
                 return Err(ShortOptionsError::NotALetterOrDigit { offset: i });
             }
-            let mut j = 0;
-            while j < i {
-                if letters[j] == l {
+            let mut earlier = letters.split_at(i).0;
+            while let [before, more @ ..] = earlier {
+                if *before == l {
                     return Err(ShortOptionsError::RepeatedLetter { offset: i });
                 }
-                j += 1;
+                earlier = more;
             }
             out[i] = l;
-            i += 1;
+            rest = tail;
         }
         Ok(Self {
             letters: out,
@@ -435,13 +437,12 @@ impl ShortOptions {
 
     /// Whether `letter` is one of the set's letters.
     const fn holds(&self, letter: u8) -> bool {
-        let letters = self.letters();
-        let mut i = 0;
-        while i < letters.len() {
-            if letters[i] == letter {
+        let mut rest = self.letters();
+        while let [first, tail @ ..] = rest {
+            if *first == letter {
                 return true;
             }
-            i += 1;
+            rest = tail;
         }
         false
     }
@@ -748,15 +749,16 @@ impl Manifest {
             return Err(ManifestError::MemoryMinimumAboveMaximum);
         }
         let declared = declared_authorities(self);
-        let mut index = 0;
-        while index < verbs.len() {
-            let entry = verbs[index];
-            let mut earlier = 0;
-            while earlier < index {
-                if verbs[earlier].verb.is(&entry.verb) {
+        let mut rest = verbs;
+        while let [first, tail @ ..] = rest {
+            let entry = *first;
+            let index = verbs.len() - rest.len();
+            let mut earlier = verbs.split_at(index).0;
+            while let [prior, more @ ..] = earlier {
+                if prior.verb.is(&entry.verb) {
                     return Err(ManifestError::RepeatedVerb { index });
                 }
-                earlier += 1;
+                earlier = more;
             }
             let indexes = ManifestAuthorities::INDEXES;
             if entry
@@ -770,7 +772,7 @@ impl Manifest {
             if !undeclared.is_empty() {
                 return Err(ManifestError::UndeclaredAuthority { index, undeclared });
             }
-            index += 1;
+            rest = tail;
         }
         Ok(())
     }
@@ -1259,16 +1261,17 @@ impl Verb {
         }
         let mut bytes = [0u8; MAXIMUM_VERB_BYTES];
         let mut spaces = 0;
-        let mut i = 0;
-        while i < verb.len() {
-            if verb[i] == b' ' {
+        let mut rest = verb;
+        while let [byte, tail @ ..] = rest {
+            let i = verb.len() - rest.len();
+            if *byte == b' ' {
                 spaces += 1;
                 if i == 0 || i + 1 == verb.len() || spaces > 1 {
                     return Err(VerbError::MisplacedSpace { offset: i });
                 }
             }
-            bytes[i] = verb[i];
-            i += 1;
+            bytes[i] = *byte;
+            rest = tail;
         }
         Ok(Verb {
             bytes,
@@ -1306,12 +1309,15 @@ impl Verb {
         if self.length_bytes != other.length_bytes {
             return false;
         }
-        let mut i = 0;
-        while i < self.length_bytes as usize {
-            if self.bytes[i] != other.bytes[i] {
+        let length = self.length_bytes as usize;
+        let mut mine = self.bytes.split_at(length).0;
+        let mut theirs = other.bytes.split_at(length).0;
+        while let ([a, rest_mine @ ..], [b, rest_theirs @ ..]) = (mine, theirs) {
+            if *a != *b {
                 return false;
             }
-            i += 1;
+            mine = rest_mine;
+            theirs = rest_theirs;
         }
         true
     }

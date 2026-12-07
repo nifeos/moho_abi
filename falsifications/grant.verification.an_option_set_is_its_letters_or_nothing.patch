@@ -7,12 +7,12 @@ Expected to fail: the harness's `assert!(lawful)` on an accepted set.
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -448,7 +448,7 @@
+@@ -394,7 +394,7 @@
+             if !l.is_ascii_alphanumeric() {
                  return Err(ShortOptionsError::NotALetterOrDigit { offset: i });
              }
-             let mut j = 0;
--            while j < i {
-+            while j + 1 < i {
-                 if letters[j] == l {
+-            let mut earlier = letters.split_at(i).0;
++            let mut earlier = letters.split_at(i.saturating_sub(1)).0;
+             while let [before, more @ ..] = earlier {
+                 if *before == l {
                      return Err(ShortOptionsError::RepeatedLetter { offset: i });
-                 }
