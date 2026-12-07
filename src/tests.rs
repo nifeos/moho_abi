@@ -254,6 +254,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "entropy",
     "environment",
     "grant",
+    "interfaces_note",
     "program_argument",
 ];
 
@@ -270,6 +271,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("grant", crate::grant::INTERFACE_ID),
+    ("interfaces_note", crate::interfaces_note::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
 ];
 
@@ -550,6 +552,7 @@ const MODULES: &[&str] = &[
     "environment",
     "fault",
     "grant",
+    "interfaces_note",
     "interrupt",
     "layout",
     "memory_region",
@@ -620,6 +623,8 @@ const CONTRACT_VALUES: &[&str] = &[
     "environment::domain::KNOWN_TIME_ZONES",
     "grant::ManifestAuthorities::ACTIVATION",
     "grant::ManifestAuthorities::ALL",
+    "interfaces_note::NOTE_SECTION",
+    "interfaces_note::OWNER",
     "grant::ManifestAuthorities::CATALOG",
     "grant::ManifestAuthorities::CLOCK",
     "grant::ManifestAuthorities::CONFIGURATION",
@@ -650,6 +655,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "grant" => crate::grant::tests::PINS,
+        "interfaces_note" => crate::interfaces_note::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }

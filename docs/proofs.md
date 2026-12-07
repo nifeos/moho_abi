@@ -143,3 +143,18 @@ The grant declarations are machine-checked by Kani harnesses in `src/grant/verif
 - `verb_key` refuses exactly an empty verb, a verb longer than sixteen bytes and a verb holding a
   space. Any key it answers is at most sixteen bytes, spells the verb and the option it was
   given, and leaves the rest of its array as it was.
+
+## `interfaces_note`
+
+The interfaces note's codec is machine-checked by Kani harnesses in
+`src/interfaces_note/verification.rs`:
+
+- a list of two round-trips through `encode_interfaces` and `Interfaces::decode`;
+- whatever `Interfaces::decode` accepts, `encode_interfaces_format` spells back byte for byte, so
+  one list has one encoding;
+- a version is served exactly when the breaking parts match and the program's additions part does
+  not exceed the host's, for any two words;
+- `Interfaces::decode` never panics, whatever bytes it reads.
+
+No proof covers `carry_interfaces!`, which expands in the program that calls it, or the link script
+that must keep the note's section.
