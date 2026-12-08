@@ -204,7 +204,7 @@ The terminal's words are machine-checked by Kani harnesses in `src/terminal/veri
 - `Request::decode` answers every first word without panicking, and a word it accepts is the word
   `request` builds from the operation and count it answers;
 - `Request::decode` names a reserved bit exactly when the operation is one the contract defines and
-  one of bits 55 to 32 is set;
+  the word has one of bits 55 to 32 on;
 - `request` builds a word for exactly the operations and counts the documentation states;
 - `admits` follows the documented badge table for every badge and operation;
 - `unpack_bytes` reads back what `pack_bytes` packed, and refuses a count past eight.
