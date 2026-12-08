@@ -489,7 +489,10 @@ impl SlotDeclaration {
         bytes: [u8; SLOT_DECLARATION_BYTES],
         holding: &Holding,
     ) -> Result<Self, SlotError> {
-        if bytes[1] | bytes[2] | bytes[3] | bytes[12] | bytes[13] | bytes[14] | bytes[15] != 0 {
+        // Bytes 1 to 3 are the first word's high bytes, and bytes 12 to 15 the last word.
+        let first = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        let last = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
+        if first >> 8 != 0 || last != 0 {
             return Err(SlotError::ReservedBytesSet);
         }
         let Some(endpoint) = EndpointAddress::new(bytes[0]) else {
@@ -975,7 +978,7 @@ impl Request {
             3 => 0xffff_ffff,
             _ => return Err(DecodeError::UnknownOperation { operation }),
         };
-        let reserved_first = first_word & !(OPERATION_BITS | defined_low);
+        let reserved_first = first_word & !OPERATION_BITS & !defined_low;
         let reserved_second = if operation.0 == Operation::CONTROL.0 {
             0
         } else {
@@ -1366,7 +1369,7 @@ pub struct ControlReply {
 }
 
 /// The bits of a reply word [`ControlReply`] defines.
-const REPLY_BITS: u64 = 0xff | (0xffff << 32);
+const REPLY_BITS: u64 = 0x0000_ffff_0000_00ff;
 
 impl ControlReply {
     /// A reply of `status` with `bytes_moved` bytes.

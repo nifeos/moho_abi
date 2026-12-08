@@ -792,3 +792,69 @@ fn every_refusal_displays() {
             .contains(EndpointAddress::new(0x83).unwrap())
     );
 }
+
+/// **Every accessor answers the field it names**, and the refusals that compare several bytes see
+/// each byte: two reserved bytes set to one value are still refused.
+#[test]
+fn the_accessors_answer_their_fields() {
+    let request = TransferRequest::new(7, 0x0102_0304).unwrap();
+    assert_eq!((request.slot(), request.length()), (7, 0x0102_0304));
+    let completion = Completion::new(9, Status::Babble, 0x0a0b_0c0d).unwrap();
+    assert_eq!(
+        (
+            completion.slot(),
+            completion.status(),
+            completion.bytes_moved()
+        ),
+        (9, Status::Babble, 0x0a0b_0c0d)
+    );
+    let reply = ControlReply::new(Status::Timeout, 0x1234);
+    assert_eq!(
+        (reply.status(), reply.bytes_moved()),
+        (Status::Timeout, 0x1234)
+    );
+    assert_eq!(u8::from(Operation::SET_ALTERNATE_SETTING), 5);
+    assert!(!holding(false).holds_every_interface());
+
+    let endpoint = EndpointAddress::new(0x83).unwrap();
+    let twice = EndpointSet::new().with(endpoint).with(endpoint);
+    assert!(
+        twice.contains(endpoint),
+        "adding an endpoint again keeps it"
+    );
+
+    let held = holding(false);
+    let mut slot = SlotDeclaration::new(endpoint, 0, 8).encode();
+    slot[1] = 1;
+    slot[2] = 1;
+    assert_eq!(
+        SlotDeclaration::decode(slot, &held),
+        Err(SlotError::ReservedBytesSet)
+    );
+    let mut slot = SlotDeclaration::new(endpoint, 0, 8).encode();
+    slot[3] = 1;
+    slot[12] = 1;
+    assert_eq!(
+        SlotDeclaration::decode(slot, &held),
+        Err(SlotError::ReservedBytesSet)
+    );
+    let mut slot = SlotDeclaration::new(endpoint, 0, 8).encode();
+    slot[13] = 2;
+    slot[14] = 2;
+    assert_eq!(
+        SlotDeclaration::decode(slot, &held),
+        Err(SlotError::ReservedBytesSet)
+    );
+    let mut slot = SlotDeclaration::new(endpoint, 0, 8).encode();
+    slot[14] = 4;
+    slot[15] = 4;
+    assert_eq!(
+        SlotDeclaration::decode(slot, &held),
+        Err(SlotError::ReservedBytesSet)
+    );
+    assert_eq!(
+        Request::decode(transfer::set_up(1).unwrap(), 0),
+        Ok(Request::SetUp { slot_count: 1 }),
+        "one slot is a setup"
+    );
+}

@@ -19,6 +19,8 @@ src/rights.rs: replace << with >> # `1 << 0` and `1 >> 0` are both 1, so READ ke
 src/rights.rs: replace | with ^ (4 mutants) # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
 src/terminal.rs: replace | with ^ in request # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
 src/terminal.rs: replace < with <= in pack_bytes # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
+src/universal_serial_bus_transfer.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and the operand in bits 31:0 or below, so `|` and `^` build the same word
+src/universal_serial_bus_transfer.rs: replace | with ^ in ControlReply::word # the status sits in bits 7:0 and the bytes moved in bits 47:32, so `|` and `^` build the same word
 src/uart.rs: replace | with ^ in RegisterShape::to_word # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word
 src/block.rs: replace | with ^ # the bits or'd are disjoint, so `|` and `^` build the same word
 src/block.rs: replace | with ^ in request # the bits or'd are disjoint, so `|` and `^` build the same word
