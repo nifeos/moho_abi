@@ -3,11 +3,11 @@
 
 #![no_main]
 
-use moho_abi::interfaces_note::{
-    DeclaredInterface, DESCRIPTOR_FORMAT_ONE, InterfaceVersion, MAXIMUM_INTERFACES,
-    Interfaces, descriptor_bytes, encode_interfaces_format,
-};
 use libfuzzer_sys::fuzz_target;
+use moho_abi::interfaces_note::{
+    DESCRIPTOR_FORMAT_ONE, DeclaredInterface, InterfaceVersion, Interfaces, MAXIMUM_INTERFACES,
+    descriptor_bytes, encode_interfaces_format,
+};
 
 /// `encode_interfaces` takes its length as a constant, so each possible count has its own arm.
 macro_rules! encode_any {

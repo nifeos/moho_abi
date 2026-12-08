@@ -2,23 +2,21 @@
 #   src/lib.rs:4 # swapping the operand order is the same arithmetic
 # A line without a reason is refused, and a line naming a survivor that no longer exists is
 # refused too, so this list can only shrink by a diff that says why.
-src/address_wait.rs:17 # PRIVATE is bit 7 and WIDTH_32_BITS is bit 1, so `|` and `^` build the same flags word
-src/block_roster.rs:251 # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
-src/byte_sink.rs:191 # the operation sits in bits 63:56 and a u32 count in bits 31:0, so `|` and `^` build the same word
-src/byte_sink.rs:337 # a slice of exactly MAXIMUM_INLINE_BYTES takes MAXIMUM_INLINE_BYTES on either branch, so `<` and `<=` give the same count
-src/byte_sink.rs:555 # the severity byte is cleared before the or, so `|` and `^` build the same word
-src/byte_sink.rs:653 # word_one fills bits 63:0 and word_two is shifted to bits 127:64, so `|` and `^` build the same value
-src/clock.rs:86 # spin_hint only tells the processor it is in a wait loop; with the hint removed every loop still exits on the same condition
-src/entropy.rs:175 # the operation sits in bits 63:56 and the count in bits 7:0, so `|` and `^` build the same word
-src/entropy.rs:418 # BRING_UP_FAILED has only bits 63:48 set and a step only bits 7:0, so `|` and `^` build the same word
-src/grant.rs:621 # ENUMERATE is `1 << 0`, and `1 >> 0` is the same bit
-src/grant.rs:626 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
-src/grant.rs:629 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
-src/grant.rs:630 # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
-src/grant.rs:1043 # CLOCK is `1 << 0`, and `1 >> 0` is the same bit
-src/lib.rs:101 # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
-src/rights.rs:2 # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
-src/rights.rs:22 # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
-src/terminal.rs:512 # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
-src/terminal.rs:795 # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
-src/uart.rs:52 # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word
+src/address_wait.rs: replace | with ^ in is_admitted # PRIVATE is bit 7 and WIDTH_32_BITS is bit 1, so `|` and `^` build the same flags word
+src/block_roster.rs: replace < with <= in entry_capacity # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
+src/byte_sink.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and a u32 count in bits 31:0, so `|` and `^` build the same word
+src/byte_sink.rs: replace < with <= in pack # a slice of exactly MAXIMUM_INLINE_BYTES takes MAXIMUM_INLINE_BYTES on either branch, so `<` and `<=` give the same count
+src/byte_sink.rs: replace | with ^ in with_severity # the severity byte is cleared before the or, so `|` and `^` build the same word
+src/byte_sink.rs: replace | with ^ in Message::decode # word_one fills bits 63:0 and word_two is shifted to bits 127:64, so `|` and `^` build the same value
+src/clock.rs: replace spin_hint with () # spin_hint only tells the processor it is in a wait loop; with the hint removed every loop still exits on the same condition
+src/entropy.rs: replace | with ^ in pack_request # the operation sits in bits 63:56 and the count in bits 7:0, so `|` and `^` build the same word
+src/entropy.rs: replace | with ^ in bring_up_failure # BRING_UP_FAILED has only bits 63:48 set and a step only bits 7:0, so `|` and `^` build the same word
+src/grant.rs: replace << with >> in WordGrant::rights # ENUMERATE is `1 << 0`, and `1 >> 0` is the same bit
+src/grant.rs: replace | with ^ in WordGrant::rights (5 mutants) # the rights bits are single and distinct (RIGHTS_BITS_DO_NOT_OVERLAP), so `|` and `^` agree
+src/grant.rs: replace << with >> # CLOCK is `1 << 0`, and `1 >> 0` is the same bit
+src/lib.rs: replace | with ^ # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION
+src/rights.rs: replace << with >> # `1 << 0` and `1 >> 0` are both 1, so READ keeps its bit
+src/rights.rs: replace | with ^ (4 mutants) # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
+src/terminal.rs: replace | with ^ in request # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
+src/terminal.rs: replace < with <= in pack_bytes # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
+src/uart.rs: replace | with ^ in RegisterShape::to_word # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word

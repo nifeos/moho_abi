@@ -875,7 +875,7 @@ fn inline_submodules(
         let name = line
             .strip_prefix("pub mod ")
             .and_then(|rest| rest.strip_suffix(" {"))
-            .filter(|name| is_identifier(name));
+            .filter(|name| is_rust_name(name));
         match name {
             Some(name) => open = Some((name, String::new())),
             None => {
@@ -897,11 +897,11 @@ fn surface_number(line: &str) -> Option<&str> {
     let rest = line.trim_start().strip_prefix("pub const ")?;
     let (name, kind) = rest.split_once(": ")?;
     let wire = kind.starts_with("u64") || kind.starts_with("u32") || kind.starts_with("u16");
-    (wire && is_identifier(name)).then_some(name)
+    (wire && is_rust_name(name)).then_some(name)
 }
 
 /// Whether `name` is one plain identifier, and not the start of a `const fn` or a pattern.
-fn is_identifier(name: &str) -> bool {
+fn is_rust_name(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
@@ -1007,10 +1007,10 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
         let name = rest.split(':').next().unwrap_or_default().trim();
         let path = match (indented, block) {
             (true, Block::Unplaced) => cannot_place(code),
-            (false, _) if public && is_identifier(name) && name != "_" => {
+            (false, _) if public && is_rust_name(name) && name != "_" => {
                 format!("{module}::{name}")
             }
-            (true, Block::Inherent(kind)) if public && is_identifier(name) => {
+            (true, Block::Inherent(kind)) if public && is_rust_name(name) => {
                 format!("{module}::{kind}::{name}")
             }
             _ if public => cannot_place(code),
@@ -1036,7 +1036,7 @@ fn contract_constants(module: &str, source: &str) -> std::vec::Vec<std::string::
 fn opened_enum(code: &str) -> Option<&str> {
     code.strip_prefix("pub enum ")
         .and_then(|rest| rest.strip_suffix(" {"))
-        .filter(|name| is_identifier(name))
+        .filter(|name| is_rust_name(name))
 }
 
 /// A line inside a [`Block::Valued`] enum: `Some(Some(name))` for a variant at depth four with its
@@ -1050,7 +1050,7 @@ fn valued_variant<'s>(line: &str, code: &'s str) -> Option<Option<&'s str>> {
         .filter(|_| line.len() - code.len() == 4)
         .and_then(|variant| variant.split_once(" = "))
         .map(|(name, _)| name)
-        .filter(|name| is_identifier(name))
+        .filter(|name| is_rust_name(name))
         .map(Some)
 }
 
@@ -1353,7 +1353,7 @@ fn inherent_type(header: &str) -> Option<&str> {
 /// Whether an enum variant line gives its variant an explicit value (`Name = 7,`).
 fn has_explicit_value(code: &str) -> bool {
     code.split_once(" = ")
-        .is_some_and(|(name, _)| is_identifier(name))
+        .is_some_and(|(name, _)| is_rust_name(name))
 }
 
 /// Whether a pinned value, as the compiler stringified it, is a literal: a number, which may be
@@ -1391,7 +1391,7 @@ fn is_literal(value: &str) -> bool {
         })
         || ["::new(", "::from("].iter().any(|call| {
             value.split_once(call).is_some_and(|(kind, inner)| {
-                is_identifier(kind) && inner.strip_suffix(')').is_some_and(number)
+                is_rust_name(kind) && inner.strip_suffix(')').is_some_and(number)
             })
         })
 }
