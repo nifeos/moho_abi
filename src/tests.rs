@@ -259,6 +259,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "interfaces_note",
     "program_argument",
     "terminal",
+    "universal_serial_bus_transfer",
 ];
 
 /// The submodules of a contract module that live in files of their own, `src/<module>/<name>.rs`,
@@ -293,6 +294,10 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("interfaces_note", crate::interfaces_note::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
     ("terminal", crate::terminal::INTERFACE_ID),
+    (
+        "universal_serial_bus_transfer",
+        crate::universal_serial_bus_transfer::INTERFACE_ID,
+    ),
 ];
 
 /// **Every interface this crate holds has an id of its own**, and every contract module is listed
@@ -596,6 +601,7 @@ const MODULES: &[&str] = &[
     "thread_control_block",
     "timer",
     "uart",
+    "universal_serial_bus_transfer",
     "usage",
     "virtual_io",
 ];
@@ -683,6 +689,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         "terminal" => crate::terminal::tests::PINS,
+        "universal_serial_bus_transfer" => crate::universal_serial_bus_transfer::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
     }
 }

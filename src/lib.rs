@@ -441,6 +441,8 @@ pub mod partition_type;
 
 pub mod terminal;
 
+pub mod universal_serial_bus_transfer;
+
 #[cfg(target_has_atomic = "64")]
 pub mod clock;
 
