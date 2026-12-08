@@ -6,7 +6,6 @@ meaning would be read by this host server as if it were zero, and the class driv
 Expected to fail: the harness's `assert!(valid)`, on an entry with byte 3 set.
 
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
-index 9aa24b7..cd461ba 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
 @@ -575,7 +575,7 @@ impl TransferRequest {

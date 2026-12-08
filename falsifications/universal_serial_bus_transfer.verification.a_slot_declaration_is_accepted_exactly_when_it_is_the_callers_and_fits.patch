@@ -7,7 +7,6 @@ the one thing the host server's checks exist to stop.
 Expected to fail: the harness's `assert!(valid)`, on a declaration whose endpoint is not held.
 
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
-index 9aa24b7..eeeab88 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
 @@ -427,9 +427,6 @@ impl SlotDeclaration {
