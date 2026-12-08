@@ -1,0 +1,18 @@
+Falsifies `moho_abi::file_system::verification::a_file_request_round_trips`.
+
+The defect: `file_system::request` shifts the handle one bit too far, so the handle bleeds out of its field.
+
+Expected to fail: `assert!(file_system::request_handle(first_word) == handle)`, for any non-zero handle.
+
+diff --git a/src/file_system.rs b/src/file_system.rs
+--- a/src/file_system.rs
++++ b/src/file_system.rs
+@@ -653,7 +653,7 @@
+     if length_bytes > MAXIMUM_LENGTH_BYTES {
+         return Err(RequestError::LengthPastMaximum { length_bytes });
+     }
+-    Ok((handle << HANDLE_SHIFT) | length_bytes)
++    Ok((handle << (HANDLE_SHIFT + 1)) | length_bytes)
+ }
+ 
+ /// Why [`request`] or [`rename_destination`] refused to pack a field.

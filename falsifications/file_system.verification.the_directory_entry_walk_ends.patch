@@ -1,0 +1,18 @@
+Falsifies `moho_abi::file_system::verification::the_directory_entry_walk_ends`.
+
+The defect: `directory_entry::iter` advances by the name alone and skips the two-byte header, so an empty name never moves the walk.
+
+Expected to fail: the unwinding assertion of the walk's loop, and `assert!(consumed <= length)`.
+
+diff --git a/src/file_system/directory_entry.rs b/src/file_system/directory_entry.rs
+--- a/src/file_system/directory_entry.rs
++++ b/src/file_system/directory_entry.rs
+@@ -138,7 +138,7 @@
+             self.damage = Some(self.at);
+             return None;
+         };
+-        self.at += record_len(record.name.len());
++        self.at += record.name.len();
+         Some(record)
+     }
+ }

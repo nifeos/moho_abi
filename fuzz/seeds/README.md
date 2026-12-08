@@ -14,3 +14,11 @@ cargo +nightly fuzz run interfaces_decode fuzz/corpus/interfaces_decode fuzz/see
 | `block_roster_read` | `block_roster_read/` | a 48-byte page with three devices (one per transport), and an empty 16-byte page |
 | `block_roster_write` | `block_roster_write/` | a 48-byte page length followed by three devices that fit, and a 24-byte page length followed by two devices that do not |
 | `interfaces_decode` | `interfaces_decode/` | an empty 8-byte list, a 44-byte list of three interfaces, and a 32-byte list whose two ids descend, which the decoder refuses; each format 2 form of the empty list and of the three-interface list, with pair versions; and a descriptor format 3 list, which the decoder refuses |
+| `directory_entry_walk` | `directory_entry_walk/` | a reply with one file and one directory, one with a symbolic link and an entry of another kind, and a reply whose first record has an empty name |
+| `attribute_list_walk` | `attribute_list_walk/` | a listing of two attribute names |
+| `attribute_store_walk` | `attribute_store_walk/` | a blob of two records, and the same blob cut three bytes short |
+| `attribute_store_edit` | `attribute_store_edit/` | a set of a new name, a set of a name already there, and a remove, each over the two-record blob |
+
+The `attribute_store_edit` input is an operation byte (even sets, odd removes), a name length byte,
+a kind (four bytes, little-endian), a value length (two bytes, little-endian), the name, the value
+and then the blob.

@@ -10,8 +10,9 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the interfaces note, the
-terminal and the blank test disk. The
+the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the
+interfaces note, the terminal and the blank test disk.
+The list goes on with the block protocol and the file protocol. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -116,19 +117,15 @@ definition, so a number cannot mean two things on the two sides of the system ca
   outside the band `is_plausible` accepts; a writer with no believable rate writes
   `UNKNOWN_RATE_PAGE`. `CounterFrequencyPage::read` decodes the bytes and refuses an unknown rate,
   a page of another version and a rate outside the band apart. `CounterFrequencyPage::new` is
-  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`. A writer zeroes the rest of the frame, a reader
-  ignores it, and defining a field there raises the breaking part of the version. `TickScale` turns ticks into
-  nanoseconds without a division. The module keeps its own `INTERFACE_ID` (9) and `VERSION` (1.0),
-  which covers the layout, the band and both addresses and which the crate's `VERSION` does not
-  cover, and pins them in its own tests.
+  unsafe, names the page at the fixed address, and exists only on `x86_64` and `riscv64`.
+  `TickScale` turns ticks into nanoseconds without a division. The module keeps its own
+  `INTERFACE_ID` (9) and `VERSION` (1.0), which cover the layout, the band and both addresses.
 - `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
   the slot numbers say where the program finds each capability its spawner endows it with. A
   spawner endows from a manifest, a command-line planner checks a line against one, and the
   program reads its slots from the same numbers, so none of the three keeps a copy that could
-  drift. `narrow_by_verb` narrows a manifest to what one verb needs, so `list` and `install` can
-  be one program that holds different authority per line, and an empty verb table grants nothing a
-  verb chooses. It keeps its own `INTERFACE_ID` (17) and
-  `VERSION` (1.0), which the crate's `VERSION` does not cover, and pins its numbers in its own tests.
+  drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
+  `INTERFACE_ID` (17) and `VERSION` (1.0).
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
@@ -166,6 +163,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
+| `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
+| `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -186,16 +185,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
 `layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
-`counter_frequency`, `grant`, `interfaces_note` and `terminal`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
+`counter_frequency`, `grant`, `interfaces_note`, `terminal`, `block` and `file_system`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
 harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
 the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All sixty-four harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All eighty harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 64 successfully verified harnesses, 0 failures, 64 total.` as its last line.
+A passing run prints `Complete - 80 successfully verified harnesses, 0 failures, 80 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -217,8 +216,9 @@ rustup target add x86_64-unknown-none aarch64-unknown-none-softfloat riscv64imac
 cargo build --lib --target x86_64-unknown-none   # and the other two targets
 ```
 
-The block roster's reader and writer have fuzz targets in `fuzz/`, a workspace of its own that
-`cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
+The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
+walkers over a directory listing, an attribute listing and an attribute store, and the store's
+edits. It is a workspace of its own that `cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
 they start from:
 
 ```sh
@@ -237,6 +237,10 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `program_argument`: a secret on a command line is plain bytes on the page.
 - `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
   page carries no checksum.
+- `file_system`: `GET_VOLUME_STATISTICS` answers about the whole image, and its free count is a
+  forecast. `SYNC` syncs the whole device and does not fence. `directory::explain` renders
+  `Unsupported` as the attribute sentence, though the block protocol answers it when a device
+  cannot flush.
 - A contract module's pinned numbers are not tied to its own `VERSION`: a number changed
   together with its pinned line passes the tests although the module's `VERSION` stayed. Only
   review catches it, until each contract has a record of its own like `pinned-at-version-<N>.txt`.
