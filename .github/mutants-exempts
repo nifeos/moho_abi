@@ -20,23 +20,19 @@ src/rights.rs: replace | with ^ (4 mutants) # the five rights are distinct singl
 src/terminal.rs: replace | with ^ in request # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
 src/terminal.rs: replace < with <= in pack_bytes # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
 src/uart.rs: replace | with ^ in RegisterShape::to_word # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word
-src/block.rs:147 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/block.rs:179 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/block.rs:294 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system.rs:579 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system.rs:627 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system.rs:641 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system.rs:829 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/directory.rs:10 # the shift is of a constant 1 by 0 here, so `<<` and `>>` give the same bit
-src/file_system/directory.rs:46 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/directory.rs:79 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/extended_attribute.rs:64 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/extended_attribute.rs:89 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/verb.rs:140 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/verb.rs:188 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/verb.rs:264 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/verb.rs:274 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/verb.rs:382 # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system/extended_attribute.rs:119 # `i *= 1` from zero never advances, so the zero-byte scan inside the function never ends; no test can bound a loop in the code under test
-src/file_system/extended_attribute.rs:264 # `i *= 1` from zero never advances, so the nibble loop inside the function never ends; no test can bound a loop in the code under test
-src/file_system/extended_attribute.rs:555 # `at *= n` from zero never advances, and `count`, `get` and `set` loop over the walk inside the library, so no test can bound it
+src/block.rs: replace | with ^ # the bits or'd are disjoint, so `|` and `^` build the same word
+src/block.rs: replace | with ^ in request # the bits or'd are disjoint, so `|` and `^` build the same word
+src/block.rs: replace | with ^ in Request::decode # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system.rs: replace | with ^ # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system.rs: replace | with ^ in request # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system.rs: replace | with ^ in pack_handle_and_length # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system.rs: replace | with ^ in reserved_bits # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/directory.rs: replace << with >> # the shift is of a constant 1 by 0 here, so `<<` and `>>` give the same bit
+src/file_system/directory.rs: replace | with ^ (8 mutants) # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/extended_attribute.rs: replace | with ^ in specification # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/extended_attribute.rs: replace | with ^ in reply # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/verb.rs: replace | with ^ in Verb::mutates (2 mutants) # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/verb.rs: replace | with ^ (4 mutants) # the bits or'd are disjoint, so `|` and `^` build the same word
+src/file_system/extended_attribute.rs: replace += with *= in is_valid_name # `i *= 1` from zero never advances, so the zero-byte scan inside the function never ends; no test can bound a loop in the code under test
+src/file_system/extended_attribute.rs: replace += with *= in store::file_name # `i *= 1` from zero never advances, so the nibble loop inside the function never ends; no test can bound a loop in the code under test
+src/file_system/extended_attribute.rs: replace += with *= in store::<impl Iterator for Records<'a>>::next # `at *= n` from zero never advances, and `count`, `get` and `set` loop over the walk inside the library, so no test can bound it
