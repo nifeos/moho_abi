@@ -108,7 +108,7 @@ fn a_call_is_refused_or_rebuilt_exactly() {
     let operation = first >> 56;
     let low = first & 0x00ff_ffff_ffff_ffff;
     let valid = match operation {
-        1 => second == 0 && low >= 1 && low <= 64,
+        1 => second == 0 && (1..=64).contains(&low),
         2 => second == 0 && low == 0,
         3 => low <= 0xffff_ffff,
         4 => second == 0 && low <= 0xff && low & 0x0f != 0 && low & 0x70 == 0,
@@ -198,7 +198,7 @@ fn a_control_transfer_is_admitted_exactly_by_the_allow_list() {
 fn a_reply_word_is_refused_or_read_back_exactly() {
     let word: u64 = kani::any();
     let status_byte = word & 0xff;
-    let valid = word & !0x0000_ffff_0000_00ff == 0 && status_byte >= 1 && status_byte <= 8;
+    let valid = word & !0x0000_ffff_0000_00ff == 0 && (1..=8).contains(&status_byte);
     match ControlReply::decode(word) {
         Ok(reply) => {
             assert!(valid);
