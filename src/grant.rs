@@ -386,7 +386,9 @@ impl ShortOptions {
             return Err(ShortOptionsError::TooManyLetters);
         }
         let mut out = [0u8; MAXIMUM_DECLARED_SHORT_OPTIONS];
-        // The walks peel one element off the front of a slice, so no counter can stall them.
+        // The walk peels one element off the front of a slice, so no counter can stall it. A letter
+        // seen before is found in a table, not by a second walk, which the prover unrolls badly.
+        let mut seen = [false; 256];
         let mut rest = letters;
         while let [first, tail @ ..] = rest {
             let i = letters.len() - rest.len();
@@ -394,13 +396,10 @@ impl ShortOptions {
             if !l.is_ascii_alphanumeric() {
                 return Err(ShortOptionsError::NotALetterOrDigit { offset: i });
             }
-            let mut earlier = letters.split_at(i).0;
-            while let [before, more @ ..] = earlier {
-                if *before == l {
-                    return Err(ShortOptionsError::RepeatedLetter { offset: i });
-                }
-                earlier = more;
+            if seen[l as usize] {
+                return Err(ShortOptionsError::RepeatedLetter { offset: i });
             }
+            seen[l as usize] = true;
             out[i] = l;
             rest = tail;
         }
