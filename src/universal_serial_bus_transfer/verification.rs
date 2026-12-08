@@ -70,9 +70,9 @@ fn a_slot_declaration_is_accepted_exactly_when_it_is_the_callers_and_fits() {
     let bytes: [u8; 16] = kani::any();
     let endpoints: u32 = kani::any();
     let holding = Holding::new(kani::any(), EndpointSet(endpoints), kani::any());
-    let address = bytes[0];
-    let number = u32::from(address & 0x0f);
-    let held = endpoints & (1 << (number + if address & 0x80 != 0 { 16 } else { 0 })) != 0;
+    let byte = bytes[0];
+    let number = u32::from(byte & 0x0f);
+    let held = endpoints & (1 << (number + if byte & 0x80 != 0 { 16 } else { 0 })) != 0;
     let offset = u64::from(u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]));
     let length = u64::from(u32::from_le_bytes([
         bytes[8], bytes[9], bytes[10], bytes[11],
@@ -85,7 +85,7 @@ fn a_slot_declaration_is_accepted_exactly_when_it_is_the_callers_and_fits() {
         && bytes[14] == 0
         && bytes[15] == 0
         && number != 0
-        && address & 0x70 == 0
+        && byte & 0x70 == 0
         && held
         && length >= 1
         && offset + length <= 131_072;

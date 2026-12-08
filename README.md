@@ -12,7 +12,7 @@ the contracts between programs that ride beside that boundary, each a module wit
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
 the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the
 interfaces note and the terminal.
-The list goes on with the USB transfer interface, the blank test disk, and the block and file protocols. The
+The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk, and the block and file protocols. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -112,8 +112,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
   operation first. A refusal is a `service_error` code in `r0`: `InvalidInput`, `PermissionDenied`,
   `BadState` for the wrong mode or `Busy` for a second parked read. It keeps its own
   `INTERFACE_ID` (25) and `VERSION` (1.0).
-- `universal_serial_bus_transfer` is how a USB class driver has the host controller's owner
-  move bytes on slots declared once.
+- `universal_serial_bus_transfer` lets a USB class driver move bytes through the
+  controller's owner on declared slots.
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes

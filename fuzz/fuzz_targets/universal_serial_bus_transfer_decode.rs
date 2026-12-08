@@ -25,8 +25,8 @@ fuzz_target!(|input: &[u8]| {
     let mut bytes = input;
     let head = take::<7>(&mut bytes);
     let mut endpoints = EndpointSet::new();
-    for address in &head[2..6] {
-        if let Some(endpoint) = EndpointAddress::new(*address) {
+    for byte in &head[2..6] {
+        if let Some(endpoint) = EndpointAddress::new(*byte) {
             endpoints = endpoints.with(endpoint);
         }
     }

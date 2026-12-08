@@ -1,6 +1,6 @@
-//! **The USB transfer interface** (class driver to host server): how a USB class driver that runs
-//! as its own process asks the one process that owns the host controller to move bytes on the
-//! endpoints of the interface it holds.
+//! **The Universal Serial Bus (USB) transfer interface** (class driver to host server): how a
+//! USB class driver that runs as its own process asks the one process that owns the host
+//! controller to move bytes on the endpoints of the interface it holds.
 //!
 //! The host server alone programs the controller. A class driver holds a window, a range of the
 //! memory the controller may reach, and names transfers into it; it never writes the controller's
@@ -10,84 +10,7 @@
 //! layout, the entries and their decoders, the slot declarations and the control-transfer allow-list.
 //! The host server keeps the state (which slot is in flight, which endpoint is halted).
 //!
-//! # The shape: slots declared at setup
-//!
-//! The class driver declares its transfers once, at setup, as up to [`MAXIMUM_SLOTS`] slots. A slot
-//! fixes an endpoint of the caller's own interface (bulk or interrupt), a range in the window's
-//! data pages and a maximum length ([`SlotDeclaration`]). The host server checks each slot once,
-//! then a request names only a slot index and a length ([`TransferRequest`]). Per request the host
-//! server checks that the index is below the declared count, that the slot is idle and that the
-//! length is within the slot's maximum. The slot index is the tag a completion carries back.
-//!
-//! A slot is idle, in flight, or done: done from the moment the host server writes its completion
-//! until the class driver's completion consumer index passes that completion. Only an idle slot
-//! takes a request, so no more than [`MAXIMUM_SLOTS`] completions are ever unread and the
-//! completion ring, of [`RING_ENTRIES`], cannot overflow.
-//!
-//! This is FreeBSD's shape (`usbd_transfer_setup` takes a `struct usb_config` table that fixes
-//! each transfer's endpoint, direction and buffer size, and nothing outside the table can be
-//! started), with queued requests in place of FreeBSD's callbacks, as Fuchsia's
-//! `fuchsia.hardware.usb.endpoint` and Genode's interface session queue them across a process
-//! boundary, each with a cap of 64.
-//!
-//! # The window
-//!
-//! [`WINDOW_PAGES`] pages: one control page, then [`DATA_PAGES`] data pages. The host server fixes
-//! the window's size when it grants it, and never points a transfer at the control page. Every
-//! offset a slot or a control transfer names counts from the first data page. Every number in the
-//! window is little-endian.
-//!
-//! | control page bytes | contents | written by |
-//! |---|---|---|
-//! | 0 to 3 | request producer index | class driver |
-//! | 4 to 7 | request consumer index | host server |
-//! | 8 to 11 | completion producer index | host server |
-//! | 12 to 15 | completion consumer index | class driver |
-//! | 16 to 63 | reserved, zero | |
-//! | 64 to 575 | the request ring: [`RING_ENTRIES`] [`TransferRequest`]s of [`ENTRY_BYTES`] | class driver |
-//! | 576 to 1087 | the completion ring: [`RING_ENTRIES`] [`Completion`]s of [`ENTRY_BYTES`] | host server |
-//! | 1088 to 4095 | reserved, zero | |
-//!
-//! The indices run free and wrap at 2^32; entry `i` of a ring sits at position `i % RING_ENTRIES`
-//! ([`request_entry_offset_bytes`], [`completion_entry_offset_bytes`]). A producer writes an entry,
-//! then its index with release ordering; a consumer reads the index with acquire ordering, then
-//! the entry. The host server reads each index and entry once, into its own memory, before it
-//! checks it, and [`outstanding`] refuses a producer more than [`RING_ENTRIES`] ahead of its
-//! consumer.
-//!
-//! At setup the class driver writes its slot table at the start of the data pages
-//! ([`SLOT_TABLE_OFFSET_BYTES`]): [`SlotDeclaration`]s of [`SLOT_DECLARATION_BYTES`], one per
-//! slot. The host server reads the table once, during [`Operation::SET_UP`], and the bytes are the
-//! class driver's again when the call returns.
-//!
-//! # The calls
-//!
-//! Every call sends two words and blocks for a reply word. The first word carries the
-//! [`Operation`] in bits 63:56 ([`crate::OPERATION_SHIFT`]); [`Request::decode`] reads both words
-//! and refuses a bit an operation does not define. A refused call answers the word of a
-//! [`Code`] ([`DecodeError::code`]).
-//!
-//! - [`Operation::SET_UP`] declares the slots, once.
-//! - [`Operation::DOORBELL`] says requests wait in the request ring. Completions come back in the
-//!   completion ring, and a notification the host server signals says they wait.
-//! - [`Operation::CONTROL`] makes one control transfer on endpoint 0, synchronously, if
-//!   [`ControlTransfer::admit`] allows it.
-//! - [`Operation::CLEAR_HALT`] clears a halted endpoint of the caller's: the host server resets the
-//!   endpoint on the controller and sends `CLEAR_FEATURE(ENDPOINT_HALT)` to the device.
-//! - [`Operation::SET_ALTERNATE_SETTING`] selects an alternate setting of the caller's interface:
-//!   the host server reconfigures the controller's endpoints first, then sends `SET_INTERFACE`.
-//!
-//! The three USB calls answer a [`ControlReply`] word: a [`Status`] and the bytes moved.
-//!
-//! # A stall
-//!
-//! A stall completes the stalled slot with [`Status::Stalled`], and the host server completes every
-//! other slot still queued on that endpoint with [`Status::Cancelled`]. A request that names the
-//! endpoint before the halt is cleared completes with [`Status::Cancelled`] too. The class driver
-//! clears the halt ([`Operation::CLEAR_HALT`]) and submits again. This keeps a status read queued
-//! behind a stalled data stage from reaching an endpoint the device still holds halted, the
-//! bulk-only transport's section 6.7.2. OpenBSD keeps its pipe's queue running after a stall; this
-//! interface stops it.
+#![doc = include_str!("../docs/universal-serial-bus-transfer.md")]
 //!
 //! # Identity
 //!
@@ -277,26 +200,28 @@ pub const fn completion_entry_offset_bytes(index: u32) -> usize {
     COMPLETION_RING_OFFSET_BYTES + (index % RING_ENTRIES) as usize * ENTRY_BYTES
 }
 
-/// **An endpoint address**: the endpoint number in bits 3:0 and the direction in bit 7 (set for
-/// IN, device to host), as USB 2.0 section 9.6.6 spells `bEndpointAddress`.
+/// (`EndpointAddress`, USB 2.0 section 9.6.6) **An endpoint address**: the endpoint number in
+/// bits 3:0 and the direction in bit 7, set for an `IN` endpoint (device to host), as the
+/// specification spells `bEndpointAddress`.
 ///
 /// Endpoint 0 is the control endpoint, which only the host server uses, so [`EndpointAddress::new`]
 /// refuses it along with any address with a bit of 6:4 set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[doc(alias = "bEndpointAddress")]
 pub struct EndpointAddress(u8);
 
 impl EndpointAddress {
-    /// The direction bit: set for IN.
+    /// The direction bit: set for `IN`.
     const IN: u8 = 0x80;
 
     /// **An endpoint address a class driver may name**, or `None` for endpoint 0 or a reserved
     /// bit.
     #[must_use]
-    pub const fn new(address: u8) -> Option<Self> {
-        if address & 0x70 != 0 || address & 0x0f == 0 {
+    pub const fn new(byte: u8) -> Option<Self> {
+        if byte & 0x70 != 0 || byte & 0x0f == 0 {
             return None;
         }
-        Some(Self(address))
+        Some(Self(byte))
     }
 
     /// The address as the device's descriptor spells it.
@@ -311,13 +236,13 @@ impl EndpointAddress {
         self.0 & 0x0f
     }
 
-    /// `true` for an IN endpoint, which moves bytes from the device to the host.
+    /// `true` for an `IN` endpoint, which moves bytes from the device to the host.
     #[must_use]
     pub const fn is_in(self) -> bool {
         self.0 & Self::IN != 0
     }
 
-    /// This endpoint's bit in an [`EndpointSet`]: the number, plus 16 for IN.
+    /// This endpoint's bit in an [`EndpointSet`]: the number, plus 16 for `IN`.
     const fn bit(self) -> u32 {
         1 << (self.number() as u32 + if self.is_in() { 16 } else { 0 })
     }
@@ -415,18 +340,22 @@ impl Holding {
 pub struct SlotDeclaration {
     endpoint: EndpointAddress,
     data_offset: u32,
-    maximum_length: u32,
+    maximum_length_bytes: u32,
 }
 
 impl SlotDeclaration {
-    /// A slot on `endpoint` whose transfers use `maximum_length` bytes from `data_offset` on.
+    /// A slot on `endpoint` whose transfers use `maximum_length_bytes` bytes from `data_offset` on.
     /// [`SlotDeclaration::decode`] is what checks it.
     #[must_use]
-    pub const fn new(endpoint: EndpointAddress, data_offset: u32, maximum_length: u32) -> Self {
+    pub const fn new(
+        endpoint: EndpointAddress,
+        data_offset: u32,
+        maximum_length_bytes: u32,
+    ) -> Self {
         Self {
             endpoint,
             data_offset,
-            maximum_length,
+            maximum_length_bytes,
         }
     }
 
@@ -445,14 +374,14 @@ impl SlotDeclaration {
     /// The most bytes one transfer on the slot moves.
     #[must_use]
     pub const fn maximum_length(self) -> u32 {
-        self.maximum_length
+        self.maximum_length_bytes
     }
 
     /// The declaration's bytes.
     #[must_use]
     pub const fn encode(self) -> [u8; SLOT_DECLARATION_BYTES] {
         let offset = self.data_offset.to_le_bytes();
-        let length = self.maximum_length.to_le_bytes();
+        let length = self.maximum_length_bytes.to_le_bytes();
         [
             self.endpoint.0,
             0,
@@ -496,26 +425,26 @@ impl SlotDeclaration {
             return Err(SlotError::ReservedBytesSet);
         }
         let Some(endpoint) = EndpointAddress::new(bytes[0]) else {
-            return Err(SlotError::NotAnEndpoint { address: bytes[0] });
+            return Err(SlotError::NotAnEndpoint { byte: bytes[0] });
         };
         if !holding.endpoints.contains(endpoint) {
             return Err(SlotError::EndpointNotHeld { endpoint });
         }
         let data_offset = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-        let maximum_length = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
-        if maximum_length == 0 {
+        let maximum_length_bytes = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
+        if maximum_length_bytes == 0 {
             return Err(SlotError::ZeroLength);
         }
-        if !range_fits(data_offset, maximum_length) {
+        if !range_fits(data_offset, maximum_length_bytes) {
             return Err(SlotError::OutsideData {
                 data_offset,
-                maximum_length,
+                maximum_length_bytes,
             });
         }
         Ok(Self {
             endpoint,
             data_offset,
-            maximum_length,
+            maximum_length_bytes,
         })
     }
 }
@@ -536,7 +465,7 @@ pub enum SlotError {
     #[non_exhaustive]
     NotAnEndpoint {
         /// The byte as declared.
-        address: u8,
+        byte: u8,
     },
     /// The endpoint is not a bulk or interrupt endpoint of the caller's interface.
     #[non_exhaustive]
@@ -552,7 +481,7 @@ pub enum SlotError {
         /// The data offset declared.
         data_offset: u32,
         /// The maximum length declared.
-        maximum_length: u32,
+        maximum_length_bytes: u32,
     },
 }
 
@@ -562,10 +491,10 @@ impl core::fmt::Display for SlotError {
             SlotError::ReservedBytesSet => {
                 formatter.write_str("a reserved byte of the slot declaration is not zero")
             }
-            SlotError::NotAnEndpoint { address } => {
+            SlotError::NotAnEndpoint { byte } => {
                 write!(
                     formatter,
-                    "{address:#04x} is not an endpoint a class driver may name"
+                    "{byte:#04x} is not an endpoint a class driver may name"
                 )
             }
             SlotError::EndpointNotHeld { endpoint } => write!(
@@ -576,10 +505,10 @@ impl core::fmt::Display for SlotError {
             SlotError::ZeroLength => formatter.write_str("the slot's maximum length is zero"),
             SlotError::OutsideData {
                 data_offset,
-                maximum_length,
+                maximum_length_bytes,
             } => write!(
                 formatter,
-                "{maximum_length} bytes from offset {data_offset} run past the {DATA_BYTES} \
+                "{maximum_length_bytes} bytes from offset {data_offset} run past the {DATA_BYTES} \
                  bytes of data pages"
             ),
         }
@@ -595,18 +524,18 @@ impl core::error::Error for SlotError {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TransferRequest {
     slot: u8,
-    length: u32,
+    length_bytes: u32,
 }
 
 impl TransferRequest {
-    /// A request on `slot` for `length` bytes, or `None` when `slot` is not below
+    /// A request on `slot` for `length_bytes` bytes, or `None` when `slot` is not below
     /// [`MAXIMUM_SLOTS`].
     #[must_use]
-    pub const fn new(slot: u8, length: u32) -> Option<Self> {
+    pub const fn new(slot: u8, length_bytes: u32) -> Option<Self> {
         if slot as usize >= MAXIMUM_SLOTS {
             return None;
         }
-        Some(Self { slot, length })
+        Some(Self { slot, length_bytes })
     }
 
     /// The slot index.
@@ -615,18 +544,25 @@ impl TransferRequest {
         self.slot
     }
 
-    /// The length to move.
+    /// The length in bytes to move.
     #[must_use]
     pub const fn length(self) -> u32 {
-        self.length
+        self.length_bytes
     }
 
     /// The entry's bytes.
     #[must_use]
     pub const fn encode(self) -> [u8; ENTRY_BYTES] {
-        let length = self.length.to_le_bytes();
+        let length_bytes = self.length_bytes.to_le_bytes();
         [
-            self.slot, 0, 0, 0, length[0], length[1], length[2], length[3],
+            self.slot,
+            0,
+            0,
+            0,
+            length_bytes[0],
+            length_bytes[1],
+            length_bytes[2],
+            length_bytes[3],
         ]
     }
 
@@ -642,8 +578,8 @@ impl TransferRequest {
         if bytes[1] | bytes[2] | bytes[3] != 0 {
             return Err(EntryError::ReservedBytesSet);
         }
-        let length = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-        match Self::new(bytes[0], length) {
+        let length_bytes = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+        match Self::new(bytes[0], length_bytes) {
             Some(request) => Ok(request),
             None => Err(EntryError::SlotOutOfRange { slot: bytes[0] }),
         }
@@ -663,14 +599,15 @@ pub enum Status {
     Stalled = 2,
     /// The device sent more than the transfer could take.
     Babble = 3,
-    /// The bus failed the transaction (a CRC, timeout or bit-stuffing error, for example).
+    /// The bus failed the transaction (a cyclic redundancy check (CRC), timeout or bit-stuffing
+    /// error, for example).
     TransactionError = 4,
     /// The transfer did not finish in its time.
     Timeout = 5,
     /// The device is no longer attached.
     DeviceGone = 6,
-    /// The host server cancelled the transfer, because an earlier one on the endpoint stalled.
-    Cancelled = 7,
+    /// The host server canceled the transfer, because an earlier one on the endpoint stalled.
+    Canceled = 7,
     /// The host server would not make the transfer: a request it refuses, or a control transfer
     /// outside the allow-list.
     Refused = 8,
@@ -699,7 +636,7 @@ const fn status(value: u8) -> Result<Status, EntryError> {
         4 => Status::TransactionError,
         5 => Status::Timeout,
         6 => Status::DeviceGone,
-        7 => Status::Cancelled,
+        7 => Status::Canceled,
         8 => Status::Refused,
         _ => return Err(EntryError::UnknownStatus { value }),
     })
@@ -1008,7 +945,7 @@ impl Request {
             4 => match EndpointAddress::new(low as u8) {
                 Some(endpoint) => Request::ClearHalt { endpoint },
                 None => {
-                    return Err(DecodeError::NotAnEndpoint { address: low as u8 });
+                    return Err(DecodeError::NotAnEndpoint { byte: low as u8 });
                 }
             },
             _ => Request::SetAlternateSetting {
@@ -1046,7 +983,7 @@ pub enum DecodeError {
     #[non_exhaustive]
     NotAnEndpoint {
         /// The address as sent.
-        address: u8,
+        byte: u8,
     },
 }
 
@@ -1087,10 +1024,10 @@ impl core::fmt::Display for DecodeError {
                     "slot count {count} is outside 1..={MAXIMUM_SLOTS}"
                 )
             }
-            DecodeError::NotAnEndpoint { address } => {
+            DecodeError::NotAnEndpoint { byte } => {
                 write!(
                     formatter,
-                    "{address:#04x} is not an endpoint a class driver may name"
+                    "{byte:#04x} is not an endpoint a class driver may name"
                 )
             }
         }
@@ -1108,19 +1045,25 @@ pub struct SetupPacket {
     request: u8,
     value: u16,
     index: u16,
-    length: u16,
+    length_bytes: u16,
 }
 
 impl SetupPacket {
     /// A setup packet of the five fields.
     #[must_use]
-    pub const fn new(request_type: u8, request: u8, value: u16, index: u16, length: u16) -> Self {
+    pub const fn new(
+        request_type: u8,
+        request: u8,
+        value: u16,
+        index: u16,
+        length_bytes: u16,
+    ) -> Self {
         Self {
             request_type,
             request,
             value,
             index,
-            length,
+            length_bytes,
         }
     }
 
@@ -1134,7 +1077,7 @@ impl SetupPacket {
             request: bytes[1],
             value: u16::from_le_bytes([bytes[2], bytes[3]]),
             index: u16::from_le_bytes([bytes[4], bytes[5]]),
-            length: u16::from_le_bytes([bytes[6], bytes[7]]),
+            length_bytes: u16::from_le_bytes([bytes[6], bytes[7]]),
         }
     }
 
@@ -1143,7 +1086,7 @@ impl SetupPacket {
     pub const fn to_word(self) -> u64 {
         let value = self.value.to_le_bytes();
         let index = self.index.to_le_bytes();
-        let length = self.length.to_le_bytes();
+        let length_bytes = self.length_bytes.to_le_bytes();
         u64::from_le_bytes([
             self.request_type,
             self.request,
@@ -1151,8 +1094,8 @@ impl SetupPacket {
             value[1],
             index[0],
             index[1],
-            length[0],
-            length[1],
+            length_bytes[0],
+            length_bytes[1],
         ])
     }
 
@@ -1180,10 +1123,10 @@ impl SetupPacket {
         self.index
     }
 
-    /// `wLength`, the data stage's length.
+    /// `wLength`, the data stage's length in bytes.
     #[must_use]
     pub const fn length(self) -> u16 {
-        self.length
+        self.length_bytes
     }
 }
 
@@ -1262,7 +1205,7 @@ impl ControlTransfer {
                 (GET_STATUS, 1 | 2) => {
                     matches!(direction, Direction::In)
                         && setup.value == 0
-                        && setup.length == 2
+                        && setup.length_bytes == 2
                         && if recipient == 1 {
                             own_interface
                         } else {
@@ -1289,7 +1232,7 @@ impl ControlTransfer {
         if !allowed {
             return Err(ControlRefusal::NotTheCallers);
         }
-        if !range_fits(data_offset, setup.length as u32) {
+        if !range_fits(data_offset, setup.length_bytes as u32) {
             return Err(ControlRefusal::OutsideData);
         }
         Ok(Self {

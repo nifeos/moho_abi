@@ -46,7 +46,7 @@ pinned_contract! {
     crate::universal_serial_bus_transfer::Status::TransactionError as i128 => 4,
     crate::universal_serial_bus_transfer::Status::Timeout as i128 => 5,
     crate::universal_serial_bus_transfer::Status::DeviceGone as i128 => 6,
-    crate::universal_serial_bus_transfer::Status::Cancelled as i128 => 7,
+    crate::universal_serial_bus_transfer::Status::Canceled as i128 => 7,
     crate::universal_serial_bus_transfer::Status::Refused as i128 => 8,
 }
 
@@ -85,11 +85,12 @@ impl Inputs {
     }
 }
 
-/// The holding the tests use: interface 2, bulk OUT 1, bulk IN 2 and interrupt IN 3.
+/// The holding the tests use: interface 2, bulk `OUT` 1, bulk `IN` 2 and interrupt
+/// `IN` 3.
 fn holding(every_interface: bool) -> Holding {
     let mut endpoints = EndpointSet::new();
-    for address in [0x01, 0x82, 0x83] {
-        endpoints = endpoints.with(EndpointAddress::new(address).unwrap());
+    for byte in [0x01, 0x82, 0x83] {
+        endpoints = endpoints.with(EndpointAddress::new(byte).unwrap());
     }
     Holding::new(2, endpoints, every_interface)
 }
@@ -156,7 +157,7 @@ fn every_endpoint_byte_is_judged_by_the_specification() {
     }
 }
 
-/// **An endpoint set holds exactly what was put in it**: IN 1 and OUT 1 are two endpoints.
+/// **An endpoint set holds exactly what was put in it**: `IN` 1 and `OUT` 1 are two endpoints.
 #[test]
 fn an_endpoint_set_tells_the_directions_apart() {
     let in_one = EndpointAddress::new(0x81).unwrap();
@@ -309,7 +310,7 @@ fn a_slot_declaration_reads_back_and_refuses_in_order() {
     endpoint_zero[0] = 0x80;
     assert_eq!(
         SlotDeclaration::decode(endpoint_zero, &held),
-        Err(SlotError::NotAnEndpoint { address: 0x80 })
+        Err(SlotError::NotAnEndpoint { byte: 0x80 })
     );
     let not_held = SlotDeclaration::new(EndpointAddress::new(0x02).unwrap(), 0, 1);
     assert_eq!(
@@ -333,7 +334,7 @@ fn a_slot_declaration_reads_back_and_refuses_in_order() {
         SlotDeclaration::decode(SlotDeclaration::new(bulk_in, 1, 131_072).encode(), &held),
         Err(SlotError::OutsideData {
             data_offset: 1,
-            maximum_length: 131_072
+            maximum_length_bytes: 131_072
         })
     );
     assert_eq!(
@@ -343,7 +344,7 @@ fn a_slot_declaration_reads_back_and_refuses_in_order() {
         ),
         Err(SlotError::OutsideData {
             data_offset: u32::MAX,
-            maximum_length: u32::MAX
+            maximum_length_bytes: u32::MAX
         }),
         "an offset and length whose 32-bit sum wraps are refused"
     );
@@ -477,11 +478,11 @@ fn a_refused_call_carries_its_code() {
     );
     assert_eq!(
         Request::decode(0x0400_0000_0000_0080, 0),
-        Err(DecodeError::NotAnEndpoint { address: 0x80 })
+        Err(DecodeError::NotAnEndpoint { byte: 0x80 })
     );
     for refusal in [
         DecodeError::SlotCountOutOfRange { count: 0 },
-        DecodeError::NotAnEndpoint { address: 0 },
+        DecodeError::NotAnEndpoint { byte: 0 },
     ] {
         assert_eq!(refusal.code(), Code::InvalidInput);
         assert!(!refusal.to_string().is_empty());
@@ -548,7 +549,7 @@ fn a_setup_packet_is_its_wire_bytes() {
 
 /// The allow-list as [`ControlTransfer::admit`]'s documentation states it, written out here
 /// independently, for the holding [`holding`] builds.
-fn allowed_by_the_documentation(setup: SetupPacket, every_interface: bool) -> bool {
+fn is_allowed_by_the_documentation(setup: SetupPacket, every_interface: bool) -> bool {
     let kind = (setup.request_type() >> 5) & 3;
     let recipient = setup.request_type() & 0x1f;
     let device_to_host = setup.request_type() & 0x80 != 0;
@@ -687,7 +688,7 @@ fn any_control_transfer_is_judged_by_the_documented_allow_list() {
             _ => inputs.next() as u32,
         };
         let fits = u64::from(offset) + u64::from(setup.length()) <= 131_072;
-        let expected = allowed_by_the_documentation(setup, every_interface) && fits;
+        let expected = is_allowed_by_the_documentation(setup, every_interface) && fits;
         match ControlTransfer::admit(setup, offset, &held) {
             Ok(transfer) => {
                 assert!(expected, "{setup:?} at {offset}");
@@ -747,7 +748,7 @@ fn every_refusal_displays() {
         }
         .to_string(),
         SlotError::ReservedBytesSet.to_string(),
-        SlotError::NotAnEndpoint { address: 0 }.to_string(),
+        SlotError::NotAnEndpoint { byte: 0 }.to_string(),
         SlotError::EndpointNotHeld {
             endpoint: EndpointAddress::new(1).unwrap(),
         }
@@ -755,7 +756,7 @@ fn every_refusal_displays() {
         SlotError::ZeroLength.to_string(),
         SlotError::OutsideData {
             data_offset: 1,
-            maximum_length: 131_072,
+            maximum_length_bytes: 131_072,
         }
         .to_string(),
         EntryError::ReservedBytesSet.to_string(),
