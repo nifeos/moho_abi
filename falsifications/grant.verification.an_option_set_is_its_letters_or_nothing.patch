@@ -1,18 +1,18 @@
 Falsifies `moho_abi::grant::verification::an_option_set_is_its_letters_or_nothing`.
 
-The defect: the duplicate scan stops one letter short, so a letter repeated right after itself, as in `aa`, is accepted.
+The defect: the table forgets the first letter, so a letter repeated right after the first, as in `aa`, is accepted.
 
 Expected to fail: the harness's `assert!(lawful)` on an accepted set.
 
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -394,7 +394,7 @@
-             if !l.is_ascii_alphanumeric() {
-                 return Err(ShortOptionsError::NotALetterOrDigit { offset: i });
+@@ -399,7 +399,7 @@
+             if seen[l as usize] {
+                 return Err(ShortOptionsError::RepeatedLetter { offset: i });
              }
--            let mut earlier = letters.split_at(i).0;
-+            let mut earlier = letters.split_at(i.saturating_sub(1)).0;
-             while let [before, more @ ..] = earlier {
-                 if *before == l {
-                     return Err(ShortOptionsError::RepeatedLetter { offset: i });
+-            seen[l as usize] = true;
++            seen[l as usize] = i > 0;
+             out[i] = l;
+             rest = tail;
+         }
