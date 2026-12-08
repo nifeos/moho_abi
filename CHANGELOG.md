@@ -17,6 +17,14 @@ sentence beside it.
 - Add the `environment` module, the page that carries a process's time zone, locale and terminal
   type, folded from its own crate. It keeps its interface id 13 and its version 1.0, which the
   crate's `VERSION` does not cover.
+- Add the `terminal` module, the terminal's request and reply words, badges and swap messages,
+  folded from its own crate so the terminal and its clients share this crate. It keeps its
+  interface id 25 and its version 1.0, which the crate's `VERSION` does not cover.
+- Answer a refused terminal request with a `service_error` code, which `DecodeError::code` names
+  for a refused first word, in place of the word `BAD_REQUEST`, which no longer exists. Make
+  `Request::decode` refuse an unknown operation before a reserved bit.
+- Add the `service_error` codes `BadState` (-276) and `Busy` (-277), the refusals of a valid
+  request that the object's state or an outstanding operation forbids.
 - Add the `byte_sink` module, the framing a writer sends bytes to a sink in, folded from its own
   crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
   cover. A contract module's scan now reads each variant of a public enum with an integer

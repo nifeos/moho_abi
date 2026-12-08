@@ -1,7 +1,7 @@
 use super::{Code, Decoded, FIRST_SERVICE_CODE, LAST_SERVICE_CODE};
 
 /// Every code in table order, with its ruled number.
-const TABLE: [(Code, i64); 20] = [
+const TABLE: [(Code, i64); 22] = [
     (Code::PermissionDenied, -256),
     (Code::NotFound, -257),
     (Code::InputOutputError, -258),
@@ -22,6 +22,8 @@ const TABLE: [(Code, i64); 20] = [
     (Code::FilesystemLoop, -273),
     (Code::AttributeNotFound, -274),
     (Code::UnknownOperation, -275),
+    (Code::BadState, -276),
+    (Code::Busy, -277),
 ];
 
 /// **The numbers run down from -256 without a gap**, and each code's word decodes back to it.

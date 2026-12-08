@@ -78,7 +78,7 @@ macro_rules! pinned_value {
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
-/// [`interfaces_note`], [`blank_disk`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
+/// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
 /// this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -344,7 +344,7 @@ pub mod uart;
 pub mod layout;
 
 /// **Where a message contract puts its operation**: bits 63 to 56, the top byte of a request's
-/// first word. Each message contract of this crate ([`byte_sink`], `clock` and [`entropy`]) puts
+/// first word. Each message contract of this crate ([`byte_sink`], `clock`, [`entropy`] and [`terminal`]) puts
 /// its `Operation` there, so a receiver finds the operation of any of their requests the same way.
 /// Each of those modules' `VERSION` covers this position, as it covers every field of its words.
 /// This crate's [`VERSION`] does not, because the kernel carries a message's words without reading
@@ -438,6 +438,8 @@ pub mod grant;
 pub mod blank_disk;
 
 pub mod partition_type;
+
+pub mod terminal;
 
 #[cfg(target_has_atomic = "64")]
 pub mod clock;
