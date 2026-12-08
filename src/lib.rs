@@ -78,7 +78,7 @@ macro_rules! pinned_value {
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
-/// [`interfaces_note`], [`blank_disk`], [`terminal`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
+/// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
 /// this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -365,6 +365,8 @@ pub mod service_error;
 
 pub mod program_argument;
 
+pub mod block;
+
 pub mod block_roster;
 
 pub mod byte_sink;
@@ -374,6 +376,9 @@ pub mod counter_frequency;
 pub mod entropy;
 
 pub mod environment;
+
+#[doc(alias = "fs")]
+pub mod file_system;
 
 pub mod interfaces_note;
 

@@ -1,0 +1,18 @@
+Falsifies `moho_abi::file_system::verification::a_directory_entry_kind_round_trips`.
+
+The defect: a kind byte no kind defines is read as `Kind::Other` instead of being refused.
+
+Expected to fail: `assert!(record[0] <= 3)`.
+
+diff --git a/src/file_system/directory_entry.rs b/src/file_system/directory_entry.rs
+--- a/src/file_system/directory_entry.rs
++++ b/src/file_system/directory_entry.rs
+@@ -32,7 +32,7 @@
+             1 => Some(Self::Directory),
+             2 => Some(Self::SymbolicLink),
+             3 => Some(Self::Other),
+-            _ => None,
++            _ => Some(Self::Other),
+         }
+     }
+ }
