@@ -6,10 +6,10 @@ meaning would be read by this host server as if it were zero, and the class driv
 Expected to fail: the harness's `assert!(valid)`, on an entry with byte 3 set.
 
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
-index 1bbd13c..531b369 100644
+index 9aa24b7..cd461ba 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
-@@ -636,7 +636,7 @@ impl TransferRequest {
+@@ -575,7 +575,7 @@ impl TransferRequest {
      /// [`EntryError::ReservedBytesSet`] when byte 1, 2 or 3 is not zero, then
      /// [`EntryError::SlotOutOfRange`] when the slot index is not below [`MAXIMUM_SLOTS`].
      pub const fn decode(bytes: [u8; ENTRY_BYTES]) -> Result<Self, EntryError> {
@@ -17,4 +17,4 @@ index 1bbd13c..531b369 100644
 +        if bytes[1] | bytes[2] != 0 {
              return Err(EntryError::ReservedBytesSet);
          }
-         let length = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+         let length_bytes = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
