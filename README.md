@@ -11,8 +11,8 @@ codes, the rights bits, the shapes of the replies and the user address-space lay
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
 the wall-clock page, the entropy service, the counter frequency page, the grant declarations, the
-interfaces note, the terminal, the USB transfer interface and the blank test disk.
-The list goes on with the block protocol and the file protocol. The
+interfaces note and the terminal.
+The list goes on with the USB transfer interface, the blank test disk, and the block and file protocols. The
 crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
@@ -112,13 +112,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
   operation first. A refusal is a `service_error` code in `r0`: `InvalidInput`, `PermissionDenied`,
   `BadState` for the wrong mode or `Busy` for a second parked read. It keeps its own
   `INTERFACE_ID` (25) and `VERSION` (1.0).
-- `universal_serial_bus_transfer` is how a USB class driver in its own process asks the process
-  that owns the host controller to move bytes. The driver declares its transfers once, as slots
-  of an endpoint, a data range and a maximum length, which `SlotDeclaration::decode` checks against
-  the endpoints it holds; a `TransferRequest` then names only a slot and a length, and a
-  `Completion` names the slot back with a `Status`, where an unknown value is an error.
-  `ControlTransfer::admit` is the allow-list of control transfers a driver may ask for. It keeps
-  its own `INTERFACE_ID` (27) and `VERSION` (1.0).
+- `universal_serial_bus_transfer` is how a USB class driver has the host controller's owner
+  move bytes on slots declared once.
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
@@ -169,7 +164,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `interfaces_note` | the interfaces note and its decoder |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
-| `universal_serial_bus_transfer` | the USB transfer interface: the window's layout, `outstanding`, `SlotDeclaration`, `TransferRequest`, `Completion`, `Status`, `Operation`, `Request::decode`, `ControlTransfer::admit`, `ControlReply` and their errors |
+| `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
