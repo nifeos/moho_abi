@@ -211,3 +211,27 @@ The terminal's words are machine-checked by Kani harnesses in `src/terminal/veri
 
 No proof covers what a terminal does with a request in its state, such as answering `BadState`
 for the wrong mode or `Busy` for a second parked read: the server that holds the state does that.
+
+## `universal_serial_bus_transfer`
+
+Every value a class driver controls is machine-checked by Kani harnesses in
+`src/universal_serial_bus_transfer/verification.rs`, each against a rule written from the
+documentation rather than from the crate's code:
+
+- `outstanding` refuses exactly a producer more than 64 entries ahead of its consumer, across the
+  wrap, and every ring entry's offset lies inside its ring;
+- `TransferRequest::decode` and `Completion::decode` accept exactly the entries with their reserved
+  bytes zero, a slot below 64 and, for a completion, a status of 1 to 8, and an accepted entry
+  encodes back to its bytes;
+- `SlotDeclaration::decode` accepts exactly a declaration of an endpoint the caller holds, with a
+  length of at least 1 and a range inside the data pages, for any holding;
+- `Request::decode` accepts exactly the words the operations define, and the builders rebuild an
+  accepted call to the same two words;
+- `ControlTransfer::admit` admits exactly the allow-list, with the data stage inside the data
+  pages, for any setup packet, offset and holding;
+- `ControlReply::decode` reads exactly the defined reply words, and a word with bit 63 set is
+  always a refusal.
+
+No proof covers the host server's state: that a slot takes a request only when idle, that a stall
+cancels the endpoint's queue, or that the indices are read once. The host server that holds the
+state proves those.

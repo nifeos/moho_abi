@@ -1,0 +1,22 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_slot_declaration_is_accepted_exactly_when_it_is_the_callers_and_fits`.
+
+The defect: a slot's endpoint is not checked against the caller's holding. A class driver could then
+declare a slot on another driver's endpoint and read or write that driver's device traffic, which is
+the one thing the host server's checks exist to stop.
+
+Expected to fail: the harness's `assert!(valid)`, on a declaration whose endpoint is not held.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..ea8b0de 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -495,9 +495,6 @@ impl SlotDeclaration {
+         let Some(endpoint) = EndpointAddress::new(bytes[0]) else {
+             return Err(SlotError::NotAnEndpoint { address: bytes[0] });
+         };
+-        if !holding.endpoints.contains(endpoint) {
+-            return Err(SlotError::EndpointNotHeld { endpoint });
+-        }
+         let data_offset = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+         let maximum_length = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
+         if maximum_length == 0 {

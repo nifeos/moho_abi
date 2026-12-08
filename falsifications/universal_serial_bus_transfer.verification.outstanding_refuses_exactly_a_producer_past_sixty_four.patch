@@ -1,0 +1,20 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::outstanding_refuses_exactly_a_producer_past_sixty_four`.
+
+The defect: `outstanding` lets a producer 65 entries ahead through. The host server would then read
+one request entry the class driver is still writing, the ring's position 0 read twice.
+
+Expected to fail: the harness's `assert!(distance <= 64)`, at a distance of 65.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..3f23370 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -230,7 +230,7 @@ const _: () = {
+ /// ```
+ pub const fn outstanding(producer: u32, consumer: u32) -> Result<u32, RingError> {
+     let waiting = producer.wrapping_sub(consumer);
+-    if waiting > RING_ENTRIES {
++    if waiting > RING_ENTRIES + 1 {
+         return Err(RingError::ProducerTooFarAhead { producer, consumer });
+     }
+     Ok(waiting)

@@ -65,4 +65,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "universal_serial_bus_transfer_decode"
+path = "fuzz_targets/universal_serial_bus_transfer_decode.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]

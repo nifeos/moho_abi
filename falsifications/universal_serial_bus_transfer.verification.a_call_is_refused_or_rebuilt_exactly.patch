@@ -1,0 +1,20 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_call_is_refused_or_rebuilt_exactly`.
+
+The defect: a setup for zero slots is accepted. The host server would then mark the window set up
+with nothing a request can name, and refuse every later setup that would correct it.
+
+Expected to fail: the harness's `assert!(valid)`, on the setup word with count 0.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..84270fa 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -990,7 +990,7 @@ impl Request {
+         let low = first_word & defined_low;
+         Ok(match operation.0 {
+             1 => {
+-                if low < 1 || low > MAXIMUM_SLOTS as u64 {
++                if low > MAXIMUM_SLOTS as u64 {
+                     return Err(DecodeError::SlotCountOutOfRange { count: low as u8 });
+                 }
+                 Request::SetUp {
