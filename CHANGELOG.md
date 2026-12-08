@@ -20,6 +20,10 @@ sentence beside it.
 - Add the `terminal` module, the terminal's request and reply words, badges and swap messages,
   folded from its own crate so the terminal and its clients share this crate. It keeps its
   interface id 25 and its version 1.0, which the crate's `VERSION` does not cover.
+- Add the `universal_serial_bus_transfer` module, the Universal Serial Bus (USB) transfer interface between a class
+  driver and the host server: the window's layout, slots declared once at setup, request and
+  completion entries, the status byte and the control-transfer allow-list. Its interface id is 27
+  and its version 1.0, which the crate's `VERSION` does not cover.
 - Answer a refused terminal request with a `service_error` code, which `DecodeError::code` names
   for a refused first word, in place of the word `BAD_REQUEST`, which no longer exists. Make
   `Request::decode` refuse an unknown operation before a reserved bit.

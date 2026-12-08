@@ -1,0 +1,19 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_request_entry_is_refused_or_read_back_exactly`.
+
+The defect: a request entry's reserved byte 3 is ignored. A later version that gives the byte a
+meaning would be read by this host server as if it were zero, and the class driver could not tell.
+
+Expected to fail: the harness's `assert!(valid)`, on an entry with byte 3 set.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -575,7 +575,7 @@ impl TransferRequest {
+     /// [`EntryError::ReservedBytesSet`] when byte 1, 2 or 3 is not zero, then
+     /// [`EntryError::SlotOutOfRange`] when the slot index is not below [`MAXIMUM_SLOTS`].
+     pub const fn decode(bytes: [u8; ENTRY_BYTES]) -> Result<Self, EntryError> {
+-        if bytes[1] | bytes[2] | bytes[3] != 0 {
++        if bytes[1] | bytes[2] != 0 {
+             return Err(EntryError::ReservedBytesSet);
+         }
+         let length_bytes = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);

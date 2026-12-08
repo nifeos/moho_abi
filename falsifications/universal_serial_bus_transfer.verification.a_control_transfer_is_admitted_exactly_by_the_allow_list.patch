@@ -1,0 +1,22 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_control_transfer_is_admitted_exactly_by_the_allow_list`.
+
+The defect: the high byte of `wIndex` is dropped before it is compared with the caller's interface
+number. A class request with `wIndex` 0x0102 then passes as one to interface 2, and the device reads
+the whole word, so a driver of interface 2 could address what the device puts behind 0x0102.
+
+Expected to fail: the harness's `assert!(listed && fits)`, on a class request whose `wIndex` has a
+high byte set.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..d8533a6 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -1245,7 +1245,7 @@ impl ControlTransfer {
+         };
+         let recipient = request_type & 0x1f;
+         let index = setup.index;
+-        let own_interface = index == holding.interface_number as u16;
++        let own_interface = index as u8 == holding.interface_number;
+         let own_endpoint = index <= 0xff
+             && match EndpointAddress::new(index as u8) {
+                 Some(endpoint) => holding.endpoints.contains(endpoint),

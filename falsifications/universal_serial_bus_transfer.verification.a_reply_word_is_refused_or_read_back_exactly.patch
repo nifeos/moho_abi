@@ -1,0 +1,21 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_reply_word_is_refused_or_read_back_exactly`.
+
+The defect: a reply word with bit 63 set is not read as a refusal. The class driver would see the
+host server's error code as an undefined reply instead of the code it carries.
+
+Expected to fail: the harness's last `assert!`, on a word with bit 63 set.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..e3dbf74 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -1404,9 +1404,6 @@ impl ControlReply {
+     /// answered the call's words with), then [`ReplyError::ReservedBitsSet`] for a bit
+     /// [`ControlReply`] does not define, then [`ReplyError::UnknownStatus`].
+     pub const fn decode(word: u64) -> Result<Self, ReplyError> {
+-        if word >> 63 != 0 {
+-            return Err(ReplyError::Refused { word: word as i64 });
+-        }
+         if word & !REPLY_BITS != 0 {
+             return Err(ReplyError::ReservedBitsSet {
+                 bits: word & !REPLY_BITS,

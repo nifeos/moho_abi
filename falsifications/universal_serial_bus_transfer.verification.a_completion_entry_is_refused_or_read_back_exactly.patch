@@ -1,0 +1,20 @@
+Falsifies `moho_abi::universal_serial_bus_transfer::verification::a_completion_entry_is_refused_or_read_back_exactly`.
+
+The defect: a completion entry's reserved byte 3 is ignored, so a class driver reads an entry from a
+newer host server as if the byte meant nothing.
+
+Expected to fail: the harness's `assert!(valid)`, on an entry with byte 3 set.
+
+diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
+index 1bbd13c..7cef3da 100644
+--- a/src/universal_serial_bus_transfer.rs
++++ b/src/universal_serial_bus_transfer.rs
+@@ -769,7 +769,7 @@ impl Completion {
+     /// [`EntryError::UnknownStatus`] when byte 1 is not a [`Status`], and
+     /// [`EntryError::SlotOutOfRange`] when the slot index is not below [`MAXIMUM_SLOTS`].
+     pub const fn decode(bytes: [u8; ENTRY_BYTES]) -> Result<Self, EntryError> {
+-        if bytes[2] | bytes[3] != 0 {
++        if bytes[2] != 0 {
+             return Err(EntryError::ReservedBytesSet);
+         }
+         let status = match status(bytes[1]) {
