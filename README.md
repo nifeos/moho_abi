@@ -128,6 +128,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
   program reads its slots from the same numbers, so none of the three keeps a copy that could
   drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
   `INTERFACE_ID` (17) and `VERSION` (1.0).
+- `current_cpu` (64-bit atomics only), `socket` and `program_start` keep their own `INTERFACE_ID`
+  (10, 19 and 20) and `VERSION`.
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
   version, since its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
@@ -168,6 +170,9 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
+| `current_cpu` | with 64-bit atomics only, the current-CPU page, `build_page`, `publish` and `CurrentCpuPage` |
+| `socket` | the socket protocol's words, port grants and shared frame |
+| `program_start` | how a program starts |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -187,17 +192,16 @@ assert_ne!(Error::NoSuchSlot, Error::Gone);
 ## What is proven
 
 The pinned-values tests carry the compatibility claim for every number. Kani harnesses check
-`layout`, `program_argument`, `block_roster`, `environment`, `byte_sink`, `clock`, `entropy`,
-`counter_frequency`, `grant`, `interfaces_note`, `terminal`, `universal_serial_bus_transfer`, `block` and `file_system`, and loom models check the orderings of `clock`. [docs/proofs.md](docs/proofs.md) states what each module's
-harnesses prove and what no proof covers. A harness lives in its module's `verification.rs`, and
-the loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
+every module with a `verification.rs`, and loom models check the orderings of `clock`.
+[docs/proofs.md](docs/proofs.md) states what each module's harnesses prove and what no proof
+covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All eighty-seven harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All ninety-three harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 87 successfully verified harnesses, 0 failures, 87 total.` as its last line.
+A passing run prints `Complete - 93 successfully verified harnesses, 0 failures, 93 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.

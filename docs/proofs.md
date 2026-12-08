@@ -123,6 +123,29 @@ The counter frequency page is machine-checked by Kani harnesses in
 No proof covers the caller's promise that the kernel maps the page at its address, or that the
 address lies above every program.
 
+## `current_cpu`
+
+The current-CPU page is machine-checked by Kani harnesses in `src/current_cpu/verification.rs`:
+
+- over every 32-byte frame, each reader answers `Ok` exactly when the magic matches and its word is
+  a real answer: the CPU when it is neither `UNSCHEDULED` nor at or past `CPU_ID_BOUND`, the
+  allowance and the tick when they are nonzero;
+- a page built for any allowance and any tick, each present or absent, reads them back, and reads
+  the CPU as unknown until a `publish`.
+
+No proof covers the caller's promise that the pointer names a mapped page, which Kani cannot see.
+
+## `socket`
+
+The socket protocol is machine-checked by Kani harnesses in `src/socket/verification.rs`:
+
+- for any bounds and any port, a listen grant admits the port exactly when the low bound is a port
+  and the port lies between the bounds, and grants no User Datagram Protocol (UDP) port;
+- a UDP bind grant does the same for its own range and grants no listen port;
+- the word two grants make with `|` answers each question exactly as its own half alone does;
+- for any four octets and any port, `Peer::decode` of `peer_word` gives them back, and refuses a
+  word with a bit above 47 set.
+
 ## `grant`
 
 The grant declarations are machine-checked by Kani harnesses in `src/grant/verification.rs`:

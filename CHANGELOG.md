@@ -95,6 +95,18 @@ sentence beside it.
   `decode_interfaces` becomes `Interfaces::decode`. New names, all provisional:
   `DESCRIPTOR_FORMAT`, `DESCRIPTOR_FORMAT_ONE`, `encode_interfaces_format`,
   `Interfaces::descriptor_format`, `Error::NoFormat` and `Error::UnknownFormat`.
+- Add the `current_cpu` module, the page where a thread reads the core it runs on, its process's
+  core allowance and the scheduler's tick rate, folded from its own crate so the kernel and every
+  reader share this crate. It keeps its interface id 10, its magic `CURRCPU1` and its version 1.0,
+  which the crate's `VERSION` does not cover. Like `clock`, it exists only where the target has
+  64-bit atomics.
+- Add the `socket` module, the socket protocol between a network stack and its clients, folded
+  from its own crate. It keeps its interface id 19 and its version 1.0, which the crate's `VERSION`
+  does not cover. Its operation sits at the crate root's `OPERATION_SHIFT`, so it has no
+  `OPERATION_SHIFT` of its own.
+- Add the `program_start` module (a provisional name), interface 20: the entry registers, the
+  stack and the start words a new thread finds, moved out of the crate root's documentation, and
+  the interface id and version a program declares for them. Its version stays 1.
 
 ## BUGS
 
