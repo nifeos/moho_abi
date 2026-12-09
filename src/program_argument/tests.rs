@@ -80,8 +80,8 @@ fn a_consistently_shortened_header_reads_as_the_shorter_arguments() {
 /// argument whose cost equals what is left fits.
 #[test]
 fn record_cost_and_remaining_room_track_the_pushes() {
-    assert_eq!(record_bytes(0), 4);
-    assert_eq!(record_bytes(10), 14);
+    assert_eq!(record_size_bytes(0), 4);
+    assert_eq!(record_size_bytes(10), 14);
     let mut page = [0; PAGE_BYTES];
     let mut b = PageBuilder::new(&mut page);
     assert_eq!(b.remaining_bytes(), MAXIMUM_RECORDS_BYTES);
@@ -93,7 +93,7 @@ fn record_cost_and_remaining_room_track_the_pushes() {
     assert_eq!(
         b.push(b""),
         Err(BuildPageError::TooLong {
-            record_bytes: 4,
+            record_size_bytes: 4,
             remaining_bytes: 0
         })
     );
@@ -178,7 +178,7 @@ fn the_page_fills_to_capacity_and_refuses_one_byte_more() {
     assert_eq!(
         b.push(b""),
         Err(BuildPageError::TooLong {
-            record_bytes: 4,
+            record_size_bytes: 4,
             remaining_bytes: 0
         })
     );
@@ -195,7 +195,7 @@ fn the_page_fills_to_capacity_and_refuses_one_byte_more() {
     assert_eq!(
         b.push(&[b'x'; MAXIMUM_RECORDS_BYTES - 3]),
         Err(BuildPageError::TooLong {
-            record_bytes: MAXIMUM_RECORDS_BYTES + 1,
+            record_size_bytes: MAXIMUM_RECORDS_BYTES + 1,
             remaining_bytes: MAXIMUM_RECORDS_BYTES
         })
     );
@@ -215,7 +215,7 @@ fn a_refused_argument_refuses_the_whole_line() {
     assert_eq!(
         refusal,
         BuildPageError::TooLong {
-            record_bytes: 4084,
+            record_size_bytes: 4084,
             remaining_bytes: MAXIMUM_RECORDS_BYTES - 6
         }
     );
@@ -248,7 +248,7 @@ fn the_one_call_writer_and_line_fits_agree_at_the_boundary() {
     assert_eq!(
         write_page(&mut page, &over),
         Err(BuildPageError::TooLong {
-            record_bytes: MAXIMUM_RECORDS_BYTES - 5,
+            record_size_bytes: MAXIMUM_RECORDS_BYTES - 5,
             remaining_bytes: MAXIMUM_RECORDS_BYTES - 6
         })
     );
@@ -284,7 +284,7 @@ fn a_reused_page_is_zero_past_the_last_record() {
     b.push(b"").unwrap();
     b.finish().unwrap();
     assert_eq!(read(&page), [&b"rg"[..], b""]);
-    let end = HEADER_BYTES + record_bytes(2) + record_bytes(0);
+    let end = HEADER_BYTES + record_size_bytes(2) + record_size_bytes(0);
     assert!(page[end..].iter().all(|&byte| byte == 0));
 }
 
@@ -401,7 +401,7 @@ fn counts_track_three_arguments_and_the_hint_shrinks() {
 #[test]
 fn each_refusal_prints_its_cause_and_is_an_error() {
     let too_long = BuildPageError::TooLong {
-        record_bytes: 9,
+        record_size_bytes: 9,
         remaining_bytes: 5,
     };
     assert_eq!(
@@ -451,7 +451,7 @@ fn a_refusal_counts_the_bytes_needed_and_left() {
     assert_eq!(
         b.push(&[b'y'; 100]),
         Err(BuildPageError::TooLong {
-            record_bytes: 104,
+            record_size_bytes: 104,
             remaining_bytes: MAXIMUM_RECORDS_BYTES - 4004
         })
     );
@@ -478,11 +478,11 @@ fn pages_compare_and_hash_by_their_arguments() {
     assert!(ArgumentPage::default().is_empty());
     assert_eq!(
         hasher.hash_one(BuildPageError::TooLong {
-            record_bytes: 1,
+            record_size_bytes: 1,
             remaining_bytes: 0
         }),
         hasher.hash_one(BuildPageError::TooLong {
-            record_bytes: 1,
+            record_size_bytes: 1,
             remaining_bytes: 0
         })
     );

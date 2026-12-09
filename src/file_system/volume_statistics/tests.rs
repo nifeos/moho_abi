@@ -14,7 +14,7 @@ fn the_volume_statistics_record_round_trips_and_a_short_reply_is_not_zeroes() {
     assert_eq!(
         volume_statistics::decode(&page),
         Some(volume_statistics::VolumeStatistics {
-            block_bytes: 4096,
+            block_size_bytes: 4096,
             total_blocks: 16384,
             free_blocks: 9001
         })
@@ -23,7 +23,7 @@ fn the_volume_statistics_record_round_trips_and_a_short_reply_is_not_zeroes() {
     assert_eq!(
         volume_statistics::decode(&page[..volume_statistics::RECORD_BYTES]),
         Some(volume_statistics::VolumeStatistics {
-            block_bytes: 4096,
+            block_size_bytes: 4096,
             total_blocks: 16384,
             free_blocks: 9001
         })
@@ -46,7 +46,7 @@ fn the_volume_statistics_record_round_trips_and_a_short_reply_is_not_zeroes() {
     assert_eq!(
         volume_statistics::decode(&exact),
         Some(volume_statistics::VolumeStatistics {
-            block_bytes: 4096,
+            block_size_bytes: 4096,
             total_blocks: 16384,
             free_blocks: 9001
         })
@@ -60,7 +60,7 @@ fn the_volume_statistics_record_round_trips_and_a_short_reply_is_not_zeroes() {
     assert_eq!(
         volume_statistics::decode(&longer),
         Some(volume_statistics::VolumeStatistics {
-            block_bytes: 512,
+            block_size_bytes: 512,
             total_blocks: 2,
             free_blocks: 1
         })

@@ -246,12 +246,12 @@ impl Device {
     }
 }
 
-/// How many entries a page of `page_bytes` bytes can hold.
-pub const fn entry_capacity(page_bytes: usize) -> usize {
-    if page_bytes < HEADER_BYTES {
+/// How many entries a page of `page_size_bytes` bytes can hold.
+pub const fn entry_capacity(page_size_bytes: usize) -> usize {
+    if page_size_bytes < HEADER_BYTES {
         0
     } else {
-        (page_bytes - HEADER_BYTES) / ENTRY_BYTES
+        (page_size_bytes - HEADER_BYTES) / ENTRY_BYTES
     }
 }
 

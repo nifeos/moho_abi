@@ -815,14 +815,14 @@ impl Request {
             });
         }
         let length_bytes = request_length_bytes(first_word);
-        let region_bytes = if is_rename {
+        let region_length_bytes = if is_rename {
             length_bytes as u64 + destination_length_bytes(second_word) as u64
         } else {
             length_bytes as u64
         };
-        if region_bytes > MAXIMUM_TRANSFER_BYTES as u64 {
+        if region_length_bytes > MAXIMUM_TRANSFER_BYTES as u64 {
             return Err(DecodeError::LengthOutOfRange {
-                length_bytes: region_bytes,
+                length_bytes: region_length_bytes,
             });
         }
         Ok(Self {

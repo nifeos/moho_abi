@@ -1,6 +1,6 @@
 [package]
 name = "moho_abi"
-version = "0.1.0-pre.1"
+version = "0.1.0-pre.2"
 edition = "2024"
 rust-version = "1.88"
 description = "The binary interface that programs and a capability kernel agree on: system call and capability method numbers, error codes, right bits, address-space layout, and the layouts of the pages they share, such as the argument, environment, block device and wall-clock pages, and the grants a program declares."

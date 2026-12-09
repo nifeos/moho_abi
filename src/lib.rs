@@ -433,7 +433,7 @@ macro_rules! carry_interfaces {
         #[unsafe(export_name = "carried_interfaces_note")] // provisional symbol name
         #[unsafe(link_section = ".note.nife.manifest")] // wire literal
         static CARRIED_INTERFACES_NOTE: $crate::interfaces_note::InterfacesNote<
-            { $crate::interfaces_note::note_bytes($list.len()) },
+            { $crate::interfaces_note::note_size_bytes($list.len()) },
         > = $crate::interfaces_note::InterfacesNote::of($list);
     };
 }

@@ -84,7 +84,7 @@ fn finish_zeros_every_byte_past_the_last_record() {
     builder.push(&argument).unwrap();
     builder.finish().unwrap();
     let at: usize = kani::any();
-    kani::assume((HEADER_BYTES + record_bytes(argument.len())..PAGE_BYTES).contains(&at));
+    kani::assume((HEADER_BYTES + record_size_bytes(argument.len())..PAGE_BYTES).contains(&at));
     assert_eq!(page[at], 0);
 }
 
@@ -103,7 +103,7 @@ fn a_refused_push_fails_the_whole_page() {
     let mut builder = PageBuilder::new(&mut page);
     builder.push(&first).unwrap();
     let refusal = BuildPageError::TooLong {
-        record_bytes: MAXIMUM_RECORDS_BYTES - 2,
+        record_size_bytes: MAXIMUM_RECORDS_BYTES - 2,
         remaining_bytes: MAXIMUM_RECORDS_BYTES - 7,
     };
     assert_eq!(builder.push(&too_long), Err(refusal));

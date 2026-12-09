@@ -11,7 +11,7 @@ use super::*;
 #[kani::proof]
 #[kani::unwind(33)]
 fn a_decoded_interface_list_encodes_back_to_its_bytes() {
-    let d: [u8; descriptor_bytes(2)] = kani::any();
+    let d: [u8; descriptor_size_bytes(2)] = kani::any();
     if let Ok(list) = Interfaces::decode(&d) {
         let mut declared = [DeclaredInterface { id: 0, version: 0 }; 2];
         let mut n = 0;
@@ -20,7 +20,7 @@ fn a_decoded_interface_list_encodes_back_to_its_bytes() {
             n += 1;
         }
         assert!(n == 2);
-        let again = encode_interfaces_format::<{ descriptor_bytes(2) }>(
+        let again = encode_interfaces_format::<{ descriptor_size_bytes(2) }>(
             list.descriptor_format(),
             &declared,
         );
@@ -48,7 +48,7 @@ fn an_encoded_interface_list_decodes_back_to_itself() {
             version: kani::any(),
         },
     ];
-    let bytes: [u8; descriptor_bytes(2)] = encode_interfaces(&list);
+    let bytes: [u8; descriptor_size_bytes(2)] = encode_interfaces(&list);
     let Ok(decoded) = Interfaces::decode(&bytes) else {
         panic!("an encoded list was refused");
     };
@@ -80,7 +80,7 @@ fn a_version_is_served_when_breaking_parts_match_and_additions_do_not_exceed() {
 #[kani::proof]
 #[kani::unwind(34)]
 fn decode_never_panics() {
-    let d: [u8; descriptor_bytes(2) + 1] = kani::any();
+    let d: [u8; descriptor_size_bytes(2) + 1] = kani::any();
     let len: usize = kani::any();
     kani::assume(len <= d.len());
     let _ = Interfaces::decode(&d[..len]);

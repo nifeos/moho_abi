@@ -145,7 +145,7 @@ pub const WORDS: usize = PAGE_CONTENT_BYTES / 8;
 /// [`thread_page_virtual_address`]`(k)`; slot 0 is [`PAGE_VIRTUAL_ADDRESS`] itself, so a process's
 /// first thread reads where every thread read before slots existed.
 pub const THREAD_PAGE_SLOTS: usize =
-    (crate::layout::PROCESS_PAGES.bytes() / crate::layout::PAGE_BYTES) as usize;
+    (crate::layout::PROCESS_PAGES.size_bytes() / crate::layout::PAGE_BYTES) as usize;
 
 /// Where thread page slot `k` is mapped: [`PAGE_VIRTUAL_ADDRESS`] for slot 0, and one page lower
 /// for each slot after it, inside `PROCESS_PAGES` and so inside the stack's last-level table.

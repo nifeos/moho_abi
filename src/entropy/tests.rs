@@ -241,7 +241,7 @@ fn a_refused_request_is_answered_with_its_code() {
         let refusal = Request::decode(request_word).unwrap_err();
         assert_eq!(refusal.code(), code, "{request_word:#x}");
         let first_reply_word = refusal.code().word() as u64;
-        assert_eq!(delivered_bytes(first_reply_word), None);
+        assert_eq!(delivered_length_bytes(first_reply_word), None);
         let refused = fill_with(&mut [0u8; 8], |_| (first_reply_word, 0));
         let Err(FillError::NoService { code: word }) = refused else {
             panic!("{refused:?}");
@@ -275,16 +275,16 @@ fn request_refuses_a_zero_count_and_a_count_past_one_reply() {
 #[test]
 fn a_kernel_refusal_is_never_mistaken_for_a_byte_count() {
     for byte_count in 0..=MAXIMUM_BYTES {
-        assert_eq!(delivered_bytes(byte_count as u64), Some(byte_count));
+        assert_eq!(delivered_length_bytes(byte_count as u64), Some(byte_count));
     }
     for error in 1i64..=8 {
         assert_eq!(
-            delivered_bytes((-error) as u64),
+            delivered_length_bytes((-error) as u64),
             None,
             "kernel error -{error}"
         );
     }
-    assert_eq!(delivered_bytes(MAXIMUM_BYTES as u64 + 1), None);
+    assert_eq!(delivered_length_bytes(MAXIMUM_BYTES as u64 + 1), None);
 }
 
 /// A reply holds the delivered bytes low and zeros above, and leaves out any past eight.
@@ -386,7 +386,7 @@ fn a_repeated_nonzero_first_draw_is_refused_under_its_own_step() {
 }
 
 /// No bring-up failure can be mistaken for the ready word or for a byte count, which is the
-/// same non-overlap property [`delivered_bytes`] rests on, one message earlier in the handshake.
+/// same non-overlap property [`delivered_length_bytes`] rests on, one message earlier in the handshake.
 #[test]
 fn a_bring_up_failure_is_never_ready_and_never_a_count() {
     for step in [
@@ -398,7 +398,7 @@ fn a_bring_up_failure_is_never_ready_and_never_a_count() {
     ] {
         let word = bring_up_failure(step);
         assert_ne!(word, READY);
-        assert_eq!(delivered_bytes(word), None);
+        assert_eq!(delivered_length_bytes(word), None);
         assert_eq!(word & 0xff, u64::from(step));
     }
 }
