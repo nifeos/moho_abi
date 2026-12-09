@@ -11,8 +11,8 @@ diff --git a/src/file_system.rs b/src/file_system.rs
  /// The first word's undefined bits for a verb that carries no length: the length and the reserved
  /// bits. A sum and not `|`: the fields do not overlap, so the two agree, and a sum has no
  /// equivalent mutant.
--const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS + LENGTH_BITS;
-+const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS + (LENGTH_BITS >> 1);
+-const RESERVED_WITHOUT_LENGTH_BITS: u64 = RESERVED_LAYOUT_BITS + LENGTH_BITS;
++const RESERVED_WITHOUT_LENGTH_BITS: u64 = RESERVED_LAYOUT_BITS + (LENGTH_BITS >> 1);
  /// The first word's undefined bits for a verb that carries neither a handle nor a length.
- const NO_HANDLE_AND_NO_LENGTH: u64 = HANDLE_BITS + NO_LENGTH;
+ const RESERVED_WITHOUT_HANDLE_OR_LENGTH_BITS: u64 = HANDLE_BITS + RESERVED_WITHOUT_LENGTH_BITS;
  
