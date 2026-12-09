@@ -257,7 +257,9 @@ impl core::error::Error for DecodeError {}
 /// A connection's peer as the second reply word of [`Operation::ACCEPT`]: the IPv4 address in bits
 /// 47 to 16, big-endian as an address is written, and the port in bits 15 to 0.
 pub const fn peer_word(octets: [u8; 4], port: u16) -> u64 {
-    (u32::from_be_bytes(octets) as u64) << 16 | port as u64
+    // `+` and not `|`: the fields do not overlap, so the two agree, and a sum has no equivalent
+    // mutant.
+    ((u32::from_be_bytes(octets) as u64) << 16) + port as u64
 }
 
 /// **The peer an [`Operation::ACCEPT`] reply names**, read from its second word by
@@ -436,7 +438,7 @@ pub const fn listen_grant(start: u16, end: u16) -> u64 {
     if start == 0 || end < start {
         return NO_PORT_GRANT;
     }
-    (start as u64) | ((end as u64) << 16)
+    (start as u64) + ((end as u64) << 16)
 }
 
 /// May a holder of a stack carrying `grant` listen on `port`? The whole authority check, in one
@@ -484,7 +486,7 @@ pub const fn udp_bind_grant(start: u16, end: u16) -> u64 {
     if start == 0 || end < start {
         return NO_PORT_GRANT;
     }
-    ((start as u64) << 32) | ((end as u64) << 48)
+    ((start as u64) << 32) + ((end as u64) << 48)
 }
 
 /// May a holder of a stack carrying `grant` bind a UDP socket to the fixed `port`? [`listen_grant_allows`]

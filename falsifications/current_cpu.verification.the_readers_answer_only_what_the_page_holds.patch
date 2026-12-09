@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(page.cpu().is_err())`, on a word equal 
 diff --git a/src/current_cpu.rs b/src/current_cpu.rs
 --- a/src/current_cpu.rs
 +++ b/src/current_cpu.rs
-@@ -322,7 +322,7 @@
+@@ -323,7 +323,7 @@
      pub fn cpu(&self) -> Result<usize, ReadError> {
          match self.word(CPU_WORD_INDEX)? {
              UNSCHEDULED => Err(ReadError::Unset),

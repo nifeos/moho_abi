@@ -9,12 +9,12 @@ Expected to fail: the harness's `assert_eq!` on `listen_grant_allows`, for a com
 diff --git a/src/socket.rs b/src/socket.rs
 --- a/src/socket.rs
 +++ b/src/socket.rs
-@@ -484,7 +484,7 @@
+@@ -486,7 +486,7 @@
      if start == 0 || end < start {
          return NO_PORT_GRANT;
      }
--    ((start as u64) << 32) | ((end as u64) << 48)
-+    ((start as u64) << 16) | ((end as u64) << 48)
+-    ((start as u64) << 32) + ((end as u64) << 48)
++    ((start as u64) << 16) + ((end as u64) << 48)
  }
  
  /// May a holder of a stack carrying `grant` bind a UDP socket to the fixed `port`? [`listen_grant_allows`]

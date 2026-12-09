@@ -401,3 +401,41 @@ fn a_grant_survives_the_word_it_is_spawned_with() {
         );
     }
 }
+
+/// **Each refusal prints its cause and is an error**, and an operation widens to its word.
+#[test]
+fn each_refusal_prints_its_cause_and_is_an_error() {
+    extern crate std;
+    use std::string::ToString;
+
+    fn is_an_error(_: &dyn core::error::Error) {}
+    let unknown = DecodeError::UnknownOperation {
+        operation: Operation::from(200u8),
+    };
+    assert_eq!(
+        unknown.to_string(),
+        "the request's opcode 200 is not defined"
+    );
+    let reserved = DecodeError::ReservedBitsSet { word: 1 };
+    assert_eq!(
+        reserved.to_string(),
+        "the request sets a reserved bit in word 1"
+    );
+    assert_eq!(PeerError::Absent.to_string(), "the reply names no peer");
+    assert_eq!(
+        PeerError::ReservedBitsSet.to_string(),
+        "the peer word sets a bit above bit 47"
+    );
+    assert_eq!(
+        lease::DecodeError::Unset.to_string(),
+        "the lease word names no address"
+    );
+    assert_eq!(
+        lease::DecodeError::ReservedBitsSet.to_string(),
+        "the lease word sets a bit above bit 31"
+    );
+    is_an_error(&unknown);
+    is_an_error(&PeerError::Absent);
+    is_an_error(&lease::DecodeError::Unset);
+    assert_eq!(u64::from(Operation::CONNECT), 6);
+}

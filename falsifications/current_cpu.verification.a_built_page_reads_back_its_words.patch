@@ -10,7 +10,7 @@ differ from their reversal.
 diff --git a/src/current_cpu.rs b/src/current_cpu.rs
 --- a/src/current_cpu.rs
 +++ b/src/current_cpu.rs
-@@ -189,7 +189,7 @@
+@@ -190,7 +190,7 @@
      page[ALLOWANCE_OFFSET_BYTES..ALLOWANCE_OFFSET_BYTES + 8]
          .copy_from_slice(&allowance.map_or(0, NonZeroU64::get).to_le_bytes());
      page[TICK_HERTZ_OFFSET_BYTES..TICK_HERTZ_OFFSET_BYTES + 8]

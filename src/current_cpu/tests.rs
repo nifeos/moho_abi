@@ -256,3 +256,29 @@ fn the_page_shares_the_stacks_last_level_table() {
         "not in the stack's 2 MiB, so the mapping buys an L3 of its own"
     );
 }
+
+/// **Each refusal prints its cause and is an error.**
+#[test]
+fn each_refusal_prints_its_cause_and_is_an_error() {
+    extern crate std;
+    use std::string::ToString;
+
+    fn is_an_error(_: &dyn core::error::Error) {}
+    assert_eq!(
+        ReadError::Unknown.to_string(),
+        "the page is not a current-CPU page"
+    );
+    assert_eq!(
+        ReadError::OtherVersion { digit: b'2' }.to_string(),
+        "the page is a current-CPU page of version digit 2, not 1"
+    );
+    assert_eq!(
+        ReadError::Unset.to_string(),
+        "the kernel has not written the word"
+    );
+    assert_eq!(
+        ReadError::OutOfRange { value: 9 }.to_string(),
+        "the page holds 9, which this build cannot use"
+    );
+    is_an_error(&ReadError::Unknown);
+}

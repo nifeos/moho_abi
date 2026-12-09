@@ -125,7 +125,8 @@ const MAGIC_OFFSET_BYTES: usize = 0;
 pub const CPU_OFFSET_BYTES: u64 = MAGIC_OFFSET_BYTES as u64 + 8;
 
 const CPU_OFFSET: usize = CPU_OFFSET_BYTES as usize;
-const MAGIC_WORD_INDEX: usize = MAGIC_OFFSET_BYTES / 8;
+const MAGIC_WORD_INDEX: usize = 0;
+const _: () = assert!(MAGIC_WORD_INDEX * 8 == MAGIC_OFFSET_BYTES);
 const CPU_WORD_INDEX: usize = CPU_OFFSET / 8;
 const ALLOWANCE_OFFSET_BYTES: usize = CPU_OFFSET + 8;
 const TICK_HERTZ_OFFSET_BYTES: usize = ALLOWANCE_OFFSET_BYTES + 8;
