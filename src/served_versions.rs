@@ -11,9 +11,11 @@
 //!
 //! # The query and its answer
 //!
-//! Every message contract with a reply reserves operation 0 for the query, with every other bit of
-//! its request zero. The server answers in the reply word that carries an operation's result, with
-//! [`ServedVersions::word`]:
+//! A one-way contract, such as [`crate::byte_sink`], is exempt: it has no reply to answer in, so
+//! its operation 0 keeps its own meaning, and a program declares its version where its parent
+//! starts it. Every message contract with a reply reserves operation 0 for the query, with every
+//! other bit of its request zero. The server answers in the reply word that carries an operation's
+//! result, with [`ServedVersions::word`]:
 //!
 //! | bits | holds |
 //! |---|---|
