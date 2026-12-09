@@ -870,16 +870,16 @@ const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
         // `+` and not `|`: the fields do not overlap, so the two agree, and a sum has no
         // equivalent mutant.
         return Some((
-            HANDLE_BITS + RESERVED_LAYOUT_BITS + LENGTH_BITS,
+            HANDLE_BITS | RESERVED_LAYOUT_BITS | LENGTH_BITS,
             u64::MAX,
             false,
         ));
     }
     if operation.0 == Operation::BIND.0 {
-        return Some((RESERVED_LAYOUT_BITS + LENGTH_BITS, 0, false));
+        return Some((RESERVED_LAYOUT_BITS | LENGTH_BITS, 0, false));
     }
     if operation.0 == Operation::UNBIND.0 || operation.0 == Operation::BIND_SYNC.0 {
-        return Some((HANDLE_BITS + RESERVED_LAYOUT_BITS + LENGTH_BITS, 0, false));
+        return Some((HANDLE_BITS | RESERVED_LAYOUT_BITS | LENGTH_BITS, 0, false));
     }
     let Some(verb) = self::verb::of(operation) else {
         return None;
@@ -887,7 +887,7 @@ const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
     let reserved_first = if verb.carries_len() {
         RESERVED_LAYOUT_BITS
     } else {
-        RESERVED_LAYOUT_BITS + LENGTH_BITS
+        RESERVED_LAYOUT_BITS | LENGTH_BITS
     };
     let is_rename = matches!(verb.operand(), self::verb::Operand::Rename);
     let reserved_second = if !verb.carries_second_word() {
