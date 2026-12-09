@@ -28,7 +28,6 @@ src/block.rs: replace | with ^ in Request::decode # the bits or'd are disjoint, 
 src/file_system.rs: replace | with ^ # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system.rs: replace | with ^ in request # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system.rs: replace | with ^ in pack_handle_and_length # the bits or'd are disjoint, so `|` and `^` build the same word
-src/file_system.rs: replace | with ^ in reserved_bits # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system/directory.rs: replace << with >> # the shift is of a constant 1 by 0 here, so `<<` and `>>` give the same bit
 src/file_system/directory.rs: replace | with ^ (8 mutants) # the bits or'd are disjoint, so `|` and `^` build the same word
 src/file_system/extended_attribute.rs: replace | with ^ in specification # the bits or'd are disjoint, so `|` and `^` build the same word

@@ -7,12 +7,12 @@ Expected to fail: the `ReservedBitsSet` assertion, for a verb with no length and
 diff --git a/src/file_system.rs b/src/file_system.rs
 --- a/src/file_system.rs
 +++ b/src/file_system.rs
-@@ -887,7 +887,7 @@
-     let reserved_first = if verb.carries_len() {
-         RESERVED_LAYOUT_BITS
-     } else {
--        RESERVED_LAYOUT_BITS | LENGTH_BITS
-+        RESERVED_LAYOUT_BITS | (LENGTH_BITS >> 1)
-     };
-     let is_rename = matches!(verb.operand(), self::verb::Operand::Rename);
-     let reserved_second = if !verb.carries_second_word() {
+@@ -866,7 +866,7 @@
+ /// The first word's undefined bits for a verb that carries no length: the length and the reserved
+ /// bits. Constants rather than expressions in [`reserved_bits`], so its body holds no `|` whose
+ /// `^` mutant builds the same word.
+-const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS | LENGTH_BITS;
++const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS | (LENGTH_BITS >> 1);
+ /// The first word's undefined bits for a verb that carries neither a handle nor a length.
+ const NO_HANDLE_AND_NO_LENGTH: u64 = HANDLE_BITS | NO_LENGTH;
+ 

@@ -863,23 +863,24 @@ impl Request {
     }
 }
 
+/// The first word's undefined bits for a verb that carries no length: the length and the reserved
+/// bits. Constants rather than expressions in [`reserved_bits`], so its body holds no `|` whose
+/// `^` mutant builds the same word.
+const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS | LENGTH_BITS;
+/// The first word's undefined bits for a verb that carries neither a handle nor a length.
+const NO_HANDLE_AND_NO_LENGTH: u64 = HANDLE_BITS | NO_LENGTH;
+
 /// The bits a verb leaves undefined, in its first word and its second, and whether it is a
 /// rename; `None` for an operation this contract does not define.
 const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
     if operation.0 == Operation::VERSION_QUERY.0 {
-        // `+` and not `|`: the fields do not overlap, so the two agree, and a sum has no
-        // equivalent mutant.
-        return Some((
-            HANDLE_BITS | RESERVED_LAYOUT_BITS | LENGTH_BITS,
-            u64::MAX,
-            false,
-        ));
+        return Some((NO_HANDLE_AND_NO_LENGTH, u64::MAX, false));
     }
     if operation.0 == Operation::BIND.0 {
-        return Some((RESERVED_LAYOUT_BITS | LENGTH_BITS, 0, false));
+        return Some((NO_LENGTH, 0, false));
     }
     if operation.0 == Operation::UNBIND.0 || operation.0 == Operation::BIND_SYNC.0 {
-        return Some((HANDLE_BITS | RESERVED_LAYOUT_BITS | LENGTH_BITS, 0, false));
+        return Some((NO_HANDLE_AND_NO_LENGTH, 0, false));
     }
     let Some(verb) = self::verb::of(operation) else {
         return None;
@@ -887,7 +888,7 @@ const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
     let reserved_first = if verb.carries_len() {
         RESERVED_LAYOUT_BITS
     } else {
-        RESERVED_LAYOUT_BITS | LENGTH_BITS
+        NO_LENGTH
     };
     let is_rename = matches!(verb.operand(), self::verb::Operand::Rename);
     let reserved_second = if !verb.carries_second_word() {

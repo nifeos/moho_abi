@@ -10,7 +10,7 @@ sentence beside it.
   a generation in a handle, so a closed handle reused never names a newer file. `Request::decode`
   refuses a set reserved bit. `MAXIMUM_HANDLE` is gone; `NEVER_MINTED_HANDLE` (`u32::MAX`) names
   the one value no server mints, and `MAXIMUM_LENGTH_BYTES` is 65,536. The file protocol's
-  `VERSION` is 4.0, since 3.0 was tagged in 0.1.0-pre.2 with the old layout.
+  `VERSION` is 4.0, since the 0.1.0-pre.2 tag already gives 3.0 the old layout.
 
 ## 0.1.0-pre.2
 
