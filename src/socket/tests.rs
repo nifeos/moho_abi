@@ -402,7 +402,8 @@ fn a_grant_survives_the_word_it_is_spawned_with() {
     }
 }
 
-/// **Each refusal prints its cause and is an error**, and an operation widens to its word.
+/// **Each refusal prints its cause and is an error**, and an operation widens to its byte and its
+/// word.
 #[test]
 fn each_refusal_prints_its_cause_and_is_an_error() {
     extern crate std;
@@ -437,5 +438,6 @@ fn each_refusal_prints_its_cause_and_is_an_error() {
     is_an_error(&unknown);
     is_an_error(&PeerError::Absent);
     is_an_error(&lease::DecodeError::Unset);
+    assert_eq!(u8::from(Operation::CONNECT), 6);
     assert_eq!(u64::from(Operation::CONNECT), 6);
 }
