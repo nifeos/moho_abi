@@ -12,9 +12,10 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::entropy::INTERFACE_ID => 12,
-    crate::entropy::VERSION => 0x0001_0000,
+    crate::entropy::VERSION => 0x0002_0000,
     crate::entropy::MAXIMUM_BYTES => 8,
     crate::OPERATION_SHIFT => 56,
+    crate::entropy::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::entropy::Operation::GET => Operation::from(1u8),
     crate::entropy::READY => 0x52_4E47_5550,
     crate::entropy::BRING_UP_FAILED => 0xDEAD_0000_0000_0000,
@@ -79,11 +80,33 @@ fn reserved_request_bits_are_refused() {
     );
 }
 
+/// **The version query is the zero word**: it carries no count, and any bit below its operation
+/// is a refusal.
+#[test]
+fn the_version_query_is_the_zero_word() {
+    let asked = Request::decode(0).unwrap();
+    assert_eq!(
+        (asked.operation, asked.byte_count),
+        (Operation::VERSION_QUERY, 0)
+    );
+    for word in [3, 1 << 8, 1 << 55] {
+        assert_eq!(
+            Request::decode(word),
+            Err(DecodeError::ReservedBitsSet {
+                reserved_bits: word
+            })
+        );
+    }
+    assert!(
+        crate::served_versions::ServedVersions::current_only(VERSION).word() > MAXIMUM_BYTES as u64
+    );
+}
+
 /// An operation other than `GET` is refused with the operation it carried, and a count of
 /// zero or past `MAXIMUM_BYTES` with the count.
 #[test]
 fn an_unknown_operation_and_a_count_out_of_range_are_refused() {
-    for opcode in [0u8, 2, 0x7f, 0xff] {
+    for opcode in [2u8, 0x7f, 0xff] {
         assert_eq!(
             Request::decode(request(Operation::from(opcode), 3).unwrap()),
             Err(DecodeError::UnknownOperation {
@@ -207,7 +230,8 @@ fn a_refused_request_is_answered_with_its_code() {
     use crate::service_error::{Code, Decoded};
     let get = u64::from(Operation::GET) << OPERATION_SHIFT;
     for (request_word, code) in [
-        (0, Code::UnknownOperation),
+        (0x7f << OPERATION_SHIFT, Code::UnknownOperation),
+        (1, Code::InvalidInput),
         (2 << OPERATION_SHIFT | 1 << 8 | 9, Code::UnknownOperation),
         (get | 1 << 8 | 1, Code::InvalidInput),
         (get | 1 << 8, Code::InvalidInput),
@@ -217,7 +241,7 @@ fn a_refused_request_is_answered_with_its_code() {
         let refusal = Request::decode(request_word).unwrap_err();
         assert_eq!(refusal.code(), code, "{request_word:#x}");
         let first_reply_word = refusal.code().word() as u64;
-        assert_eq!(delivered_bytes(first_reply_word), None);
+        assert_eq!(delivered_length_bytes(first_reply_word), None);
         let refused = fill_with(&mut [0u8; 8], |_| (first_reply_word, 0));
         let Err(FillError::NoService { code: word }) = refused else {
             panic!("{refused:?}");
@@ -251,16 +275,16 @@ fn request_refuses_a_zero_count_and_a_count_past_one_reply() {
 #[test]
 fn a_kernel_refusal_is_never_mistaken_for_a_byte_count() {
     for byte_count in 0..=MAXIMUM_BYTES {
-        assert_eq!(delivered_bytes(byte_count as u64), Some(byte_count));
+        assert_eq!(delivered_length_bytes(byte_count as u64), Some(byte_count));
     }
     for error in 1i64..=8 {
         assert_eq!(
-            delivered_bytes((-error) as u64),
+            delivered_length_bytes((-error) as u64),
             None,
             "kernel error -{error}"
         );
     }
-    assert_eq!(delivered_bytes(MAXIMUM_BYTES as u64 + 1), None);
+    assert_eq!(delivered_length_bytes(MAXIMUM_BYTES as u64 + 1), None);
 }
 
 /// A reply holds the delivered bytes low and zeros above, and leaves out any past eight.
@@ -362,7 +386,7 @@ fn a_repeated_nonzero_first_draw_is_refused_under_its_own_step() {
 }
 
 /// No bring-up failure can be mistaken for the ready word or for a byte count, which is the
-/// same non-overlap property [`delivered_bytes`] rests on, one message earlier in the handshake.
+/// same non-overlap property [`delivered_length_bytes`] rests on, one message earlier in the handshake.
 #[test]
 fn a_bring_up_failure_is_never_ready_and_never_a_count() {
     for step in [
@@ -374,7 +398,7 @@ fn a_bring_up_failure_is_never_ready_and_never_a_count() {
     ] {
         let word = bring_up_failure(step);
         assert_ne!(word, READY);
-        assert_eq!(delivered_bytes(word), None);
+        assert_eq!(delivered_length_bytes(word), None);
         assert_eq!(word & 0xff, u64::from(step));
     }
 }

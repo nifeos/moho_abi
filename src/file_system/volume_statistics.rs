@@ -11,7 +11,7 @@ pub const RECORD_BYTES: usize = 24;
 #[non_exhaustive]
 pub struct VolumeStatistics {
     /// The allocation unit, in bytes.
-    pub block_bytes: u64,
+    pub block_size_bytes: u64,
     /// The volume's size, in allocation units.
     pub total_blocks: u64,
     /// How many allocation units are free.
@@ -22,19 +22,19 @@ impl VolumeStatistics {
     /// The volume's size in bytes ([`total_bytes`]).
     #[must_use]
     pub const fn total_bytes(&self) -> u64 {
-        total_bytes(self.block_bytes, self.total_blocks)
+        total_bytes(self.block_size_bytes, self.total_blocks)
     }
 
     /// The free bytes ([`free_bytes`]).
     #[must_use]
     pub const fn free_bytes(&self) -> u64 {
-        free_bytes(self.block_bytes, self.free_blocks)
+        free_bytes(self.block_size_bytes, self.free_blocks)
     }
 }
 
 /// Write a record at the start of `out`, returning its length, or `None` if it does not fit.
 pub fn encode(
-    block_bytes: u64,
+    block_size_bytes: u64,
     total_blocks: u64,
     free_blocks: u64,
     out: &mut [u8],
@@ -42,7 +42,7 @@ pub fn encode(
     if out.len() < RECORD_BYTES {
         return None;
     }
-    out[0..8].copy_from_slice(&block_bytes.to_le_bytes());
+    out[0..8].copy_from_slice(&block_size_bytes.to_le_bytes());
     out[8..16].copy_from_slice(&total_blocks.to_le_bytes());
     out[16..24].copy_from_slice(&free_blocks.to_le_bytes());
     Some(RECORD_BYTES)
@@ -61,7 +61,7 @@ pub fn encode(
 /// let mut page = [0u8; volume_statistics::RECORD_BYTES];
 /// let used = volume_statistics::encode(4096, 1 << 20, 3 << 18, &mut page).unwrap();
 /// let statistics = volume_statistics::decode(&page[..used]).unwrap();
-/// assert_eq!(statistics.block_bytes, 4096);
+/// assert_eq!(statistics.block_size_bytes, 4096);
 /// assert_eq!(statistics.total_bytes(), 4 << 30);
 /// assert_eq!(statistics.free_bytes(), 3 << 30);
 ///
@@ -74,7 +74,7 @@ pub fn decode(buf: &[u8]) -> Option<VolumeStatistics> {
     }
     let w = |at: usize| u64::from_le_bytes(buf[at..at + 8].try_into().unwrap());
     Some(VolumeStatistics {
-        block_bytes: w(0),
+        block_size_bytes: w(0),
         total_blocks: w(8),
         free_blocks: w(16),
     })
@@ -82,13 +82,13 @@ pub fn decode(buf: &[u8]) -> Option<VolumeStatistics> {
 
 /// The volume's size in bytes, saturating rather than wrapping: the numbers come off a disk and
 /// a corrupt pair must not become a small plausible answer.
-pub const fn total_bytes(block_bytes: u64, total_blocks: u64) -> u64 {
-    block_bytes.saturating_mul(total_blocks)
+pub const fn total_bytes(block_size_bytes: u64, total_blocks: u64) -> u64 {
+    block_size_bytes.saturating_mul(total_blocks)
 }
 
 /// The free bytes, saturating for [`total_bytes`]'s reason.
-pub const fn free_bytes(block_bytes: u64, free_blocks: u64) -> u64 {
-    block_bytes.saturating_mul(free_blocks)
+pub const fn free_bytes(block_size_bytes: u64, free_blocks: u64) -> u64 {
+    block_size_bytes.saturating_mul(free_blocks)
 }
 
 #[cfg(test)]

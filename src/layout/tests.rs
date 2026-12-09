@@ -32,7 +32,7 @@ fn an_image_the_size_of_a_large_program_fits_with_room_to_spare() {
         .is_ok()
     );
     assert!(
-        IMAGE.bytes() / large_program >= 100,
+        IMAGE.size_bytes() / large_program >= 100,
         "less than 100x headroom over a large program"
     );
 }
@@ -147,7 +147,7 @@ fn a_band_built_with_new_is_the_band_its_ends_name() {
     const BUILT: Band = Band::new(at(0x6000_0000), at(0x7F00_0000));
     assert_eq!(BUILT, IMAGE);
     // One page is the smallest band.
-    assert_eq!(Band::new(at(0), at(PAGE_BYTES)).bytes(), PAGE_BYTES);
+    assert_eq!(Band::new(at(0), at(PAGE_BYTES)).size_bytes(), PAGE_BYTES);
     for &(name, band) in BANDS {
         assert_eq!(Band::new(band.start(), band.end()), band, "{name}");
     }
@@ -173,7 +173,7 @@ fn a_window_is_checked_whole_and_carries_its_ends() {
         (at(0x5000_0000), at(0x5080_0000))
     );
     // The whole band, and the last page of it, are windows.
-    let whole = SERVICE_WINDOWS.window(SERVICE_WINDOWS.start(), SERVICE_WINDOWS.bytes());
+    let whole = SERVICE_WINDOWS.window(SERVICE_WINDOWS.start(), SERVICE_WINDOWS.size_bytes());
     assert_eq!(
         (whole.start(), whole.end()),
         (SERVICE_WINDOWS.start(), SERVICE_WINDOWS.end())

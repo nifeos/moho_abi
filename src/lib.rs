@@ -384,9 +384,12 @@ pub mod file_system;
 
 pub mod interfaces_note;
 
-/// **Declare the interface versions this program was built against.** One line at module scope in
+pub mod served_versions;
+
+/// **Declare the minimum interface versions this program needs.** One line at module scope in
 /// the program's root. It takes a `&[DeclaredInterface]` in ascending id order, each version read from the
-/// interface crate's constant, and places one [`InterfacesNote`](interfaces_note::InterfacesNote) in
+/// interface crate's constant or lowered with
+/// [`DeclaredInterface::with_minimum`](interfaces_note::DeclaredInterface::with_minimum), and places one [`InterfacesNote`](interfaces_note::InterfacesNote) in
 /// [`NOTE_SECTION`](interfaces_note::NOTE_SECTION):
 ///
 /// ```
@@ -430,7 +433,7 @@ macro_rules! carry_interfaces {
         #[unsafe(export_name = "carried_interfaces_note")] // provisional symbol name
         #[unsafe(link_section = ".note.nife.manifest")] // wire literal
         static CARRIED_INTERFACES_NOTE: $crate::interfaces_note::InterfacesNote<
-            { $crate::interfaces_note::note_bytes($list.len()) },
+            { $crate::interfaces_note::note_size_bytes($list.len()) },
         > = $crate::interfaces_note::InterfacesNote::of($list);
     };
 }

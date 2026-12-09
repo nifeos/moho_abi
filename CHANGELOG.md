@@ -3,6 +3,23 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## Unreleased
+
+- Give the file protocol's request word a 32-bit opaque handle (bits 55:24), seven reserved bits
+  that must be zero (23:17) and a 17-bit length (16:0) of at most 64 KiB. A server can then carry
+  a generation in a handle, so a closed handle reused never names a newer file. `Request::decode`
+  refuses a set reserved bit. `MAXIMUM_HANDLE` is gone; `NEVER_MINTED_HANDLE` (`u32::MAX`) names
+  the one value no server mints, and `MAXIMUM_LENGTH_BYTES` is 65,536. The file protocol's
+  `VERSION` is 4.0, since the 0.1.0-pre.2 tag already gives 3.0 the old layout.
+
+## 0.1.0-pre.2
+
+- Put a quantity word before `_bytes` in every accessor, field and parameter that holds a number of
+  bytes: `layout::Band::size_bytes` (was `bytes`), `VolumeStatistics::block_size_bytes`,
+  `interfaces_note::descriptor_size_bytes` and `note_size_bytes`, `program_argument::record_size_bytes`
+  and `BuildPageError::TooLong::record_size_bytes`, and `entropy::delivered_length_bytes`. No
+  number changes.
+
 ## 0.1.0-pre.1
 
 - First version.
@@ -112,6 +129,17 @@ sentence beside it.
   `layout` module's bands, windows, fixed addresses and refusals, and the fixed page addresses of
   `counter_frequency`, `current_cpu` and `grant`. A physical address or a device's address no
   longer compiles in their place. No number on the wire moves, so `VERSION` stays.
+- Add the `served_versions` module (a provisional name). Every message contract with a reply
+  reserves operation 0, `VERSION_QUERY`. A server answers it with the versions it serves: its
+  current one and, for one release after a breaking change, the generation before. So a client and
+  a server iterate apart: a client asks at connect time instead of matching one built-against
+  version. `block` moves to 2.0, `file_system` to 3.0, and `terminal`, `entropy` and `socket` to
+  2.0, since each module's rule counts a new operation as breaking; `universal_serial_bus_transfer`
+  moves to 1.1, since its rule counts one as an addition. A zeroed request word now reads as the
+  query in each of them, which is harmless, where before it was refused.
+- An interfaces note records the minimum version a program needs for each interface, not the
+  version it was built against. `DeclaredInterface::with_minimum` (a provisional name) lowers the
+  minimum inside the build's generation; a struct literal still declares the build itself.
 
 ## BUGS
 

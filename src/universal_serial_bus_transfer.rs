@@ -46,8 +46,8 @@
 
 use crate::service_error::Code;
 
-/// The interface's version, 1.0: the breaking part in bits 31:16 and the additions part in bits
-/// 15:0.
+/// The interface's version, 1.1: the breaking part in bits 31:16 and the additions part in bits
+/// 15:0. The addition is [`Operation::VERSION_QUERY`].
 ///
 /// The version covers every number a peer compiles in: the window's layout, the entries, the slot
 /// declaration, each [`Operation`] and its words, each [`Status`] and the control allow-list. A new
@@ -57,7 +57,8 @@ use crate::service_error::Code;
 ///
 /// No request carries the version. A program declares it beside [`INTERFACE_ID`] in the note that
 /// lists its interfaces.
-pub const VERSION: u32 = 1 << 16;
+// `+` and not `|`: the parts do not overlap, so the two agree, and a sum has no equivalent mutant.
+pub const VERSION: u32 = (1 << 16) + 1;
 
 /// This interface's number: 27, naming the USB transfer interface. The number is this interface's
 /// for good; a format change is a new version, never a new number.
@@ -782,6 +783,11 @@ impl From<Operation> for u8 {
 }
 
 impl Operation {
+    /// **Ask which versions of this interface the host server serves.** Both words are 0. Reply
+    /// the [`ServedVersions`](crate::served_versions::ServedVersions) word, before setup or after
+    /// it. A host server at 1.0 refuses it with the word of [`Code::UnknownOperation`], so a class
+    /// driver that asks declares 1.1.
+    pub const VERSION_QUERY: Self = Self(0);
     /// **Declare the slots**: the slot count (1 to [`MAXIMUM_SLOTS`]) in bits 7:0 of the first
     /// word, the second word 0, and the table at [`SLOT_TABLE_OFFSET_BYTES`]. Reply 0, or the word
     /// of [`Code::InvalidInput`] for a slot [`SlotDeclaration::decode`] refuses, or of
@@ -860,6 +866,8 @@ pub const fn set_alternate_setting(alternate_setting: u8) -> u64 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Request {
+    /// [`Operation::VERSION_QUERY`].
+    VersionQuery,
     /// [`Operation::SET_UP`] for this many slots, 1 to [`MAXIMUM_SLOTS`].
     #[non_exhaustive]
     SetUp {
@@ -899,10 +907,11 @@ impl Request {
     ///
     /// In this order:
     ///
-    /// - [`DecodeError::UnknownOperation`] when the operation is not 1 to 5.
+    /// - [`DecodeError::UnknownOperation`] when the operation is not 0 to 5.
     /// - [`DecodeError::ReservedBitsSet`] when a bit the operation does not define is set: bits
     ///   55:8 of the first word for every operation but [`Operation::CONTROL`], bits 55:32 for it,
-    ///   bits 7:0 too for [`Operation::DOORBELL`], and the second word for every operation but
+    ///   bits 7:0 too for [`Operation::VERSION_QUERY`] and [`Operation::DOORBELL`], and the second
+    ///   word for every operation but
     ///   [`Operation::CONTROL`].
     /// - [`DecodeError::SlotCountOutOfRange`] when a setup's count is 0 or past
     ///   [`MAXIMUM_SLOTS`].
@@ -911,7 +920,7 @@ impl Request {
         let operation = Operation((first_word >> crate::OPERATION_SHIFT) as u8);
         let defined_low: u64 = match operation.0 {
             1 | 4 | 5 => 0xff,
-            2 => 0,
+            0 | 2 => 0,
             3 => 0xffff_ffff,
             _ => return Err(DecodeError::UnknownOperation { operation }),
         };
@@ -937,6 +946,7 @@ impl Request {
                     slot_count: low as u8,
                 }
             }
+            0 => Request::VersionQuery,
             2 => Request::Doorbell,
             3 => Request::Control {
                 data_offset: low as u32,

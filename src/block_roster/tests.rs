@@ -185,25 +185,25 @@ fn every_refusal_has_its_own_message() {
 fn render(value: &dyn core::fmt::Display, buffer: &mut [u8]) -> usize {
     struct Cursor<'b> {
         buffer: &'b mut [u8],
-        used_bytes: usize,
+        used_length_bytes: usize,
     }
     impl core::fmt::Write for Cursor<'_> {
         fn write_str(&mut self, text: &str) -> core::fmt::Result {
-            let end = self.used_bytes + text.len();
+            let end = self.used_length_bytes + text.len();
             self.buffer
-                .get_mut(self.used_bytes..end)
+                .get_mut(self.used_length_bytes..end)
                 .ok_or(core::fmt::Error)?
                 .copy_from_slice(text.as_bytes());
-            self.used_bytes = end;
+            self.used_length_bytes = end;
             Ok(())
         }
     }
     let mut cursor = Cursor {
         buffer,
-        used_bytes: 0,
+        used_length_bytes: 0,
     };
     core::fmt::write(&mut cursor, format_args!("{value}")).unwrap();
-    cursor.used_bytes
+    cursor.used_length_bytes
 }
 
 /// The derived order is published behavior: by transport first, then by ordinal, so a sorted

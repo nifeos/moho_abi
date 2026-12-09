@@ -94,7 +94,7 @@ impl Band {
     /// use moho_abi::layout::Band;
     ///
     /// const SCRATCH: Band = Band::new(VirtualCpuAddress::new(0x10_0000), VirtualCpuAddress::new(0x20_0000));
-    /// assert_eq!(SCRATCH.bytes(), 0x10_0000);
+    /// assert_eq!(SCRATCH.size_bytes(), 0x10_0000);
     /// ```
     pub const fn new(start: VirtualCpuAddress, end: VirtualCpuAddress) -> Band {
         assert!(start.get() < end.get(), "a band must start below its end");
@@ -137,9 +137,9 @@ impl Band {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(moho_abi::layout::HEAP.bytes(), 256 << 20);
+    /// assert_eq!(moho_abi::layout::HEAP.size_bytes(), 256 << 20);
     /// ```
-    pub const fn bytes(&self) -> u64 {
+    pub const fn size_bytes(&self) -> u64 {
         self.end.get() - self.start.get()
     }
 
@@ -480,7 +480,7 @@ pub const STACK_TOP_PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = page_below(STACK_T
 /// **The most stack pages a loader may map**, down from [`STACK_TOP_PAGE_VIRTUAL_ADDRESS`]. One
 /// fewer than the band holds: the lowest page is a guard, so a stack at its limit faults before it
 /// can touch the last page of a maximal image.
-pub const MAXIMUM_STACK_PAGES: u64 = STACK.bytes() / PAGE_BYTES - 1;
+pub const MAXIMUM_STACK_PAGES: u64 = STACK.size_bytes() / PAGE_BYTES - 1;
 
 /// **Where the kernel maps the current-CPU page**: the last page of [`PROCESS_PAGES`], in the same
 /// 2 MiB page-table window as [`STACK_TOP_PAGE_VIRTUAL_ADDRESS`].
@@ -601,7 +601,7 @@ impl fmt::Display for Error {
                  an image may be at most {} MiB",
                 image_end_virtual_address.get(),
                 stack_base_virtual_address.get(),
-                IMAGE.bytes() >> 20
+                IMAGE.size_bytes() >> 20
             ),
             Error::OutsideBand {
                 start_virtual_address,
@@ -759,7 +759,7 @@ const _: () = {
             == STACK.start.get() + PAGE_BYTES
     );
     assert!(
-        PROCESS_PAGES.bytes() == 16 * PAGE_BYTES
+        PROCESS_PAGES.size_bytes() == 16 * PAGE_BYTES
             && CURRENT_CPU_PAGE_VIRTUAL_ADDRESS.get() == PROCESS_PAGES.end.get() - PAGE_BYTES
     );
 };

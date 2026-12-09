@@ -186,9 +186,10 @@ the rights ladder by three in `src/file_system/directory/verification.rs`:
 - a file request word reads back its operation, handle and length for every in-range value, and no
   field bleeds into another. A rename destination reads back the same way;
 - `request` and `rename_destination` refuse exactly a handle or a length their fields cannot hold;
-- `Request::decode` refuses exactly the bits a verb leaves undefined, for every pair of words: the
-  length of a verb that carries none, the second word of a verb that carries none, the top byte of
-  a rename destination, and the handle and length the badge verbs omit;
+- `Request::decode` refuses exactly the bits a verb leaves undefined, for every pair of words: bits
+  23:17 of every first word and of a rename destination, the length of a verb that carries none,
+  the second word of a verb that carries none, the top byte of a rename destination, and the
+  handle and length the badge verbs omit;
 - an attribute reply is non-negative for every kind and length, and reads back;
 - `verb::of` answers `None` outside the table's bounds and the row filed under the opcode inside
   them, for every opcode;

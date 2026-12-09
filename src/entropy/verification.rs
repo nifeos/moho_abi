@@ -14,7 +14,7 @@ fn a_step_sits_in_the_low_byte_of_its_word() {
     assert_eq!(word & 0xff, byte as u64);
     assert_eq!(word >> 8, BRING_UP_FAILED >> 8);
     assert_ne!(word, READY);
-    assert!(delivered_bytes(word).is_none());
+    assert!(delivered_length_bytes(word).is_none());
 }
 
 /// Falsification: replayable `falsifications/entropy.verification.a_report_word_reads_back_exactly_when_it_is_one.patch`
@@ -78,8 +78,9 @@ fn a_request_is_built_exactly_for_a_count_one_reply_carries() {
 
 /// Falsification: replayable `falsifications/entropy.verification.decode_accepts_exactly_the_well_formed_words.patch`
 /// Decoding accepts exactly the well-formed words. For any request word, [`Request::decode`]
-/// answers [`DecodeError::UnknownOperation`] when the operation is not [`Operation::GET`].
-/// Otherwise it answers [`DecodeError::ReservedBitsSet`] with those bits when any of bits 55:8 is
+/// answers [`DecodeError::UnknownOperation`] when the operation is neither [`Operation::GET`]
+/// nor the version query. The version query it accepts exactly when bits 55:0 are clear, and
+/// otherwise refuses with those bits. For a `GET` it answers [`DecodeError::ReservedBitsSet`] with those bits when any of bits 55:8 is
 /// set, and [`DecodeError::CountOutOfRange`] when the count is zero or above [`MAXIMUM_BYTES`]. It
 /// accepts every other word with its count.
 #[kani::proof]
@@ -91,13 +92,24 @@ fn decode_accepts_exactly_the_well_formed_words() {
     match Request::decode(word) {
         Err(DecodeError::ReservedBitsSet {
             reserved_bits: refused,
+        }) if opcode == 0 => {
+            assert_ne!(word, 0);
+            assert_eq!(refused, word);
+        }
+        Ok(asked) if opcode == 0 => {
+            assert_eq!(word, 0);
+            assert_eq!(asked.operation, Operation::VERSION_QUERY);
+            assert_eq!(asked.byte_count, 0);
+        }
+        Err(DecodeError::ReservedBitsSet {
+            reserved_bits: refused,
         }) => {
             assert_eq!(opcode, 1);
             assert_ne!(reserved_bits, 0);
             assert_eq!(refused, reserved_bits);
         }
         Err(DecodeError::UnknownOperation { operation }) => {
-            assert_ne!(opcode, 1);
+            assert!(opcode > 1);
             assert_eq!(u8::from(operation), opcode);
         }
         Err(DecodeError::CountOutOfRange {
@@ -199,7 +211,7 @@ fn a_fill_succeeds_exactly_when_every_reply_is_full() {
 
 /// Falsification: replayable `falsifications/entropy.verification.a_reply_reads_back_as_built.patch`
 /// A reply reads back as built. For any bytes up to twelve, [`reply`] answers a count of the
-/// least of their number and [`MAXIMUM_BYTES`]. [`delivered_bytes`] accepts that count,
+/// least of their number and [`MAXIMUM_BYTES`]. [`delivered_length_bytes`] accepts that count,
 /// [`copy_delivered_bytes`] returns exactly those bytes in order, and every byte of the word
 /// above the count is zero.
 #[kani::proof]
@@ -211,7 +223,7 @@ fn a_reply_reads_back_as_built() {
     let (first_reply_word, reply_word) = reply(&bytes[..length]);
     let expected = length.min(MAXIMUM_BYTES);
     assert_eq!(first_reply_word, expected as u64);
-    let byte_count = delivered_bytes(first_reply_word).unwrap();
+    let byte_count = delivered_length_bytes(first_reply_word).unwrap();
     assert_eq!(byte_count, expected);
     let mut out = [0u8; 12];
     assert_eq!(

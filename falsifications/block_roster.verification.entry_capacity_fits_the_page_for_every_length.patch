@@ -11,12 +11,12 @@ any length that holds the header.
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -251,7 +251,7 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
-     if page_bytes < HEADER_BYTES {
+@@ -251,7 +251,7 @@ pub const fn entry_capacity(page_size_bytes: usize) -> usize {
+     if page_size_bytes < HEADER_BYTES {
          0
      } else {
--        (page_bytes - HEADER_BYTES) / ENTRY_BYTES
-+        page_bytes / ENTRY_BYTES
+-        (page_size_bytes - HEADER_BYTES) / ENTRY_BYTES
++        page_size_bytes / ENTRY_BYTES
      }
  }
  

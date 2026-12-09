@@ -1,7 +1,9 @@
-//! **The note that declares which interface versions a program was built against.** A program
+//! **The note that declares the minimum version of each interface a program needs.** A program
 //! carries one Executable and Linkable Format (ELF) note listing each interface it links as a pair
-//! of an id and a version. The host that spawns the program decodes the note and refuses a program
-//! that declares a version of an interface the host serves at another version.
+//! of an id and a version: by default the version it was built against, or an older one of the
+//! same generation the program declares with [`DeclaredInterface::with_minimum`]. The host that
+//! spawns the program decodes the note and refuses a program that declares a version of an
+//! interface the host does not serve.
 //!
 //! The note is a compatibility check and not an authority check. A program with no note declares
 //! nothing, and the host spawns it without a check. The host compares only the interfaces it serves,
@@ -106,7 +108,7 @@ const fn put4(out: &mut [u8], at: usize, v: [u8; 4]) {
     }
 }
 
-/// The note type that carries the interfaces a program was built against: `4`.
+/// The note type that carries the interfaces a program needs: `4`.
 pub const INTERFACES: u32 = 4;
 
 /// **This interface's number**: `21`. It is this interface's for good: no other interface takes
@@ -198,16 +200,67 @@ pub const MAXIMUM_INTERFACES: usize = 64;
 /// One record: the interface id, then its version, little-endian.
 pub const INTERFACE_RECORD_BYTES: usize = 12;
 
-/// One declared interface: the id its crate owns and the version the program was built against.
+/// One declared interface: the id its crate owns and the minimum version the program needs.
+///
+/// Written as a struct literal, the version is the crate's version constant, the version the
+/// program was built against, and that is the default. A program that uses nothing a later
+/// addition brought declares an older minimum of the same generation with
+/// [`DeclaredInterface::with_minimum`], so it also runs where the host is older.
 ///
 /// The order is by `id`, then by `version`, the order a descriptor lists its records in.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct DeclaredInterface {
     /// The crate's `INTERFACE_ID`.
     pub id: u64,
-    /// The crate's version constant when the program was built. In a descriptor format 2 it is an
+    /// The minimum version the program needs: the crate's version constant when the program was
+    /// built, or an older one of the same generation. In a descriptor format 2 it is an
     /// [`InterfaceVersion`] word; in a descriptor format 1 it is a plain number.
     pub version: u32,
+}
+
+impl DeclaredInterface {
+    /// **Declare that a program needs only `minimum` of the interface `id`, though it was built
+    /// against `built`.** Pass the interface's own `INTERFACE_ID` and `VERSION` and the oldest
+    /// version whose items the program uses. The name is provisional.
+    ///
+    /// # Panics
+    ///
+    /// When `minimum`'s breaking part differs from `built`'s, or its additions part is past
+    /// `built`'s: a program cannot need a generation it was not built against, nor an addition its
+    /// build did not have. In a constant, where [`carry_interfaces!`](crate::carry_interfaces)
+    /// evaluates it, that is a compile error.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use moho_abi::interfaces_note::DeclaredInterface;
+    ///
+    /// // Built against 2.4 and using nothing past 2.1: a host at 2.1 runs it.
+    /// const TOP_NEEDS: DeclaredInterface = DeclaredInterface::with_minimum(4, 0x0002_0004, 0x0002_0001);
+    /// assert_eq!(TOP_NEEDS, DeclaredInterface { id: 4, version: 0x0002_0001 });
+    /// ```
+    ///
+    /// ```compile_fail
+    /// use moho_abi::interfaces_note::DeclaredInterface;
+    /// // A minimum past the build is refused when the constant is evaluated.
+    /// const WRONG: DeclaredInterface = DeclaredInterface::with_minimum(4, 0x0002_0001, 0x0002_0004);
+    /// let _ = WRONG;
+    /// ```
+    #[must_use]
+    pub const fn with_minimum(id: u64, built: u32, minimum: u32) -> Self {
+        let (built_pair, minimum_pair) = (
+            InterfaceVersion::from_word(built),
+            InterfaceVersion::from_word(minimum),
+        );
+        assert!(
+            minimum_pair.is_served_by(built_pair),
+            "a declared minimum is of the generation the program was built against, and no newer"
+        );
+        Self {
+            id,
+            version: minimum,
+        }
+    }
 }
 
 /// An [`INTERFACES`] descriptor's length for `count` records.
@@ -215,29 +268,29 @@ pub struct DeclaredInterface {
 /// # Examples
 ///
 /// ```
-/// use moho_abi::interfaces_note::descriptor_bytes;
-/// assert_eq!(descriptor_bytes(0), 8);
-/// assert_eq!(descriptor_bytes(2), 8 + 2 * 12);
+/// use moho_abi::interfaces_note::descriptor_size_bytes;
+/// assert_eq!(descriptor_size_bytes(0), 8);
+/// assert_eq!(descriptor_size_bytes(2), 8 + 2 * 12);
 /// ```
-pub const fn descriptor_bytes(count: usize) -> usize {
+pub const fn descriptor_size_bytes(count: usize) -> usize {
     8 + count * INTERFACE_RECORD_BYTES
 }
 
 /// The bytes of an interface list, as descriptor format [`DESCRIPTOR_FORMAT`] (2). A `const fn`,
-/// so a program's list is computed by the compiler; `LEN` is [`descriptor_bytes`] of the list's
+/// so a program's list is computed by the compiler; `LEN` is [`descriptor_size_bytes`] of the list's
 /// length.
 ///
 /// # Panics
 ///
-/// On a `LEN` that is not [`descriptor_bytes`] of the list's length, more than
+/// On a `LEN` that is not [`descriptor_size_bytes`] of the list's length, more than
 /// [`MAXIMUM_INTERFACES`] entries, or ids that do not strictly ascend. In a constant the panic is a
 /// compile error.
 ///
 /// # Examples
 ///
 /// ```
-/// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_bytes};
-/// let bytes: [u8; descriptor_bytes(2)] = encode_interfaces(&[
+/// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_size_bytes};
+/// let bytes: [u8; descriptor_size_bytes(2)] = encode_interfaces(&[
 ///     DeclaredInterface { id: 1, version: 3 },
 ///     DeclaredInterface { id: 9, version: 1 },
 /// ]);
@@ -260,10 +313,10 @@ pub const fn encode_interfaces<const LEN: usize>(list: &[DeclaredInterface]) -> 
 ///
 /// ```
 /// use moho_abi::interfaces_note::{
-///     DeclaredInterface, DESCRIPTOR_FORMAT_ONE, Interfaces, descriptor_bytes,
+///     DeclaredInterface, DESCRIPTOR_FORMAT_ONE, Interfaces, descriptor_size_bytes,
 ///     encode_interfaces_format,
 /// };
-/// let bytes: [u8; descriptor_bytes(1)] = encode_interfaces_format(
+/// let bytes: [u8; descriptor_size_bytes(1)] = encode_interfaces_format(
 ///     DESCRIPTOR_FORMAT_ONE,
 ///     &[DeclaredInterface { id: 4, version: 7 }],
 /// );
@@ -283,8 +336,8 @@ pub const fn encode_interfaces_format<const LEN: usize>(
         "an interface list holds at most 64 entries"
     );
     assert!(
-        LEN == descriptor_bytes(list.len()),
-        "LEN must be descriptor_bytes(list.len())"
+        LEN == descriptor_size_bytes(list.len()),
+        "LEN must be descriptor_size_bytes(list.len())"
     );
     let mut out = [0u8; LEN];
     write_descriptor(&mut out, 0, descriptor_format, list);
@@ -292,7 +345,7 @@ pub const fn encode_interfaces_format<const LEN: usize>(
 }
 
 /// Write the descriptor for `list` into `out` at `at`. The caller checked the version, the count and
-/// that `out` has room for [`descriptor_bytes`] there.
+/// that `out` has room for [`descriptor_size_bytes`] there.
 const fn write_descriptor(
     out: &mut [u8],
     at: usize,
@@ -339,8 +392,8 @@ impl<'a> Interfaces<'a> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_bytes, encode_interfaces};
-    /// let bytes: [u8; descriptor_bytes(2)] = encode_interfaces(&[
+    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_size_bytes, encode_interfaces};
+    /// let bytes: [u8; descriptor_size_bytes(2)] = encode_interfaces(&[
     ///     DeclaredInterface { id: 1, version: 3 },
     ///     DeclaredInterface { id: 9, version: 1 },
     /// ]);
@@ -356,8 +409,8 @@ impl<'a> Interfaces<'a> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{Interfaces, descriptor_bytes, encode_interfaces};
-    /// let bytes: [u8; descriptor_bytes(0)] = encode_interfaces(&[]);
+    /// use moho_abi::interfaces_note::{Interfaces, descriptor_size_bytes, encode_interfaces};
+    /// let bytes: [u8; descriptor_size_bytes(0)] = encode_interfaces(&[]);
     /// assert!(Interfaces::decode(&bytes)?.is_empty());
     /// # Ok::<(), moho_abi::interfaces_note::Error>(())
     /// ```
@@ -372,12 +425,12 @@ impl<'a> Interfaces<'a> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_bytes, encode_interfaces};
+    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_size_bytes, encode_interfaces};
     /// const LIST: [DeclaredInterface; 2] = [
     ///     DeclaredInterface { id: 1, version: 3 },
     ///     DeclaredInterface { id: 9, version: 1 },
     /// ];
-    /// let bytes: [u8; descriptor_bytes(2)] = encode_interfaces(&LIST);
+    /// let bytes: [u8; descriptor_size_bytes(2)] = encode_interfaces(&LIST);
     /// let list = Interfaces::decode(&bytes)?;
     /// assert!(list.iter().eq(LIST));
     /// assert_eq!(list.iter().rev().next(), Some(LIST[1]));
@@ -395,8 +448,8 @@ impl<'a> Interfaces<'a> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_bytes};
-    /// let bytes: [u8; descriptor_bytes(1)] = encode_interfaces(&[DeclaredInterface { id: 4, version: 7 }]);
+    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_size_bytes};
+    /// let bytes: [u8; descriptor_size_bytes(1)] = encode_interfaces(&[DeclaredInterface { id: 4, version: 7 }]);
     /// let list = Interfaces::decode(&bytes)?;
     /// assert_eq!(list.version_of(4), Some(7));
     /// assert_eq!(list.version_of(5), None);
@@ -525,14 +578,14 @@ impl<'a> Interfaces<'a> {
         if count > MAXIMUM_INTERFACES {
             return Err(Error::TooManyInterfaces { offset: 4 });
         }
-        if d.len() != descriptor_bytes(count) {
+        if d.len() != descriptor_size_bytes(count) {
             return Err(Error::WrongLength);
         }
         let mut i = 1;
         while i < count {
             if record_at(records, i - 1).id >= record_at(records, i).id {
                 return Err(Error::IdsNotAscending {
-                    offset: descriptor_bytes(i),
+                    offset: descriptor_size_bytes(i),
                 });
             }
             i += 1;
@@ -594,8 +647,8 @@ impl Interfaces<'_> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_bytes};
-    /// let bytes: [u8; descriptor_bytes(1)] = encode_interfaces(&[DeclaredInterface { id: 4, version: 7 }]);
+    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, encode_interfaces, descriptor_size_bytes};
+    /// let bytes: [u8; descriptor_size_bytes(1)] = encode_interfaces(&[DeclaredInterface { id: 4, version: 7 }]);
     /// let list = Interfaces::decode(&bytes)?;
     /// // Descriptor format 2: the entry is the pair 0.7, so a host at 0.8 serves it.
     /// assert!(list.check_served(4, 7).is_ok());
@@ -635,8 +688,8 @@ impl Interfaces<'_> {
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_bytes, encode_interfaces};
-    /// let bytes: [u8; descriptor_bytes(2)] = encode_interfaces(&[
+    /// use moho_abi::interfaces_note::{DeclaredInterface, Interfaces, descriptor_size_bytes, encode_interfaces};
+    /// let bytes: [u8; descriptor_size_bytes(2)] = encode_interfaces(&[
     ///     DeclaredInterface { id: 4, version: 7 },
     ///     DeclaredInterface { id: 9, version: 1 },
     /// ]);
@@ -702,15 +755,15 @@ impl Interfaces<'_> {
 /// # Examples
 ///
 /// ```
-/// use moho_abi::interfaces_note::{descriptor_bytes, note_bytes};
-/// assert_eq!(note_bytes(1), 12 + 8 + descriptor_bytes(1));
+/// use moho_abi::interfaces_note::{descriptor_size_bytes, note_size_bytes};
+/// assert_eq!(note_size_bytes(1), 12 + 8 + descriptor_size_bytes(1));
 /// ```
-pub const fn note_bytes(count: usize) -> usize {
-    HEADER_BYTES + NAME_FIELD_BYTES + descriptor_bytes(count)
+pub const fn note_size_bytes(count: usize) -> usize {
+    HEADER_BYTES + NAME_FIELD_BYTES + descriptor_size_bytes(count)
 }
 
 /// **A whole [`INTERFACES`] note**, what [`carry_interfaces!`](crate::carry_interfaces) places. `N` is
-/// [`note_bytes`] of the list. The bytes are private, so only [`InterfacesNote::of`] makes one;
+/// [`note_size_bytes`] of the list. The bytes are private, so only [`InterfacesNote::of`] makes one;
 /// read them with [`InterfacesNote::as_bytes`].
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[repr(C, align(4))]
@@ -721,22 +774,22 @@ impl<const N: usize> InterfacesNote<N> {
     ///
     /// # Panics
     ///
-    /// On an `N` that is not [`note_bytes`] of the list, and on everything [`encode_interfaces`]
+    /// On an `N` that is not [`note_size_bytes`] of the list, and on everything [`encode_interfaces`]
     /// panics on. In a constant the panic is a compile error.
     ///
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::interfaces_note::{DeclaredInterface, InterfacesNote, OWNER, note_bytes};
-    /// const NOTE: InterfacesNote<{ note_bytes(1) }> =
+    /// use moho_abi::interfaces_note::{DeclaredInterface, InterfacesNote, OWNER, note_size_bytes};
+    /// const NOTE: InterfacesNote<{ note_size_bytes(1) }> =
     ///     InterfacesNote::of(&[DeclaredInterface { id: 4, version: 7 }]);
-    /// assert_eq!(NOTE.as_bytes().len(), note_bytes(1));
+    /// assert_eq!(NOTE.as_bytes().len(), note_size_bytes(1));
     /// assert_eq!(&NOTE.as_bytes()[12..12 + OWNER.len()], OWNER);
     /// ```
     pub const fn of(list: &[DeclaredInterface]) -> Self {
         assert!(
-            N == note_bytes(list.len()),
-            "N must be note_bytes(list.len())"
+            N == note_size_bytes(list.len()),
+            "N must be note_size_bytes(list.len())"
         );
         assert!(
             list.len() <= MAXIMUM_INTERFACES,

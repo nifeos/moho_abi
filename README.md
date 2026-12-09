@@ -104,14 +104,14 @@ definition, so a number cannot mean two things on the two sides of the system ca
   and answers a refusal with the `service_error` code `DecodeError::code` names. A count of zero
   is `NO_ENTROPY`: the service never pads or repeats an answer. Before it serves, it reports
   `READY` on a readiness endpoint, only after a first draw that is neither all zero nor, from
-  eight bytes up, one value repeated. It keeps its own `INTERFACE_ID` (12) and `VERSION` (1.0),
+  eight bytes up, one value repeated. It keeps its own `INTERFACE_ID` (12) and `VERSION` (2.0),
   which the crate's `VERSION` does not cover.
 - `terminal` is the words a terminal's clients, input driver and supervisor exchange. A request's
   first word carries an `Operation` and a count, each `Badge` allows the operations `admits`
   names, and the supervisor's swap messages are here too. `Request::decode` refuses an unknown
   operation first. A refusal is a `service_error` code in `r0`: `InvalidInput`, `PermissionDenied`,
   `BadState` for the wrong mode or `Busy` for a second parked read. It keeps its own
-  `INTERFACE_ID` (25) and `VERSION` (1.0).
+  `INTERFACE_ID` (25) and `VERSION` (2.0).
 - `universal_serial_bus_transfer` lets a USB class driver move bytes through the
   controller's owner on declared slots.
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
@@ -164,6 +164,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
 | `interfaces_note` | the interfaces note and its decoder |
+| `served_versions` | each contract's answer to operation 0: the versions a server serves |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
@@ -276,7 +277,7 @@ only a crate with no `unsafe` code opts in, which this one is not.
   Both are wrong only with a negligible probability, and the safe way round. A shorter draw is not
   judged for repeats.
 - `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
-- `entropy`: no request carries `VERSION`, so a client of another version is not refused at bind.
+- `entropy`: a client of another version is refused only if it asks first.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.

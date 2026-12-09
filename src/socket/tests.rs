@@ -9,7 +9,8 @@ pinned_contract! {
     /// any of them is a new version of the interface, so it fails here first.
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
-    crate::socket::VERSION => 0x0001_0000,
+    crate::socket::VERSION => 0x0002_0000,
+    crate::socket::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::socket::INTERFACE_ID => 19,
     crate::OPERATION_SHIFT => 56,
     crate::socket::Operation::ATTACH_SHARED_PAGE => Operation::from(1u8),
@@ -72,6 +73,7 @@ fn a_lease_word_round_trips_and_refuses_what_no_encoder_writes() {
 /// Every opcode the contract defines, in one place: a list repeated per property will one day
 /// be missing an entry in exactly the property that would have caught it.
 const OPERATIONS: &[Operation] = &[
+    Operation::VERSION_QUERY,
     Operation::ATTACH_SHARED_PAGE,
     Operation::OPEN_UDP,
     Operation::OPEN_TCP,
@@ -85,13 +87,20 @@ const OPERATIONS: &[Operation] = &[
     Operation::BIND_UDP,
 ];
 
-/// Every opcode is nonzero, since zero is what an empty word reads as and must never mean an
-/// operation, and every one survives [`request`] and [`Operation::decode`] with the argument
-/// its operation takes.
+/// Zero is the version query alone, so an empty word asks for versions and changes nothing, and
+/// every opcode survives [`request`] and [`Operation::decode`] with the argument its operation
+/// takes.
 #[test]
-fn every_opcode_is_nonzero_and_round_trips() {
-    for &each in OPERATIONS {
+fn only_the_version_query_is_zero_and_every_opcode_round_trips() {
+    assert_eq!(Operation::decode(0, 0), Ok(Operation::VERSION_QUERY));
+    assert_eq!(
+        Operation::decode(0, 1),
+        Err(DecodeError::ReservedBitsSet { word: 1 })
+    );
+    for &each in &OPERATIONS[1..] {
         assert_ne!(u8::from(each), 0);
+    }
+    for &each in OPERATIONS {
         assert_eq!(operation(request(each)), each);
         assert_eq!(Operation::decode(request(each), 0), Ok(each));
     }
@@ -101,7 +110,7 @@ fn every_opcode_is_nonzero_and_round_trips() {
 /// else, so an unknown request is never answered as if it were a known one.
 #[test]
 fn an_unknown_opcode_is_refused_first() {
-    for opcode in [0u8, 12, 0x7f, 0xff] {
+    for opcode in [12u8, 0x7f, 0xff] {
         let unknown = Operation::from(opcode);
         assert_eq!(
             Operation::decode(request(unknown) | 1, u64::MAX),
@@ -124,9 +133,7 @@ fn a_reserved_request_bit_is_refused() {
     }
     assert_eq!(
         Operation::decode(u8::from(Operation::SEND) as u64, 0),
-        Err(DecodeError::UnknownOperation {
-            operation: Operation::from(0)
-        })
+        Err(DecodeError::ReservedBitsSet { word: 0 })
     );
 }
 

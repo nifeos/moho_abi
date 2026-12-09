@@ -1,0 +1,21 @@
+Falsifies `moho_abi::served_versions::verification::a_set_serves_a_minimum_exactly_by_its_generation`.
+
+The defect: `ServedVersions::serving` matches the previous generation by its breaking part alone and
+forgets the additions part, so a client that needs 2.5 is told a server at 2.4 serves it.
+
+Expected to fail: the harness's `fits` assertion, on a minimum whose additions part is past the
+previous version's.
+
+diff --git a/src/served_versions.rs b/src/served_versions.rs
+index 75a06fc..3937ebf 100644
+--- a/src/served_versions.rs
++++ b/src/served_versions.rs
+@@ -260,7 +260,7 @@ impl ServedVersions {
+             return Ok(self.current);
+         }
+         if let Some(previous) = self.previous
+-            && needed.is_served_by(previous)
++            && needed.breaking == previous.breaking
+         {
+             return Ok(previous);
+         }
