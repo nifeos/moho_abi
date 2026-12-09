@@ -30,7 +30,7 @@
 //! therefore zero, `yield`'s six included. On a refusal word 0 is the [`Error`] and every word a
 //! method would have filled after it is zero.
 //!
-#![doc = include_str!("../docs/trap-and-program-start.md")]
+#![doc = include_str!("../docs/trap.md")]
 #![no_std]
 
 // Index exception (2026-11-08): the README's examples compile as doctests from the crate root, where
@@ -78,7 +78,8 @@ macro_rules! pinned_value {
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
-/// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`] or `clock` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
+/// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
+/// [`program_start`], or `clock` or `current_cpu` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
 /// this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -344,7 +345,8 @@ pub mod uart;
 pub mod layout;
 
 /// **Where a message contract puts its operation**: bits 63 to 56, the top byte of a request's
-/// first word. Each message contract of this crate ([`byte_sink`], `clock`, [`entropy`] and [`terminal`]) puts
+/// first word. Each message contract of this crate ([`byte_sink`], `clock`, [`entropy`], [`socket`]
+/// and [`terminal`]) puts
 /// its `Operation` there, so a receiver finds the operation of any of their requests the same way.
 /// Each of those modules' `VERSION` covers this position, as it covers every field of its words.
 /// This crate's [`VERSION`] does not, because the kernel carries a message's words without reading
@@ -443,8 +445,15 @@ pub mod terminal;
 
 pub mod universal_serial_bus_transfer;
 
+pub mod socket;
+
+pub mod program_start;
+
 #[cfg(target_has_atomic = "64")]
 pub mod clock;
+
+#[cfg(target_has_atomic = "64")]
+pub mod current_cpu;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its
 /// argument words. A call is a [`Call`](system_call::Call): the number and six words to trap with,

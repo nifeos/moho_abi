@@ -252,12 +252,16 @@ const CONTRACT_MODULES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "clock",
     "counter_frequency",
+    #[cfg(target_has_atomic = "64")]
+    "current_cpu",
     "entropy",
     "environment",
     "file_system",
     "grant",
     "interfaces_note",
     "program_argument",
+    "program_start",
+    "socket",
     "terminal",
     "universal_serial_bus_transfer",
 ];
@@ -287,12 +291,16 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
+    #[cfg(target_has_atomic = "64")]
+    ("current_cpu", crate::current_cpu::INTERFACE_ID),
     ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("file_system", crate::file_system::INTERFACE_ID),
     ("grant", crate::grant::INTERFACE_ID),
     ("interfaces_note", crate::interfaces_note::INTERFACE_ID),
     ("program_argument", crate::program_argument::INTERFACE_ID),
+    ("program_start", crate::program_start::INTERFACE_ID),
+    ("socket", crate::socket::INTERFACE_ID),
     ("terminal", crate::terminal::INTERFACE_ID),
     (
         "universal_serial_bus_transfer",
@@ -573,6 +581,8 @@ const MODULES: &[&str] = &[
     "clock",
     "console",
     "counter_frequency",
+    #[cfg(target_has_atomic = "64")]
+    "current_cpu",
     "cycle_counter",
     "entropy",
     "environment",
@@ -590,11 +600,13 @@ const MODULES: &[&str] = &[
     "port_range",
     "process",
     "program_argument",
+    "program_start",
     "reboot",
     "rendezvous",
     "reply",
     "rights",
     "service_error",
+    "socket",
     "survey",
     "system_call",
     "terminal",
@@ -607,7 +619,7 @@ const MODULES: &[&str] = &[
 ];
 
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
-/// declares `clock` with.
+/// declares `clock` and `current_cpu` with.
 #[test]
 #[cfg_attr(
     miri,
@@ -623,14 +635,22 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
             .contains("#[cfg(target_has_atomic = \"64\")]\npub mod clock;"),
         "lib.rs declares clock under another condition than these lists"
     );
+    assert!(
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+            .unwrap()
+            .contains("#[cfg(target_has_atomic = \"64\")]\npub mod current_cpu;"),
+        "lib.rs declares current_cpu under another condition than these lists"
+    );
 }
 
 /// The modules whose source is in `src/` but which this target does not build, each under the
-/// same condition its declaration in `lib.rs` carries: `clock` needs 64-bit atomics. They are left
+/// same condition its declaration in `lib.rs` carries: `clock` and `current_cpu` need 64-bit atomics. They are left
 /// out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
 const UNBUILT_MODULES: &[&str] = &[
     #[cfg(not(target_has_atomic = "64"))]
     "clock",
+    #[cfg(not(target_has_atomic = "64"))]
+    "current_cpu",
 ];
 
 /// A contract module's public constants that hold no number of the page: a value built from the
@@ -682,12 +702,16 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
         "counter_frequency" => crate::counter_frequency::tests::PINS,
+        #[cfg(target_has_atomic = "64")]
+        "current_cpu" => crate::current_cpu::tests::PINS,
         "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "file_system" => crate::file_system::tests::PINS,
         "grant" => crate::grant::tests::PINS,
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
+        "program_start" => crate::program_start::tests::PINS,
+        "socket" => crate::socket::tests::PINS,
         "terminal" => crate::terminal::tests::PINS,
         "universal_serial_bus_transfer" => crate::universal_serial_bus_transfer::tests::PINS,
         _ => panic!("{module} is in CONTRACT_MODULES but contract_pins does not name its pins"),
@@ -814,11 +838,12 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    // The clock's 24 numbers are read only where the module is built.
+    // The clock's 24 numbers and the current-CPU page's 5 are read only where those modules are
+    // built.
     let floor = if cfg!(target_has_atomic = "64") {
-        217
+        260
     } else {
-        193
+        231
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(
