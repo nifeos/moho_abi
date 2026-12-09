@@ -384,9 +384,12 @@ pub mod file_system;
 
 pub mod interfaces_note;
 
-/// **Declare the interface versions this program was built against.** One line at module scope in
+pub mod served_versions;
+
+/// **Declare the minimum interface versions this program needs.** One line at module scope in
 /// the program's root. It takes a `&[DeclaredInterface]` in ascending id order, each version read from the
-/// interface crate's constant, and places one [`InterfacesNote`](interfaces_note::InterfacesNote) in
+/// interface crate's constant or lowered with
+/// [`DeclaredInterface::with_minimum`](interfaces_note::DeclaredInterface::with_minimum), and places one [`InterfacesNote`](interfaces_note::InterfacesNote) in
 /// [`NOTE_SECTION`](interfaces_note::NOTE_SECTION):
 ///
 /// ```

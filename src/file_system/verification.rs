@@ -44,7 +44,8 @@ fn a_file_request_refuses_exactly_what_does_not_fit() {
 /// `falsifications/file_system.verification.a_file_decode_refuses_exactly_the_reserved_bits.patch` **A file server's
 /// decoder refuses exactly the bits a verb leaves undefined**, for every pair of words: the length
 /// of a verb that carries none, the second word of a verb that carries none, the top byte of a
-/// rename destination, and the handle and length the badge verbs omit. A request with none of those
+/// rename destination, the handle and length the badge verbs omit, and every operand of the
+/// version query. A request with none of those
 /// set is refused only for its length.
 #[kani::proof]
 fn a_file_decode_refuses_exactly_the_reserved_bits() {
@@ -61,6 +62,9 @@ fn a_file_decode_refuses_exactly_the_reserved_bits() {
             (!verb.carries_len() && length != 0)
                 || (!verb.carries_second_word() && second_word != 0)
                 || (rename && second_word >> OPERATION_SHIFT != 0)
+        }
+        None if operation == Operation::VERSION_QUERY => {
+            handle != 0 || length != 0 || second_word != 0
         }
         None if operation == Operation::BIND => length != 0,
         None if operation == Operation::UNBIND || operation == Operation::BIND_SYNC => {

@@ -23,15 +23,15 @@
 //!   ride on a badged front door, which nothing builds yet.
 //! - A listener's backlog is one connection: a second arriving before `ACCEPT` is refused by the
 //!   Transmission Control Protocol (TCP).
-//! - Nothing yet compares a client's declared [`VERSION`] with its stack's. A client built
-//!   against another breaking version is caught only where [`Operation::decode`] refuses its
-//!   request.
+//! - A client that does not ask [`Operation::VERSION_QUERY`] is not compared with its stack's
+//!   versions. Built against another breaking version, it is caught only where
+//!   [`Operation::decode`] refuses its request.
 
 use crate::OPERATION_SHIFT;
 
 // Operations. The opcode is the top byte of the request word; the low 56 bits are reserved.
 
-/// The protocol's version, 1.0: the breaking part in bits 31 to 16 and the additions part in bits
+/// The protocol's version, 2.0: the breaking part in bits 31 to 16 and the additions part in bits
 /// 15 to 0, held at zero, so any change a peer can see raises the breaking part. It covers every
 /// number a second party compiles in: [`OPERATION_SHIFT`] and each [`Operation`]'s opcode, which
 /// operations read their argument word and how ([`MAXIMUM_PAYLOAD_BYTES`], the port's 16 bits),
@@ -39,7 +39,7 @@ use crate::OPERATION_SHIFT;
 /// layout of [`peer_word`], [`SOCKET_BADGE_BIT`], the grant word ([`listen_grant`],
 /// [`udp_bind_grant`]), [`stack_slots`], the shared frame's offsets and [`FRAME_BYTES`], and the
 /// [`lease`] report's words. `VERSION` rides in no message, only in the pair a program declares.
-pub const VERSION: u32 = 1 << 16;
+pub const VERSION: u32 = 2 << 16;
 
 /// This interface's identity in a program's `INTERFACES` note: 19, naming the socket protocol and
 /// its shared frame. The number is this interface's for good: no other interface takes it, and a
@@ -55,6 +55,11 @@ pub const INTERFACE_ID: u64 = 19;
 pub struct Operation(u8);
 
 impl Operation {
+    /// **Which versions of this contract does the stack serve?** A `CALL` on the front door or on
+    /// a socket's capability, with the argument word 0. Replies the
+    /// [`ServedVersions`](crate::served_versions::ServedVersions) word, which is never
+    /// [`REPLY_ERROR`]: a stack older than 2.0 answers that instead.
+    pub const VERSION_QUERY: Self = Self(0);
     /// `SEND_CAPABILITY` on a socket's capability: delegate that socket's shared frame. Not a
     /// `CALL`: it has no argument word, and a `CALL` with this opcode is answered [`REPLY_ERROR`].
     pub const ATTACH_SHARED_PAGE: Self = Self(1);
@@ -150,14 +155,14 @@ impl Operation {
     ///
     /// # Errors
     ///
-    /// [`DecodeError::UnknownOperation`] when the opcode is not one of the eleven, whatever the
+    /// [`DecodeError::UnknownOperation`] when the opcode is not one of the twelve, whatever the
     /// other bits hold; otherwise [`DecodeError::ReservedBitsSet`] with `word` 0 when any of the
     /// request word's low 56 bits is set, and with `word` 1 when the argument word sets a bit its
-    /// operation reserves: any bit for `OPEN_UDP`, `OPEN_TCP`, `RECEIVE`, `CONNECT`, `CLOSE` and
-    /// `ACCEPT`, and a bit above the 16 port bits for `LISTEN` and `BIND_UDP`.
+    /// operation reserves: any bit for `VERSION_QUERY`, `OPEN_UDP`, `OPEN_TCP`, `RECEIVE`,
+    /// `CONNECT`, `CLOSE` and `ACCEPT`, and a bit above the 16 port bits for `LISTEN` and `BIND_UDP`.
     pub const fn decode(request_word: u64, argument_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(request_word);
-        if operation.0 == 0 || operation.0 > Self::BIND_UDP.0 {
+        if operation.0 > Self::BIND_UDP.0 {
             return Err(DecodeError::UnknownOperation { operation });
         }
         if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {

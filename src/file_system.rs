@@ -15,8 +15,8 @@
 //! # Identity
 //!
 //! The file protocol is its own interface inside this crate: [`INTERFACE_ID`] 15 and [`VERSION`]
-//! `2 << 16` name it in a program's `INTERFACES` note, and the block protocol has
-//! [`crate::block::INTERFACE_ID`] 14 and [`crate::block::VERSION`] `1 << 16`. The crate's own
+//! `3 << 16` name it in a program's `INTERFACES` note, and the block protocol has
+//! [`crate::block::INTERFACE_ID`] 14 and [`crate::block::VERSION`] `2 << 16`. The crate's own
 //! [`VERSION`](crate::VERSION) covers neither, and a change here moves this module's [`VERSION`]
 //! and not the crate's.
 //!
@@ -123,7 +123,7 @@ pub mod extended_attribute;
 /// at 1.
 pub const ROOT: u64 = 0;
 
-/// The file protocol's version, 2.0: the breaking part in bits 31:16 and the additions part in
+/// The file protocol's version, 3.0: the breaking part in bits 31:16 and the additions part in
 /// bits 15:0, which stays zero.
 ///
 /// The version covers every number a peer compiles in: the request word (the operation in bits
@@ -142,7 +142,7 @@ pub const ROOT: u64 = 0;
 ///
 /// No request carries the version. A program declares it beside [`INTERFACE_ID`] in the note that
 /// lists its interfaces, and the program that starts it compares the pair there.
-pub const VERSION: u32 = 2 << 16;
+pub const VERSION: u32 = 3 << 16;
 
 /// This interface's number: 15, naming the file protocol.
 ///
@@ -180,6 +180,15 @@ impl From<Operation> for u64 {
 }
 
 impl Operation {
+    /// **Ask which versions of this protocol the server serves.** The handle field, the length
+    /// field and `w1` are 0. Reply `r0` = the
+    /// [`ServedVersions`](crate::served_versions::ServedVersions) word, which always reads as a
+    /// result. A server older than 3.0 refuses it as an unknown operation.
+    ///
+    /// Outside the verb table's range ([`self::verb::of`] answers `None`): it touches no file,
+    /// needs no right, and a caretaker answers it for the version it speaks itself. A zeroed
+    /// request word asks it and changes nothing.
+    pub const VERSION_QUERY: Self = Self(0);
     /// Open the name in the shared page ([`request_length_bytes`] bytes) under the directory handle
     /// in [`request_handle`] ([`ROOT`] for the bound directory). Reply `r0` = a handle or an error,
     /// and `r1` = the file's size at the open, or 0 for "not given": a hint for sizing a buffer,
@@ -828,6 +837,11 @@ impl Request {
 /// The bits a verb leaves undefined, in its first word and its second, and whether it is a
 /// rename; `None` for an operation this contract does not define.
 const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
+    if operation.0 == Operation::VERSION_QUERY.0 {
+        // `+` and not `|`: the fields do not overlap, so the two agree, and a sum has no
+        // equivalent mutant.
+        return Some((HANDLE_BITS + LENGTH_BITS, u64::MAX, false));
+    }
     if operation.0 == Operation::BIND.0 {
         return Some((LENGTH_BITS, 0, false));
     }

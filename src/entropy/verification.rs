@@ -78,8 +78,9 @@ fn a_request_is_built_exactly_for_a_count_one_reply_carries() {
 
 /// Falsification: replayable `falsifications/entropy.verification.decode_accepts_exactly_the_well_formed_words.patch`
 /// Decoding accepts exactly the well-formed words. For any request word, [`Request::decode`]
-/// answers [`DecodeError::UnknownOperation`] when the operation is not [`Operation::GET`].
-/// Otherwise it answers [`DecodeError::ReservedBitsSet`] with those bits when any of bits 55:8 is
+/// answers [`DecodeError::UnknownOperation`] when the operation is neither [`Operation::GET`]
+/// nor the version query. The version query it accepts exactly when bits 55:0 are clear, and
+/// otherwise refuses with those bits. For a `GET` it answers [`DecodeError::ReservedBitsSet`] with those bits when any of bits 55:8 is
 /// set, and [`DecodeError::CountOutOfRange`] when the count is zero or above [`MAXIMUM_BYTES`]. It
 /// accepts every other word with its count.
 #[kani::proof]
@@ -91,13 +92,24 @@ fn decode_accepts_exactly_the_well_formed_words() {
     match Request::decode(word) {
         Err(DecodeError::ReservedBitsSet {
             reserved_bits: refused,
+        }) if opcode == 0 => {
+            assert_ne!(word, 0);
+            assert_eq!(refused, word);
+        }
+        Ok(asked) if opcode == 0 => {
+            assert_eq!(word, 0);
+            assert_eq!(asked.operation, Operation::VERSION_QUERY);
+            assert_eq!(asked.byte_count, 0);
+        }
+        Err(DecodeError::ReservedBitsSet {
+            reserved_bits: refused,
         }) => {
             assert_eq!(opcode, 1);
             assert_ne!(reserved_bits, 0);
             assert_eq!(refused, reserved_bits);
         }
         Err(DecodeError::UnknownOperation { operation }) => {
-            assert_ne!(opcode, 1);
+            assert!(opcode > 1);
             assert_eq!(u8::from(operation), opcode);
         }
         Err(DecodeError::CountOutOfRange {

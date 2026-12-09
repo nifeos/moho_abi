@@ -42,6 +42,7 @@ fn a_block_decode_refuses_exactly_the_reserved_bits() {
     let outcome = Request::decode(first_word, second_word);
     let moves_blocks = operation == Operation::READ || operation == Operation::WRITE;
     let known = moves_blocks
+        || operation == Operation::VERSION_QUERY
         || operation == Operation::GET_SIZE_BYTES
         || operation == Operation::FLUSH
         || operation == Operation::GET_LOGICAL_BLOCK_BYTES;

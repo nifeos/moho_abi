@@ -8,7 +8,7 @@
 //! words, at most [`MAXIMUM_BYTES`] per round trip. No shared page holds random bytes, since nobody
 //! else may see them, and no byte is transformed. A backend is the driver for one kind of device.
 //!
-//! The interface number is [`INTERFACE_ID`] (12) and the version is [`VERSION`] (1.0).
+//! The interface number is [`INTERFACE_ID`] (12) and the version is [`VERSION`] (2.0).
 //!
 //! # Examples
 //!
@@ -47,8 +47,8 @@
 //!   source.
 //! - Continuous health testing of the source is not part of this contract and is a decision the
 //!   project still has to make. The checks are bring-up only.
-//! - No request carries [`VERSION`], and the service answers no query for the versions it serves,
-//!   so a client built against another version is not refused at bind.
+//! - No request carries [`VERSION`]. A client learns the versions a service serves by asking
+//!   [`Operation::VERSION_QUERY`], and a client that does not ask is not refused at bind.
 
 /// The most bytes one request can carry: the reply's second word.
 ///
@@ -61,17 +61,17 @@ pub const MAXIMUM_BYTES: usize = 8;
 // the first `CALL` word.
 use crate::OPERATION_SHIFT;
 
-/// The protocol's version, 1.0: the breaking part in bits 31:16 and the additions part in bits
+/// The protocol's version, 2.0: the breaking part in bits 31:16 and the additions part in bits
 /// 15:0, which stays zero.
 ///
 /// The version covers every number a peer compiles in: the request word (the operation in bits
-/// 63:56, the reserved bits 55:8 and the byte count in bits 7:0), the one operation
-/// [`Operation::GET`], the range of a count, the two reply words and the readiness report
+/// 63:56, the reserved bits 55:8 and the byte count in bits 7:0), the two operations
+/// [`Operation::VERSION_QUERY`] and [`Operation::GET`], the range of a count, the two reply words and the readiness report
 /// ([`READY`], [`BRING_UP_FAILED`] and the shared steps). Any change to them that a peer can see
 /// raises the breaking part, a new operation included, and is a breaking change of this module. A
-/// program declares the version beside [`INTERFACE_ID`]. No peer checks it at bind yet (see this
-/// module's `BUGS`).
-pub const VERSION: u32 = 1 << 16;
+/// program declares the version beside [`INTERFACE_ID`], and a client asks a service for the
+/// versions it serves with [`Operation::VERSION_QUERY`].
+pub const VERSION: u32 = 2 << 16;
 
 /// This interface's number: 12, naming the entropy service request and reply.
 ///
@@ -89,7 +89,13 @@ pub const INTERFACE_ID: u64 = 12;
 pub struct Operation(u8);
 
 impl Operation {
-    /// Give me this many random bytes, from 1 to [`MAXIMUM_BYTES`]. The only operation.
+    /// **Which versions of this contract does the service serve?** The request word is 0, every
+    /// bit below the operation zero. The reply's first word is the
+    /// [`ServedVersions`](crate::served_versions::ServedVersions) word, always above
+    /// [`MAXIMUM_BYTES`], and the second is 0. A service older than 2.0 refuses it as an unknown
+    /// operation. [`request`] does not build it, since it carries no count.
+    pub const VERSION_QUERY: Self = Self(0);
+    /// Give me this many random bytes, from 1 to [`MAXIMUM_BYTES`].
     pub const GET: Self = Self(1);
 }
 
@@ -195,13 +201,14 @@ pub const fn operation(request_word: u64) -> Operation {
 }
 
 /// A request word a service accepts: [`Operation::GET`] and a count from 1 to
-/// [`MAXIMUM_BYTES`].
+/// [`MAXIMUM_BYTES`], or [`Operation::VERSION_QUERY`] and nothing else.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct Request {
-    /// The operation, [`Operation::GET`].
+    /// The operation, [`Operation::GET`] or [`Operation::VERSION_QUERY`].
     pub operation: Operation,
-    /// How many bytes the client asks for, from 1 to [`MAXIMUM_BYTES`].
+    /// How many bytes the client asks for, from 1 to [`MAXIMUM_BYTES`], or 0 for the version
+    /// query.
     pub byte_count: usize,
 }
 
@@ -216,11 +223,12 @@ impl Request {
     ///
     /// The checks run in this order, and the first that fails is the refusal:
     ///
-    /// - [`DecodeError::UnknownOperation`] when the operation is not [`Operation::GET`]. The
-    ///   operation says what the rest of the word means, so every service checks it first.
-    ///   *(Provisional ruling.)*
-    /// - [`DecodeError::ReservedBitsSet`] when any of bits 55:8 is set. Refusing what is not
-    ///   defined, rather than ignoring it, leaves those bits free for a later version.
+    /// - [`DecodeError::UnknownOperation`] when the operation is neither [`Operation::GET`] nor
+    ///   [`Operation::VERSION_QUERY`]. The operation says what the rest of the word means, so
+    ///   every service checks it first. *(Provisional ruling.)*
+    /// - [`DecodeError::ReservedBitsSet`] when any of bits 55:8 is set, or, for the version query,
+    ///   any of bits 55:0. Refusing what is not defined, rather than ignoring it, leaves those bits
+    ///   free for a later version.
     /// - [`DecodeError::CountOutOfRange`] when the count is zero or above [`MAXIMUM_BYTES`].
     ///
     /// # Examples
@@ -242,6 +250,16 @@ impl Request {
     /// ```
     pub const fn decode(request_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(request_word);
+        if operation.0 == Operation::VERSION_QUERY.0 {
+            let reserved_bits = request_word & ((1u64 << OPERATION_SHIFT) - 1);
+            if reserved_bits != 0 {
+                return Err(DecodeError::ReservedBitsSet { reserved_bits });
+            }
+            return Ok(Self {
+                operation,
+                byte_count: 0,
+            });
+        }
         if operation.0 != Operation::GET.0 {
             return Err(DecodeError::UnknownOperation { operation });
         }
@@ -272,7 +290,7 @@ pub enum DecodeError {
         /// The operation the word carries.
         operation: Operation,
     },
-    /// A bit of 55:8, which the contract reserves, is set.
+    /// A bit of 55:8, which the contract reserves, is set; for the version query, a bit of 55:0.
     #[non_exhaustive]
     ReservedBitsSet {
         /// The reserved bits of the word, with every other bit clear.

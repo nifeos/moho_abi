@@ -535,3 +535,33 @@ fn a_served_table_out_of_order_panics() {
         DeclaredInterface { id: 2, version: 1 },
     ]);
 }
+
+/// **A declared minimum is of the build's generation and no newer than the build**, and a struct
+/// literal declares the build itself.
+#[test]
+fn a_declared_minimum_stays_inside_the_build_generation() {
+    let needs = DeclaredInterface::with_minimum(4, 0x0002_0004, 0x0002_0001);
+    assert_eq!(
+        needs,
+        DeclaredInterface {
+            id: 4,
+            version: 0x0002_0001
+        }
+    );
+    assert_eq!(
+        DeclaredInterface::with_minimum(4, 0x0002_0004, 0x0002_0004).version,
+        0x0002_0004
+    );
+    for (built, minimum) in [
+        (0x0002_0001, 0x0002_0004),
+        (0x0002_0004, 0x0001_0000),
+        (0x0002_0004, 0x0003_0000),
+    ] {
+        let refused =
+            std::panic::catch_unwind(|| DeclaredInterface::with_minimum(4, built, minimum));
+        assert!(
+            refused.is_err(),
+            "{built:#x} declared a minimum of {minimum:#x}"
+        );
+    }
+}

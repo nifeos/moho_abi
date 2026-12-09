@@ -1,0 +1,21 @@
+Falsifies `moho_abi::served_versions::verification::every_accepted_word_round_trips_and_reads_as_a_result`.
+
+The defect: `ServedVersions::new` lets a current version's breaking part reach `0x8000`, one past
+the limit, so a server may answer a set whose breaking part the next generation would carry into
+bit 63, where the word reads as a refusal.
+
+Expected to fail: the harness's bit-31 assertion, on a word whose current breaking part is `0x8000`.
+
+diff --git a/src/served_versions.rs b/src/served_versions.rs
+index 8c0553d..0b4b1f5 100644
+--- a/src/served_versions.rs
++++ b/src/served_versions.rs
+@@ -155,7 +155,7 @@ impl ServedVersions {
+             return Err(DecodeError::NoCurrentVersion);
+         }
+         let current_pair = InterfaceVersion::from_word(current);
+-        if current_pair.breaking >= BREAKING_LIMIT {
++        if current_pair.breaking > BREAKING_LIMIT {
+             return Err(DecodeError::BreakingPartTooLarge { version: current });
+         }
+         let previous = match previous {
