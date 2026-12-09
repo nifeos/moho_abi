@@ -1,7 +1,9 @@
-//! **The note that declares which interface versions a program was built against.** A program
+//! **The note that declares the minimum version of each interface a program needs.** A program
 //! carries one Executable and Linkable Format (ELF) note listing each interface it links as a pair
-//! of an id and a version. The host that spawns the program decodes the note and refuses a program
-//! that declares a version of an interface the host serves at another version.
+//! of an id and a version: by default the version it was built against, or an older one of the
+//! same generation the program declares with [`DeclaredInterface::with_minimum`]. The host that
+//! spawns the program decodes the note and refuses a program that declares a version of an
+//! interface the host does not serve.
 //!
 //! The note is a compatibility check and not an authority check. A program with no note declares
 //! nothing, and the host spawns it without a check. The host compares only the interfaces it serves,
@@ -106,7 +108,7 @@ const fn put4(out: &mut [u8], at: usize, v: [u8; 4]) {
     }
 }
 
-/// The note type that carries the interfaces a program was built against: `4`.
+/// The note type that carries the interfaces a program needs: `4`.
 pub const INTERFACES: u32 = 4;
 
 /// **This interface's number**: `21`. It is this interface's for good: no other interface takes
@@ -198,16 +200,67 @@ pub const MAXIMUM_INTERFACES: usize = 64;
 /// One record: the interface id, then its version, little-endian.
 pub const INTERFACE_RECORD_BYTES: usize = 12;
 
-/// One declared interface: the id its crate owns and the version the program was built against.
+/// One declared interface: the id its crate owns and the minimum version the program needs.
+///
+/// Written as a struct literal, the version is the crate's version constant, the version the
+/// program was built against, and that is the default. A program that uses nothing a later
+/// addition brought declares an older minimum of the same generation with
+/// [`DeclaredInterface::with_minimum`], so it also runs where the host is older.
 ///
 /// The order is by `id`, then by `version`, the order a descriptor lists its records in.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct DeclaredInterface {
     /// The crate's `INTERFACE_ID`.
     pub id: u64,
-    /// The crate's version constant when the program was built. In a descriptor format 2 it is an
+    /// The minimum version the program needs: the crate's version constant when the program was
+    /// built, or an older one of the same generation. In a descriptor format 2 it is an
     /// [`InterfaceVersion`] word; in a descriptor format 1 it is a plain number.
     pub version: u32,
+}
+
+impl DeclaredInterface {
+    /// **Declare that a program needs only `minimum` of the interface `id`, though it was built
+    /// against `built`.** Pass the interface's own `INTERFACE_ID` and `VERSION` and the oldest
+    /// version whose items the program uses. The name is provisional.
+    ///
+    /// # Panics
+    ///
+    /// When `minimum`'s breaking part differs from `built`'s, or its additions part is past
+    /// `built`'s: a program cannot need a generation it was not built against, nor an addition its
+    /// build did not have. In a constant, where [`carry_interfaces!`](crate::carry_interfaces)
+    /// evaluates it, that is a compile error.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use moho_abi::interfaces_note::DeclaredInterface;
+    ///
+    /// // Built against 2.4 and using nothing past 2.1: a host at 2.1 runs it.
+    /// const TOP_NEEDS: DeclaredInterface = DeclaredInterface::with_minimum(4, 0x0002_0004, 0x0002_0001);
+    /// assert_eq!(TOP_NEEDS, DeclaredInterface { id: 4, version: 0x0002_0001 });
+    /// ```
+    ///
+    /// ```compile_fail
+    /// use moho_abi::interfaces_note::DeclaredInterface;
+    /// // A minimum past the build is refused when the constant is evaluated.
+    /// const WRONG: DeclaredInterface = DeclaredInterface::with_minimum(4, 0x0002_0001, 0x0002_0004);
+    /// let _ = WRONG;
+    /// ```
+    #[must_use]
+    pub const fn with_minimum(id: u64, built: u32, minimum: u32) -> Self {
+        let (built_pair, minimum_pair) = (
+            InterfaceVersion::from_word(built),
+            InterfaceVersion::from_word(minimum),
+        );
+        assert!(
+            minimum_pair.is_served_by(built_pair),
+            "a declared minimum is of the generation the program was built against, and no newer"
+        );
+        Self {
+            id,
+            version: minimum,
+        }
+    }
 }
 
 /// An [`INTERFACES`] descriptor's length for `count` records.

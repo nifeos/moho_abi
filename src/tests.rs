@@ -605,6 +605,7 @@ const MODULES: &[&str] = &[
     "rendezvous",
     "reply",
     "rights",
+    "served_versions",
     "service_error",
     "socket",
     "survey",
