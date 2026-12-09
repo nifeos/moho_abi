@@ -4,10 +4,10 @@
 
 use super::*;
 
+/// Falsification: replayable `falsifications/socket.verification.a_listen_grant_admits_exactly_its_range.patch`
 /// **A listen grant admits exactly its range**: for any bounds and any port, a word packed by
 /// [`listen_grant`] lets [`listen_grant_allows`] admit the port exactly when the low bound is a port and
 /// the port lies between the bounds, and it grants no UDP port at all.
-/// Falsification: replayable `falsifications/socket.verification.a_listen_grant_admits_exactly_its_range.patch`
 #[kani::proof]
 fn a_listen_grant_admits_exactly_its_range() {
     let lowest: u16 = kani::any();
@@ -21,9 +21,9 @@ fn a_listen_grant_admits_exactly_its_range() {
     assert!(!udp_bind_grant_allows(grant, port));
 }
 
+/// Falsification: replayable `falsifications/socket.verification.a_bind_grant_admits_exactly_its_range.patch`
 /// **A UDP bind grant admits exactly its range**: the same property for [`udp_bind_grant`] and
 /// [`udp_bind_grant_allows`], and such a word grants no listen port at all.
-/// Falsification: replayable `falsifications/socket.verification.a_bind_grant_admits_exactly_its_range.patch`
 #[kani::proof]
 fn a_bind_grant_admits_exactly_its_range() {
     let lowest: u16 = kani::any();
@@ -37,10 +37,10 @@ fn a_bind_grant_admits_exactly_its_range() {
     assert!(!listen_grant_allows(grant, port));
 }
 
+/// Falsification: replayable `falsifications/socket.verification.a_composed_grant_answers_each_question_from_its_own_half.patch`
 /// **The two halves of a composed grant are independent**: for any listen range, any UDP range
 /// and any port, the word the two make with `|` answers each question exactly as its own half
 /// alone does.
-/// Falsification: replayable `falsifications/socket.verification.a_composed_grant_answers_each_question_from_its_own_half.patch`
 #[kani::proof]
 fn a_composed_grant_answers_each_question_from_its_own_half() {
     let listen = listen_grant(kani::any(), kani::any());
@@ -57,9 +57,9 @@ fn a_composed_grant_answers_each_question_from_its_own_half() {
     );
 }
 
+/// Falsification: replayable `falsifications/socket.verification.a_peer_word_round_trips_for_every_host_and_port.patch`
 /// **A peer word round-trips for every address and port**: for any four octets and any port,
 /// [`Peer::decode`] of [`peer_word`] gives them back, and a word with a bit above 47 set is refused.
-/// Falsification: replayable `falsifications/socket.verification.a_peer_word_round_trips_for_every_host_and_port.patch`
 #[kani::proof]
 fn a_peer_word_round_trips_for_every_host_and_port() {
     let octets: [u8; 4] = kani::any();
