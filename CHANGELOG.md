@@ -125,7 +125,7 @@ sentence beside it.
   stack and the start words a new thread finds, moved out of the crate root's documentation, and
   the interface id and version a program declares for them. Its version stays 1.
 - Take and answer `memory_address_kinds::VirtualCpuAddress`, not a bare `u64`, wherever the
-  interface means a virtual address: the typed system calls' address arguments and answers, the
+  interface means a virtual address. That covers the typed system calls' address arguments and answers, the
   `layout` module's bands, windows, fixed addresses and refusals, and the fixed page addresses of
   `counter_frequency`, `current_cpu` and `grant`. A physical address or a device's address no
   longer compiles in their place. No number on the wire moves, so `VERSION` stays.
