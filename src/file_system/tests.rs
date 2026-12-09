@@ -3,6 +3,10 @@ use crate::file_system::PAGE_BYTES;
 use crate::file_system::{self, verb};
 use crate::file_system::{DecodeError, Operation, Request, RequestError};
 
+/// The largest handle the 32-bit field holds. The contract publishes no maximum: a handle is
+/// opaque, and [`file_system::NEVER_MINTED_HANDLE`] is the one value no server mints.
+const WIDEST_HANDLE: u64 = u32::MAX as u64;
+
 #[test]
 fn file_request_packs_and_unpacks() {
     // Every field survives the pack, at its extremes, without bleeding into another.
@@ -10,11 +14,12 @@ fn file_request_packs_and_unpacks() {
         (file_system::Operation::OPEN, 0u64, 7u64),
         (
             file_system::Operation::READ,
-            file_system::MAXIMUM_HANDLE,
+            WIDEST_HANDLE,
             file_system::MAXIMUM_LENGTH_BYTES,
         ),
         (file_system::Operation::WRITE, 1, 4096),
         (file_system::Operation::CLOSE, 65535, 0),
+        (file_system::Operation::CLOSE, 65536, 0),
         (file_system::Operation::FSTAT, 3, 0),
         (file_system::Operation::CREATE, 0, 11),
         (file_system::Operation::TRUNCATE, 42, 0),
@@ -32,12 +37,12 @@ fn a_handle_never_collides_with_the_opcode_or_length() {
     // the handle: the READ path packs all three and reads them back independently.
     let w = file_system::request(
         file_system::Operation::READ,
-        file_system::MAXIMUM_HANDLE,
+        WIDEST_HANDLE,
         file_system::MAXIMUM_LENGTH_BYTES,
     )
     .unwrap();
     assert_eq!(file_system::operation(w), file_system::Operation::READ);
-    assert_eq!(file_system::request_handle(w), file_system::MAXIMUM_HANDLE);
+    assert_eq!(file_system::request_handle(w), WIDEST_HANDLE);
     assert_eq!(
         file_system::request_length_bytes(w) as u64,
         file_system::MAXIMUM_LENGTH_BYTES
@@ -46,7 +51,7 @@ fn a_handle_never_collides_with_the_opcode_or_length() {
 
 #[test]
 fn a_request_refuses_a_handle_past_the_field() {
-    let handle = file_system::MAXIMUM_HANDLE + 1;
+    let handle = WIDEST_HANDLE + 1;
     assert_eq!(
         file_system::request(Operation::READ, handle, 0),
         Err(RequestError::HandlePastMaximum { handle })
@@ -64,7 +69,7 @@ fn a_request_refuses_a_length_past_the_field() {
 
 #[test]
 fn a_rename_destination_refuses_a_handle_past_the_field() {
-    let handle = file_system::MAXIMUM_HANDLE + 1;
+    let handle = WIDEST_HANDLE + 1;
     assert_eq!(
         file_system::rename_destination(handle, 1),
         Err(RequestError::HandlePastMaximum { handle })
@@ -78,6 +83,101 @@ fn a_rename_destination_refuses_a_length_past_the_field() {
         file_system::rename_destination(1, length_bytes),
         Err(RequestError::LengthPastMaximum { length_bytes })
     );
+}
+
+/// **The length field holds 64 KiB exactly**: 65,536 bytes pack, decode and read back, and 65,537
+/// is refused by the builder and, sent by hand, by the decoder.
+#[test]
+fn a_length_of_sixty_four_kibibytes_is_the_most() {
+    let largest = file_system::request(Operation::READ, 7, 65536).unwrap();
+    assert_eq!(file_system::request_length_bytes(largest), 65536);
+    assert_eq!(Request::decode(largest, 0).unwrap().length_bytes, 65536);
+    assert_eq!(
+        file_system::request(Operation::READ, 7, 65537),
+        Err(RequestError::LengthPastMaximum {
+            length_bytes: 65537
+        })
+    );
+    // The field is 17 bits, so a hand-built word can carry 65,537 to 131,071; each is refused.
+    for length in [65537u64, (1 << 17) - 1] {
+        let by_hand = largest - 65536 + length;
+        assert_eq!(file_system::request_length_bytes(by_hand) as u64, length);
+        assert_eq!(
+            Request::decode(by_hand, 0),
+            Err(DecodeError::LengthOutOfRange {
+                length_bytes: length
+            })
+        );
+    }
+}
+
+/// **The handle field is 32 bits at 55:24**: its lowest and highest bits read back alone, and
+/// neither touches the operation byte or the reserved bits.
+#[test]
+fn the_handle_field_spans_bits_55_to_24() {
+    let low = file_system::request(Operation::READ, 1, 0).unwrap();
+    assert_eq!(low, (u64::from(Operation::READ) << 56) | (1 << 24));
+    let high = file_system::request(Operation::READ, 1 << 31, 0).unwrap();
+    assert_eq!(high, (u64::from(Operation::READ) << 56) | (1 << 55));
+    assert_eq!(file_system::request_handle(high), 1 << 31);
+    let widest = file_system::request(Operation::READ, WIDEST_HANDLE, 0).unwrap();
+    assert_eq!(widest & ((1 << 24) - 1), 0, "no handle bit below 24");
+    assert_eq!(file_system::operation(widest), Operation::READ);
+    assert_eq!(
+        file_system::request(Operation::READ, WIDEST_HANDLE + 1, 0),
+        Err(RequestError::HandlePastMaximum {
+            handle: WIDEST_HANDLE + 1
+        })
+    );
+}
+
+/// **The never-minted handle is the field's all-ones value**, which a request still carries: a
+/// server refuses it, by answering a bad handle, and the packing does not.
+#[test]
+fn the_never_minted_handle_packs_like_any_other() {
+    assert_eq!(file_system::NEVER_MINTED_HANDLE, WIDEST_HANDLE);
+    let first_word =
+        file_system::request(Operation::FSTAT, file_system::NEVER_MINTED_HANDLE, 0).unwrap();
+    let asked = Request::decode(first_word, 0).unwrap();
+    assert_eq!(asked.handle, file_system::NEVER_MINTED_HANDLE);
+}
+
+/// **Each of the seven reserved bits, 23:17, is refused alone**, for a verb that carries a length,
+/// one that does not and the badge verbs, and in a rename destination.
+#[test]
+fn every_reserved_layout_bit_is_refused() {
+    for bit in 17..=23 {
+        let set = 1u64 << bit;
+        for (operation, second_word) in [
+            (Operation::READ, 0),
+            (Operation::CLOSE, 0),
+            (Operation::BIND, 9),
+            (Operation::UNBIND, 9),
+            (Operation::VERSION_QUERY, 0),
+        ] {
+            let first_word = file_system::request(operation, 0, 0).unwrap() | set;
+            assert_eq!(
+                Request::decode(first_word, second_word),
+                Err(DecodeError::ReservedBitsSet {
+                    first_word: set,
+                    second_word: 0
+                }),
+                "bit {bit} of {operation:?}"
+            );
+        }
+        let rename = file_system::request(Operation::RENAME, 0, 1).unwrap();
+        let destination = file_system::rename_destination(0, 1).unwrap() | set;
+        assert_eq!(
+            Request::decode(rename, destination),
+            Err(DecodeError::ReservedBitsSet {
+                first_word: 0,
+                second_word: set
+            })
+        );
+    }
+    // Bit 16 is the length's top bit and bit 24 the handle's lowest, so neither is reserved.
+    let read = file_system::request(Operation::READ, 1, 1 << 16).unwrap();
+    assert!(Request::decode(read, 0).is_ok());
 }
 
 /// **Every byte packs as an operation**, so no operation turns into another verb, and the
@@ -114,17 +214,12 @@ fn a_rename_carries_two_directories_and_two_lengths_without_them_bleeding() {
         (file_system::ROOT, 3u64, file_system::ROOT, 4u64),
         (1, 16, 2, 1),
         (
-            file_system::MAXIMUM_HANDLE,
+            WIDEST_HANDLE,
             file_system::MAXIMUM_LENGTH_BYTES,
-            file_system::MAXIMUM_HANDLE,
-            file_system::MAXIMUM_LENGTH_BYTES,
-        ),
-        (
-            file_system::MAXIMUM_HANDLE,
-            1,
-            0,
+            WIDEST_HANDLE,
             file_system::MAXIMUM_LENGTH_BYTES,
         ),
+        (WIDEST_HANDLE, 1, 0, file_system::MAXIMUM_LENGTH_BYTES),
     ] {
         let w0 = file_system::request(file_system::Operation::RENAME, sh, sl).unwrap();
         let w1 = file_system::rename_destination(dh, dl).unwrap();
@@ -186,19 +281,19 @@ fn a_single_page_request_still_means_one_page() {
 
 #[test]
 fn the_packed_words_are_the_wire_bytes_they_always_were() {
-    // Known inputs, spelled as bit fields: operation in bits 63:56, handle in 55:40, length in
-    // 39:0.
+    // Known inputs, spelled as bit fields: operation in bits 63:56, handle in 55:24, reserved
+    // zero in 23:17, length in 16:0.
     let w0 = file_system::request(file_system::Operation::READ, 3, 1024).unwrap();
     assert_eq!(
         w0,
-        (u64::from(file_system::Operation::READ) << 56) | (3 << 40) | 1024
+        (u64::from(file_system::Operation::READ) << 56) | (3 << 24) | 1024
     );
     assert_eq!(file_system::request_handle(w0), 3);
     assert_eq!(file_system::request_length_bytes(w0), 1024);
 
     // A rename's second word is the same two fields without the opcode.
     let w1 = file_system::rename_destination(5, 12).unwrap();
-    assert_eq!(w1, (5 << 40) | 12);
+    assert_eq!(w1, (5 << 24) | 12);
     assert_eq!(file_system::destination_handle(w1), 5);
     assert_eq!(file_system::destination_length_bytes(w1), 12);
 
@@ -281,7 +376,7 @@ fn the_badge_verbs_decode_with_their_own_shapes() {
         assert_eq!(
             Request::decode(with_handle, 9),
             Err(DecodeError::ReservedBitsSet {
-                first_word: 4 << 40,
+                first_word: 4 << 24,
                 second_word: 0
             })
         );
@@ -298,7 +393,7 @@ fn the_version_query_carries_no_operand() {
     assert_eq!(
         Request::decode(with_handle, 0),
         Err(DecodeError::ReservedBitsSet {
-            first_word: 1 << 40,
+            first_word: 1 << 24,
             second_word: 0
         })
     );
@@ -331,7 +426,8 @@ fn a_length_past_the_region_is_refused() {
     let largest = file_system::MAXIMUM_TRANSFER_BYTES as u64;
     let read = file_system::request(Operation::READ, 1, largest).unwrap();
     assert!(Request::decode(read, 0).is_ok());
-    let read = file_system::request(Operation::READ, 1, largest + 1).unwrap();
+    // The builder refuses this length, so the word is built by hand, as a careless client might.
+    let read = file_system::request(Operation::READ, 1, largest).unwrap() + 1;
     assert_eq!(
         Request::decode(read, 0),
         Err(DecodeError::LengthOutOfRange {
@@ -364,15 +460,15 @@ fn the_errors_say_what_was_refused() {
     extern crate std;
     use std::string::ToString;
     assert_eq!(
-        RequestError::HandlePastMaximum { handle: 65536 }.to_string(),
-        "handle 65536 is past 65535, the most a request word carries"
+        RequestError::HandlePastMaximum { handle: 1 << 32 }.to_string(),
+        "handle 4294967296 is past 4294967295, the most a request word carries"
     );
     assert_eq!(
         RequestError::LengthPastMaximum {
-            length_bytes: 1 << 40
+            length_bytes: 65537
         }
         .to_string(),
-        "length 1099511627776 is past 1099511627775, the most a request word carries"
+        "length 65537 is past 65536, the most a request word carries"
     );
     assert_eq!(
         DecodeError::UnknownOperation {
@@ -399,10 +495,10 @@ fn the_errors_say_what_was_refused() {
     );
 }
 
-/// **The version is 3.0**: the breaking part in bits 31:16, the additions part zero.
+/// **The version is 4.0**: the breaking part in bits 31:16, the additions part zero.
 #[test]
-fn the_version_is_three_point_zero() {
-    assert_eq!(file_system::VERSION >> 16, 3);
+fn the_version_is_four_point_zero() {
+    assert_eq!(file_system::VERSION >> 16, 4);
     assert_eq!(file_system::VERSION & 0xffff, 0);
 }
 
@@ -456,9 +552,10 @@ fn a_refused_request_answers_its_service_error_code() {
     let past = file_system::request(
         Operation::READ,
         3,
-        file_system::MAXIMUM_TRANSFER_BYTES as u64 + 1,
+        file_system::MAXIMUM_TRANSFER_BYTES as u64,
     )
-    .unwrap();
+    .unwrap()
+        + 1;
     assert_eq!(
         file_system::Request::decode(past, 0).unwrap_err().code(),
         Code::InvalidInput
@@ -483,7 +580,7 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::file_system::INTERFACE_ID => 15,
-    crate::file_system::VERSION => 0x0003_0000,
+    crate::file_system::VERSION => 0x0004_0000,
     crate::OPERATION_SHIFT => 56,
     crate::file_system::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::file_system::PAGE_BYTES => 4096,
@@ -491,8 +588,8 @@ pinned_contract! {
     crate::file_system::TRANSFER_PAGES => 16,
     crate::file_system::MAXIMUM_TRANSFER_BYTES => 65536,
     crate::file_system::CLIENT_WINDOWS => 8,
-    crate::file_system::MAXIMUM_LENGTH_BYTES => 0xff_ffff_ffff,
-    crate::file_system::MAXIMUM_HANDLE => 0xffff,
+    crate::file_system::MAXIMUM_LENGTH_BYTES => 65536,
+    crate::file_system::NEVER_MINTED_HANDLE => 0xffff_ffff,
     crate::file_system::Operation::OPEN => Operation::from(1u8),
     crate::file_system::Operation::READ => Operation::from(2u8),
     crate::file_system::Operation::WRITE => Operation::from(3u8),

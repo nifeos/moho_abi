@@ -7,7 +7,7 @@ Expected to fail: `assert!(file_system::request_handle(first_word) == handle)`, 
 diff --git a/src/file_system.rs b/src/file_system.rs
 --- a/src/file_system.rs
 +++ b/src/file_system.rs
-@@ -653,7 +653,7 @@
+@@ -672,7 +672,7 @@
      if length_bytes > MAXIMUM_LENGTH_BYTES {
          return Err(RequestError::LengthPastMaximum { length_bytes });
      }

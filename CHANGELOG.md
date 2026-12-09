@@ -3,6 +3,15 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## Unreleased
+
+- Give the file protocol's request word a 32-bit opaque handle (bits 55:24), seven reserved bits
+  that must be zero (23:17) and a 17-bit length (16:0) of at most 64 KiB, so a server can carry a
+  generation in a handle and a closed handle reused never names a newer file. `Request::decode`
+  refuses a set reserved bit. `MAXIMUM_HANDLE` is gone; `NEVER_MINTED_HANDLE` (`u32::MAX`) names
+  the one value no server mints, and `MAXIMUM_LENGTH_BYTES` is 65,536. The file protocol's
+  `VERSION` is 4.0, since 3.0 was tagged in 0.1.0-pre.2 with the old layout.
+
 ## 0.1.0-pre.2
 
 - Put a quantity word before `_bytes` in every accessor, field and parameter that holds a number of
