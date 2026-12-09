@@ -11,7 +11,7 @@ stores, on any page of 0 to 15 bytes with no devices.
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -295,9 +295,6 @@ pub const fn entry_capacity(page_bytes: usize) -> usize {
+@@ -295,9 +295,6 @@ pub const fn entry_capacity(page_size_bytes: usize) -> usize {
  /// # }
  /// ```
  pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError> {

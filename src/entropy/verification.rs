@@ -14,7 +14,7 @@ fn a_step_sits_in_the_low_byte_of_its_word() {
     assert_eq!(word & 0xff, byte as u64);
     assert_eq!(word >> 8, BRING_UP_FAILED >> 8);
     assert_ne!(word, READY);
-    assert!(delivered_bytes(word).is_none());
+    assert!(delivered_length_bytes(word).is_none());
 }
 
 /// Falsification: replayable `falsifications/entropy.verification.a_report_word_reads_back_exactly_when_it_is_one.patch`
@@ -211,7 +211,7 @@ fn a_fill_succeeds_exactly_when_every_reply_is_full() {
 
 /// Falsification: replayable `falsifications/entropy.verification.a_reply_reads_back_as_built.patch`
 /// A reply reads back as built. For any bytes up to twelve, [`reply`] answers a count of the
-/// least of their number and [`MAXIMUM_BYTES`]. [`delivered_bytes`] accepts that count,
+/// least of their number and [`MAXIMUM_BYTES`]. [`delivered_length_bytes`] accepts that count,
 /// [`copy_delivered_bytes`] returns exactly those bytes in order, and every byte of the word
 /// above the count is zero.
 #[kani::proof]
@@ -223,7 +223,7 @@ fn a_reply_reads_back_as_built() {
     let (first_reply_word, reply_word) = reply(&bytes[..length]);
     let expected = length.min(MAXIMUM_BYTES);
     assert_eq!(first_reply_word, expected as u64);
-    let byte_count = delivered_bytes(first_reply_word).unwrap();
+    let byte_count = delivered_length_bytes(first_reply_word).unwrap();
     assert_eq!(byte_count, expected);
     let mut out = [0u8; 12];
     assert_eq!(

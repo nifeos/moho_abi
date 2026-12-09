@@ -45,7 +45,7 @@ const LIST: [DeclaredInterface; 3] = [
 /// all differ and a version whose four differ, so a swapped or shifted byte shows.
 #[test]
 fn a_list_round_trips_at_the_documented_offsets() {
-    let bytes: [u8; descriptor_bytes(3)] = encode_interfaces(&LIST);
+    let bytes: [u8; descriptor_size_bytes(3)] = encode_interfaces(&LIST);
     assert_eq!(&bytes[..8], &[2, 0, 0, 0, 3, 0, 0, 0]);
     assert_eq!(
         &bytes[8 + 24..],
@@ -64,11 +64,11 @@ fn a_list_round_trips_at_the_documented_offsets() {
 /// **An empty list is a list**: a program may declare nothing and still carry the note.
 #[test]
 fn an_empty_list_round_trips() {
-    let bytes: [u8; descriptor_bytes(0)] = encode_interfaces(&[]);
+    let bytes: [u8; descriptor_size_bytes(0)] = encode_interfaces(&[]);
     let list = Interfaces::decode(&bytes).unwrap();
     assert!(list.is_empty());
     assert_eq!(list.version_of(1), None);
-    let one: [u8; descriptor_bytes(1)] =
+    let one: [u8; descriptor_size_bytes(1)] =
         encode_interfaces(&[DeclaredInterface { id: 9, version: 2 }]);
     assert!(!Interfaces::decode(&one).unwrap().is_empty());
 }
@@ -84,13 +84,13 @@ fn a_list_of_exactly_the_maximum_round_trips() {
             version: i as u32 + 100,
         };
     }
-    let bytes: [u8; descriptor_bytes(MAXIMUM_INTERFACES)] = encode_interfaces(&list);
+    let bytes: [u8; descriptor_size_bytes(MAXIMUM_INTERFACES)] = encode_interfaces(&list);
     let decoded = Interfaces::decode(&bytes).unwrap();
     assert_eq!(decoded.len(), MAXIMUM_INTERFACES);
     assert_eq!(decoded.version_of(1), Some(100));
     assert_eq!(decoded.version_of(64), Some(163));
     assert_eq!(decoded.version_of(65), None);
-    let mut over = [0u8; descriptor_bytes(MAXIMUM_INTERFACES + 1)];
+    let mut over = [0u8; descriptor_size_bytes(MAXIMUM_INTERFACES + 1)];
     over[..bytes.len()].copy_from_slice(&bytes);
     over[0..4].copy_from_slice(&DESCRIPTOR_FORMAT.to_le_bytes());
     over[4..8].copy_from_slice(&(MAXIMUM_INTERFACES as u32 + 1).to_le_bytes());
@@ -110,7 +110,7 @@ fn a_list_of_exactly_the_maximum_round_trips() {
 /// **One list, one encoding**: each byte the layout fixes is checked, and so is the order.
 #[test]
 fn a_respelled_list_is_refused() {
-    let good: [u8; descriptor_bytes(3)] = encode_interfaces(&LIST);
+    let good: [u8; descriptor_size_bytes(3)] = encode_interfaces(&LIST);
     let refused = |at: usize, b: u8| {
         let mut d = good;
         d[at] = b;
@@ -191,7 +191,7 @@ fn the_refusals_print_themselves() {
 #[test]
 #[should_panic(expected = "ascend")]
 fn a_list_out_of_order_is_not_encoded() {
-    let _: [u8; descriptor_bytes(2)] = encode_interfaces(&[
+    let _: [u8; descriptor_size_bytes(2)] = encode_interfaces(&[
         DeclaredInterface { id: 2, version: 1 },
         DeclaredInterface { id: 1, version: 1 },
     ]);
@@ -201,16 +201,16 @@ fn a_list_out_of_order_is_not_encoded() {
 /// finds, and nothing after.
 #[test]
 fn a_whole_note_carries_its_header_and_descriptor() {
-    const N: usize = note_bytes(3);
+    const N: usize = note_size_bytes(3);
     let note = InterfacesNote::<N>::of(&LIST);
     let b = *note.as_bytes();
     assert_eq!(&b[..4], &5u32.to_le_bytes());
-    assert_eq!(&b[4..8], &(descriptor_bytes(3) as u32).to_le_bytes());
+    assert_eq!(&b[4..8], &(descriptor_size_bytes(3) as u32).to_le_bytes());
     assert_eq!(&b[8..12], &INTERFACES.to_le_bytes());
     assert_eq!(&b[12..16], b"nife"); // wire literal
     assert_eq!(&b[12..16], OWNER);
     assert_eq!(&b[16..20], &[0, 0, 0, 0]);
-    assert_eq!(b.len(), 20 + descriptor_bytes(3));
+    assert_eq!(b.len(), 20 + descriptor_size_bytes(3));
     assert_eq!(Interfaces::decode(&b[20..]).unwrap().version_of(4), Some(7));
 }
 
@@ -267,7 +267,7 @@ fn a_pair_is_served_when_breaking_matches_and_additions_do_not_exceed() {
 #[test]
 fn a_version_two_entry_checks_by_the_pair() {
     let program = InterfaceVersion::new(2, 5).word();
-    let bytes: [u8; descriptor_bytes(1)] = encode_interfaces(&[DeclaredInterface {
+    let bytes: [u8; descriptor_size_bytes(1)] = encode_interfaces(&[DeclaredInterface {
         id: 4,
         version: program,
     }]);
@@ -301,7 +301,8 @@ fn a_version_two_entry_checks_by_the_pair() {
 #[test]
 fn a_version_one_entry_checks_by_equality() {
     let entries = [DeclaredInterface { id: 4, version: 7 }];
-    let one: [u8; descriptor_bytes(1)] = encode_interfaces_format(DESCRIPTOR_FORMAT_ONE, &entries);
+    let one: [u8; descriptor_size_bytes(1)] =
+        encode_interfaces_format(DESCRIPTOR_FORMAT_ONE, &entries);
     assert_eq!(&one[..4], &[1, 0, 0, 0]);
     let list = Interfaces::decode(&one).unwrap();
     assert_eq!(list.descriptor_format(), DESCRIPTOR_FORMAT_ONE);
@@ -327,7 +328,7 @@ fn a_version_one_entry_checks_by_equality() {
         "no entry, nothing to refuse"
     );
 
-    let two: [u8; descriptor_bytes(1)] = encode_interfaces(&entries);
+    let two: [u8; descriptor_size_bytes(1)] = encode_interfaces(&entries);
     assert_eq!(
         Interfaces::decode(&two).unwrap().check_served(4, 8),
         Ok(()),
@@ -364,14 +365,14 @@ fn the_reader_keeps_descriptor_format_one() {
 #[test]
 #[should_panic(expected = "descriptor format")]
 fn an_unknown_descriptor_format_is_not_encoded() {
-    let _: [u8; descriptor_bytes(0)] = encode_interfaces_format(3, &[]);
+    let _: [u8; descriptor_size_bytes(0)] = encode_interfaces_format(3, &[]);
 }
 
 /// **An absent entry passes under both descriptor formats**, and an empty list passes.
 #[test]
 fn an_absent_entry_passes_under_both_versions() {
     for version in [DESCRIPTOR_FORMAT_ONE, DESCRIPTOR_FORMAT] {
-        let empty: [u8; descriptor_bytes(0)] = encode_interfaces_format(version, &[]);
+        let empty: [u8; descriptor_size_bytes(0)] = encode_interfaces_format(version, &[]);
         let list = Interfaces::decode(&empty).unwrap();
         assert_eq!(list.check_served(1, 1), Ok(()));
     }
@@ -395,7 +396,7 @@ fn the_macro_places_the_note_in_the_section_constant() {
 /// with `for` by value and by reference.
 #[test]
 fn the_iterator_knows_its_length_and_walks_both_ways() {
-    let bytes: [u8; descriptor_bytes(3)] = encode_interfaces(&LIST);
+    let bytes: [u8; descriptor_size_bytes(3)] = encode_interfaces(&LIST);
     let list = Interfaces::decode(&bytes).unwrap();
     let mut walk: Iter<'_> = list.iter();
     assert_eq!(walk.len(), 3);
@@ -426,7 +427,7 @@ fn the_iterator_knows_its_length_and_walks_both_ways() {
 /// what its descriptor declares.
 #[test]
 fn the_decoder_runs_at_compile_time() {
-    const BYTES: [u8; descriptor_bytes(3)] = encode_interfaces(&LIST);
+    const BYTES: [u8; descriptor_size_bytes(3)] = encode_interfaces(&LIST);
     const DECLARED: usize = match Interfaces::decode(&BYTES) {
         Ok(list) => list.len(),
         Err(_) => panic!("the list decodes"),
@@ -467,7 +468,7 @@ fn declared_interfaces_order_by_id_then_version() {
     assert_eq!(shuffled, LIST);
     assert!(DeclaredInterface { id: 1, version: 9 } < DeclaredInterface { id: 2, version: 0 });
     assert!(DeclaredInterface { id: 1, version: 1 } < DeclaredInterface { id: 1, version: 2 });
-    let note = InterfacesNote::<{ note_bytes(3) }>::of(&LIST);
+    let note = InterfacesNote::<{ note_size_bytes(3) }>::of(&LIST);
     assert_eq!(note.clone(), note);
     assert!(std::format!("{note:?}").starts_with("InterfacesNote(["));
 }
@@ -476,7 +477,7 @@ fn declared_interfaces_order_by_id_then_version() {
 /// one side only passes, and the first entry the host does not serve is the error.
 #[test]
 fn the_table_check_finds_the_first_entry_not_served() {
-    let bytes: [u8; descriptor_bytes(3)] = encode_interfaces(&LIST);
+    let bytes: [u8; descriptor_size_bytes(3)] = encode_interfaces(&LIST);
     let list = Interfaces::decode(&bytes).unwrap();
     let host = |entries: &[(u64, u32)]| -> std::vec::Vec<DeclaredInterface> {
         entries
@@ -518,7 +519,8 @@ fn the_table_check_finds_the_first_entry_not_served() {
         "the last record, after a host entry the list lacks"
     );
     // Each entry checks as `check_served` checks it, under both descriptor formats.
-    let one: [u8; descriptor_bytes(3)] = encode_interfaces_format(DESCRIPTOR_FORMAT_ONE, &LIST);
+    let one: [u8; descriptor_size_bytes(3)] =
+        encode_interfaces_format(DESCRIPTOR_FORMAT_ONE, &LIST);
     let one = Interfaces::decode(&one).unwrap();
     assert_eq!(one.check_served_table(&host(&[(4, 8)])), error(4, 7, 8));
     assert_eq!(list.check_served_table(&host(&[(4, 8)])), Ok(()));
@@ -528,7 +530,7 @@ fn the_table_check_finds_the_first_entry_not_served() {
 #[test]
 #[should_panic(expected = "served interface ids strictly ascend")]
 fn a_served_table_out_of_order_panics() {
-    let bytes: [u8; descriptor_bytes(0)] = encode_interfaces(&[]);
+    let bytes: [u8; descriptor_size_bytes(0)] = encode_interfaces(&[]);
     let list = Interfaces::decode(&bytes).unwrap();
     let _ = list.check_served_table(&[
         DeclaredInterface { id: 2, version: 1 },

@@ -6,14 +6,14 @@
 use libfuzzer_sys::fuzz_target;
 use moho_abi::interfaces_note::{
     DESCRIPTOR_FORMAT_ONE, DeclaredInterface, InterfaceVersion, Interfaces, MAXIMUM_INTERFACES,
-    descriptor_bytes, encode_interfaces_format,
+    descriptor_size_bytes, encode_interfaces_format,
 };
 
 /// `encode_interfaces` takes its length as a constant, so each possible count has its own arm.
 macro_rules! encode_any {
     ($version:expr, $list:expr, $($count:literal)*) => {
         match $list.len() {
-            $($count => encode_interfaces_format::<{ descriptor_bytes($count) }>($version, $list).to_vec(),)*
+            $($count => encode_interfaces_format::<{ descriptor_size_bytes($count) }>($version, $list).to_vec(),)*
             _ => unreachable!("the decoder accepted more than MAXIMUM_INTERFACES records"),
         }
     };
@@ -34,7 +34,7 @@ fuzz_target!(|bytes: &[u8]| {
         return;
     };
     assert!(interfaces.len() <= MAXIMUM_INTERFACES);
-    assert_eq!(bytes.len(), descriptor_bytes(interfaces.len()));
+    assert_eq!(bytes.len(), descriptor_size_bytes(interfaces.len()));
     assert_eq!(interfaces.is_empty(), interfaces.len() == 0);
 
     let list: Vec<DeclaredInterface> = interfaces.iter().collect();

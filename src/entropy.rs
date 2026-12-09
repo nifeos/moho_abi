@@ -217,7 +217,7 @@ impl Request {
     ///
     /// A service answers a refused word with the code [`DecodeError::code`] names in the first
     /// reply word and 0 in the second. Every code's word reads as a number above
-    /// [`MAXIMUM_BYTES`], so [`delivered_bytes`] tells it from a count.
+    /// [`MAXIMUM_BYTES`], so [`delivered_length_bytes`] tells it from a count.
     ///
     /// # Errors
     ///
@@ -573,20 +573,20 @@ pub const NO_ENTROPY: u64 = 0;
 /// A count and a kernel error cannot be confused, and "none to give" is a third answer:
 ///
 /// ```
-/// use moho_abi::entropy::{MAXIMUM_BYTES, NO_ENTROPY, delivered_bytes};
+/// use moho_abi::entropy::{MAXIMUM_BYTES, NO_ENTROPY, delivered_length_bytes};
 ///
 /// // Every count the service can send.
 /// for byte_count in 0..=MAXIMUM_BYTES {
-///     assert_eq!(delivered_bytes(byte_count as u64), Some(byte_count));
+///     assert_eq!(delivered_length_bytes(byte_count as u64), Some(byte_count));
 /// }
 /// // A small negative error number reads as an enormous u64, so none can be read as a count.
-/// assert_eq!(delivered_bytes(-4i64 as u64), None); // an empty slot: no entropy capability
+/// assert_eq!(delivered_length_bytes(-4i64 as u64), None); // an empty slot: no entropy capability
 ///
 /// // And "the service has none to give" is a third answer, distinct from both.
-/// assert_eq!(delivered_bytes(NO_ENTROPY), Some(0));
+/// assert_eq!(delivered_length_bytes(NO_ENTROPY), Some(0));
 /// ```
 #[must_use]
-pub const fn delivered_bytes(first_reply_word: u64) -> Option<usize> {
+pub const fn delivered_length_bytes(first_reply_word: u64) -> Option<usize> {
     if first_reply_word <= MAXIMUM_BYTES as u64 {
         Some(first_reply_word as usize)
     } else {
@@ -610,7 +610,7 @@ pub const fn delivered_bytes(first_reply_word: u64) -> Option<usize> {
 ///
 /// ```
 /// use moho_abi::entropy::{
-///     MAXIMUM_BYTES, Operation, Request, copy_delivered_bytes, delivered_bytes, request,
+///     MAXIMUM_BYTES, Operation, Request, copy_delivered_bytes, delivered_length_bytes, request,
 /// };
 ///
 /// // Stands in for the `CALL`, whose service decodes the request word the same way.
@@ -626,7 +626,7 @@ pub const fn delivered_bytes(first_reply_word: u64) -> Option<usize> {
 ///     let byte_count = (key.len() - filled).min(MAXIMUM_BYTES);
 ///     let (first_reply_word, reply_word) = service(request(Operation::GET, byte_count)?);
 ///     round_trips += 1;
-///     let delivered = delivered_bytes(first_reply_word).expect("a count, not a refusal");
+///     let delivered = delivered_length_bytes(first_reply_word).expect("a count, not a refusal");
 ///     assert_ne!(delivered, 0, "a zero count is NO_ENTROPY: fail, do not retry");
 ///     filled += copy_delivered_bytes(delivered, reply_word, &mut key[filled..]);
 /// }
@@ -647,19 +647,19 @@ pub fn copy_delivered_bytes(byte_count: usize, reply_word: u64, out: &mut [u8]) 
 /// them little-endian in its low bytes and zeros above, and a service puts nothing else in the
 /// word: bytes past the delivered count are zero, so a reply never carries a byte the client did
 /// not ask for, and none that another client could be handed. Reading the pair back with
-/// [`delivered_bytes`] and [`copy_delivered_bytes`] yields the delivered bytes, so a service and
+/// [`delivered_length_bytes`] and [`copy_delivered_bytes`] yields the delivered bytes, so a service and
 /// its tests make the reply with the same function the client reads it with.
 ///
 /// # Examples
 ///
 /// ```
-/// use moho_abi::entropy::{copy_delivered_bytes, delivered_bytes, reply};
+/// use moho_abi::entropy::{copy_delivered_bytes, delivered_length_bytes, reply};
 ///
 /// let (first_reply_word, reply_word) = reply(&[1, 2, 3]);
 /// assert_eq!((first_reply_word, reply_word), (3, 0x0003_0201));
 ///
 /// let mut out = [0u8; 8];
-/// let byte_count = delivered_bytes(first_reply_word).expect("a count");
+/// let byte_count = delivered_length_bytes(first_reply_word).expect("a count");
 /// assert_eq!(copy_delivered_bytes(byte_count, reply_word, &mut out), 3);
 /// assert_eq!(out[..3], [1, 2, 3]);
 /// ```
@@ -675,7 +675,7 @@ pub fn reply(delivered: &[u8]) -> (u64, u64) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum FillError {
-    /// A reply's first word was not a count (see [`delivered_bytes`]). No service answered with
+    /// A reply's first word was not a count (see [`delivered_length_bytes`]). No service answered with
     /// bytes: the caller holds no entropy capability, the endpoint is gone, or the service refused
     /// the request.
     #[non_exhaustive]
@@ -757,7 +757,7 @@ pub fn fill_with(out: &mut [u8], mut call: impl FnMut(u64) -> (u64, u64)) -> Res
     while filled < out.len() {
         let asked = (out.len() - filled).min(MAXIMUM_BYTES);
         let (first_reply_word, reply_word) = call(pack_request(Operation::GET, asked as u8));
-        let Some(delivered) = delivered_bytes(first_reply_word) else {
+        let Some(delivered) = delivered_length_bytes(first_reply_word) else {
             return Err(FillError::NoService {
                 code: first_reply_word,
             });

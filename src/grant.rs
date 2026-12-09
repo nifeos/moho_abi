@@ -477,7 +477,7 @@ pub const DOMAIN_SLOT: u64 = 7;
 ///
 /// Nine, one past [`DIAGNOSTICS_SLOT`], placed for that constant's reason and above the shell's own
 /// seven positional capabilities. A program spawned without the declaration holds an empty slot
-/// here: its first `CALL` finds no capability there, which `entropy_contract::delivered_bytes`
+/// here: its first `CALL` finds no capability there, which `entropy_contract::delivered_length_bytes`
 /// reads as `None`.
 pub const ENTROPY_SLOT: u64 = 9;
 
@@ -870,7 +870,7 @@ pub struct Manifest {
     /// [`clock`](Manifest::clock)'s family, as an endpoint rather than a page. It lands in
     /// [`ENTROPY_SLOT`] carrying `WRITE` alone, the right to `CALL`: no other client's request, and
     /// no `GRANT` to pass it on. Without it the first `CALL` fails and
-    /// `entropy_contract::delivered_bytes` reports `None`. Ambient entropy would be ambient
+    /// `entropy_contract::delivered_length_bytes` reports `None`. Ambient entropy would be ambient
     /// authority, so entropy is a capability.
     pub entropy: bool,
     /// **Endowed a client view of the network stack** (the requests are `socket_contract`'s).

@@ -20,5 +20,5 @@ diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
 -            if record_at(records, i - 1).id >= record_at(records, i).id {
 +            if record_at(records, i - 1).id > record_at(records, i).id {
                  return Err(Error::IdsNotAscending {
-                     offset: descriptor_bytes(i),
+                     offset: descriptor_size_bytes(i),
                  });

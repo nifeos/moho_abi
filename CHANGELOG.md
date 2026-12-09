@@ -3,6 +3,14 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## 0.1.0-pre.2
+
+- Put a quantity word before `_bytes` in every accessor, field and parameter that holds a number of
+  bytes: `layout::Band::size_bytes` (was `bytes`), `VolumeStatistics::block_size_bytes`,
+  `interfaces_note::descriptor_size_bytes` and `note_size_bytes`, `program_argument::record_size_bytes`
+  and `BuildPageError::TooLong::record_size_bytes`, and `entropy::delivered_length_bytes`. No
+  number changes.
+
 ## 0.1.0-pre.1
 
 - First version.

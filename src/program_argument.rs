@@ -91,7 +91,7 @@ pub const HEADER_BYTES: usize = 16;
 /// The bytes of records one page holds, each argument's four-byte length prefix included.
 pub const MAXIMUM_RECORDS_BYTES: usize = PAGE_BYTES - HEADER_BYTES;
 
-/// The bytes one argument of `argument_bytes` bytes takes in the records: its four-byte length
+/// The bytes one argument of `argument_length_bytes` bytes takes in the records: its four-byte length
 /// prefix and then the bytes. A line fits the page when the sum of these over its arguments is at
 /// most [`MAXIMUM_RECORDS_BYTES`], so a caller that checks a line before it has a page counts with
 /// this function and not with a copy of the prefix width.
@@ -99,16 +99,16 @@ pub const MAXIMUM_RECORDS_BYTES: usize = PAGE_BYTES - HEADER_BYTES;
 /// # Examples
 ///
 /// ```
-/// use moho_abi::program_argument::{MAXIMUM_RECORDS_BYTES, record_bytes};
+/// use moho_abi::program_argument::{MAXIMUM_RECORDS_BYTES, record_size_bytes};
 ///
 /// let line = [&b"rg"[..], b"pattern", b"src"];
-/// let needed: usize = line.iter().map(|argument| record_bytes(argument.len())).sum();
+/// let needed: usize = line.iter().map(|argument| record_size_bytes(argument.len())).sum();
 /// assert_eq!(needed, 6 + 11 + 7);
 /// assert!(needed <= MAXIMUM_RECORDS_BYTES);
 /// ```
 #[must_use]
-pub const fn record_bytes(argument_bytes: usize) -> usize {
-    LENGTH_PREFIX_BYTES + argument_bytes
+pub const fn record_size_bytes(argument_length_bytes: usize) -> usize {
+    LENGTH_PREFIX_BYTES + argument_length_bytes
 }
 
 /// The width of the length that starts each record.
@@ -150,8 +150,8 @@ pub enum BuildPageError {
     /// nothing is truncated to make it fit.
     #[non_exhaustive]
     TooLong {
-        /// The bytes the argument's record needs: its [`record_bytes`].
-        record_bytes: usize,
+        /// The bytes the argument's record needs: its [`record_size_bytes`].
+        record_size_bytes: usize,
         /// The bytes of records the page had left: [`PageBuilder::remaining_bytes`].
         remaining_bytes: usize,
     },
@@ -161,11 +161,11 @@ impl core::fmt::Display for BuildPageError {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::TooLong {
-                record_bytes,
+                record_size_bytes,
                 remaining_bytes,
             } => write!(
                 formatter,
-                "an argument record of {record_bytes} bytes does not fit the {remaining_bytes} \
+                "an argument record of {record_size_bytes} bytes does not fit the {remaining_bytes} \
                  bytes left on the argument page"
             ),
         }
@@ -315,10 +315,10 @@ impl<'p> PageBuilder<'p> {
         if let Some(refusal) = self.refused {
             return Err(refusal);
         }
-        let need = record_bytes(argument.len());
+        let need = record_size_bytes(argument.len());
         if need > self.remaining_bytes() {
             let too_long = BuildPageError::TooLong {
-                record_bytes: need,
+                record_size_bytes: need,
                 remaining_bytes: self.remaining_bytes(),
             };
             self.refused = Some(too_long);
@@ -336,18 +336,18 @@ impl<'p> PageBuilder<'p> {
     }
 
     /// How many bytes of records the page still has room for, so an argument fits when its
-    /// [`record_bytes`] are no more than this.
+    /// [`record_size_bytes`] are no more than this.
     ///
     /// # Examples
     ///
     /// ```
-    /// use moho_abi::program_argument::{MAXIMUM_RECORDS_BYTES, PAGE_BYTES, PageBuilder, record_bytes};
+    /// use moho_abi::program_argument::{MAXIMUM_RECORDS_BYTES, PAGE_BYTES, PageBuilder, record_size_bytes};
     ///
     /// # fn main() -> Result<(), Box<dyn core::error::Error>> {
     /// let mut page = [0u8; PAGE_BYTES];
     /// let mut builder = PageBuilder::new(&mut page);
     /// builder.push(b"rg")?;
-    /// assert_eq!(builder.remaining_bytes(), MAXIMUM_RECORDS_BYTES - record_bytes(2));
+    /// assert_eq!(builder.remaining_bytes(), MAXIMUM_RECORDS_BYTES - record_size_bytes(2));
     /// # Ok(())
     /// # }
     /// ```
@@ -435,7 +435,7 @@ pub fn line_fits<A: AsRef<[u8]>>(arguments: impl IntoIterator<Item = A>) -> bool
     let mut needed: usize = 0;
     for argument in arguments {
         // The sum stops at the first argument past the page, so it never nears `usize::MAX`.
-        needed += record_bytes(argument.as_ref().len());
+        needed += record_size_bytes(argument.as_ref().len());
         if needed > MAXIMUM_RECORDS_BYTES {
             return false;
         }

@@ -9,7 +9,7 @@ diff --git a/src/program_argument.rs b/src/program_argument.rs
 --- a/src/program_argument.rs
 +++ b/src/program_argument.rs
 @@ -321,7 +321,6 @@ impl<'p> PageBuilder<'p> {
-                 record_bytes: need,
+                 record_size_bytes: need,
                  remaining_bytes: self.remaining_bytes(),
              };
 -            self.refused = Some(too_long);
