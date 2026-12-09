@@ -108,6 +108,7 @@ fn a_call_is_refused_or_rebuilt_exactly() {
     let operation = first >> 56;
     let low = first & 0x00ff_ffff_ffff_ffff;
     let valid = match operation {
+        0 => second == 0 && low == 0,
         1 => second == 0 && (1..=64).contains(&low),
         2 => second == 0 && low == 0,
         3 => low <= 0xffff_ffff,
@@ -116,6 +117,7 @@ fn a_call_is_refused_or_rebuilt_exactly() {
         _ => false,
     };
     let rebuilt = match Request::decode(first, second) {
+        Ok(Request::VersionQuery) => (Some(0), 0),
         Ok(Request::SetUp { slot_count }) => (set_up(slot_count as usize), 0),
         Ok(Request::Doorbell) => (Some(doorbell()), 0),
         Ok(Request::Control { data_offset, setup }) => {

@@ -17,7 +17,7 @@ pinned_contract! {
     /// module's public constants against the `PINS` this list makes, so one added without its pin
     /// fails there.
     crate::universal_serial_bus_transfer::INTERFACE_ID => 27,
-    crate::universal_serial_bus_transfer::VERSION => 0x0001_0000,
+    crate::universal_serial_bus_transfer::VERSION => 0x0001_0001,
     crate::OPERATION_SHIFT => 56,
     crate::universal_serial_bus_transfer::PAGE_BYTES => 4096,
     crate::universal_serial_bus_transfer::DATA_PAGES => 32,
@@ -35,6 +35,7 @@ pinned_contract! {
     crate::universal_serial_bus_transfer::RINGS_END_OFFSET_BYTES => 1088,
     crate::universal_serial_bus_transfer::SLOT_DECLARATION_BYTES => 16,
     crate::universal_serial_bus_transfer::SLOT_TABLE_OFFSET_BYTES => 0,
+    crate::universal_serial_bus_transfer::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::universal_serial_bus_transfer::Operation::SET_UP => Operation::from(1u8),
     crate::universal_serial_bus_transfer::Operation::DOORBELL => Operation::from(2u8),
     crate::universal_serial_bus_transfer::Operation::CONTROL => Operation::from(3u8),
@@ -396,6 +397,8 @@ fn every_builder_reads_back() {
         Request::decode(transfer::set_up(64).unwrap(), 0),
         Ok(Request::SetUp { slot_count: 64 })
     );
+    assert_eq!(Request::decode(0, 0), Ok(Request::VersionQuery));
+    assert!(Request::decode(1, 0).is_err() && Request::decode(0, 1).is_err());
     assert_eq!(transfer::doorbell(), 0x0200_0000_0000_0000);
     assert_eq!(
         Request::decode(transfer::doorbell(), 0),
@@ -440,9 +443,11 @@ fn a_refused_call_carries_its_code() {
     );
     assert_eq!(unknown.code(), Code::UnknownOperation);
     assert_eq!(
-        Request::decode(0, 0).unwrap_err().code(),
-        Code::UnknownOperation,
-        "operation 0 is not an operation"
+        Request::decode(0x00ff_0000_0000_0000, 0)
+            .unwrap_err()
+            .code(),
+        Code::InvalidInput,
+        "operation 0 is the version query, which carries nothing"
     );
     let reserved = Request::decode(0x0200_0000_0000_0001, 0).unwrap_err();
     assert_eq!(
@@ -509,6 +514,7 @@ fn any_call_is_refused_or_rebuilt_exactly() {
             inputs.next()
         };
         let rebuilt = match Request::decode(first, second) {
+            Ok(Request::VersionQuery) => (0, 0),
             Ok(Request::SetUp { slot_count }) => (transfer::set_up(slot_count.into()).unwrap(), 0),
             Ok(Request::Doorbell) => (transfer::doorbell(), 0),
             Ok(Request::Control { data_offset, setup }) => transfer::control(data_offset, setup),

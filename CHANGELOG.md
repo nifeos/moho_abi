@@ -107,6 +107,17 @@ sentence beside it.
 - Add the `program_start` module (a provisional name), interface 20: the entry registers, the
   stack and the start words a new thread finds, moved out of the crate root's documentation, and
   the interface id and version a program declares for them. Its version stays 1.
+- Add the `served_versions` module (a provisional name): every message contract with a reply
+  reserves operation 0, `VERSION_QUERY`, and a server answers it with the versions it serves, its
+  current one and, for one release after a breaking change, the generation before. So a client and
+  a server iterate apart: a client asks at connect time instead of matching one built-against
+  version. `block` moves to 2.0, `file_system` to 3.0, and `terminal`, `entropy` and `socket` to
+  2.0, since each module's rule counts a new operation as breaking; `universal_serial_bus_transfer`
+  moves to 1.1, since its rule counts one as an addition. A zeroed request word now reads as the
+  query in each of them, which is harmless, where before it was refused.
+- An interfaces note records the minimum version a program needs for each interface, not the
+  version it was built against. `DeclaredInterface::with_minimum` (a provisional name) lowers the
+  minimum inside the build's generation; a struct literal still declares the build itself.
 
 ## BUGS
 

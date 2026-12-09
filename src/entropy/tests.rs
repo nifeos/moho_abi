@@ -12,9 +12,10 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::entropy::INTERFACE_ID => 12,
-    crate::entropy::VERSION => 0x0001_0000,
+    crate::entropy::VERSION => 0x0002_0000,
     crate::entropy::MAXIMUM_BYTES => 8,
     crate::OPERATION_SHIFT => 56,
+    crate::entropy::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::entropy::Operation::GET => Operation::from(1u8),
     crate::entropy::READY => 0x52_4E47_5550,
     crate::entropy::BRING_UP_FAILED => 0xDEAD_0000_0000_0000,
@@ -79,11 +80,33 @@ fn reserved_request_bits_are_refused() {
     );
 }
 
+/// **The version query is the zero word**: it carries no count, and any bit below its operation
+/// is a refusal.
+#[test]
+fn the_version_query_is_the_zero_word() {
+    let asked = Request::decode(0).unwrap();
+    assert_eq!(
+        (asked.operation, asked.byte_count),
+        (Operation::VERSION_QUERY, 0)
+    );
+    for word in [3, 1 << 8, 1 << 55] {
+        assert_eq!(
+            Request::decode(word),
+            Err(DecodeError::ReservedBitsSet {
+                reserved_bits: word
+            })
+        );
+    }
+    assert!(
+        crate::served_versions::ServedVersions::current_only(VERSION).word() > MAXIMUM_BYTES as u64
+    );
+}
+
 /// An operation other than `GET` is refused with the operation it carried, and a count of
 /// zero or past `MAXIMUM_BYTES` with the count.
 #[test]
 fn an_unknown_operation_and_a_count_out_of_range_are_refused() {
-    for opcode in [0u8, 2, 0x7f, 0xff] {
+    for opcode in [2u8, 0x7f, 0xff] {
         assert_eq!(
             Request::decode(request(Operation::from(opcode), 3).unwrap()),
             Err(DecodeError::UnknownOperation {
@@ -207,7 +230,8 @@ fn a_refused_request_is_answered_with_its_code() {
     use crate::service_error::{Code, Decoded};
     let get = u64::from(Operation::GET) << OPERATION_SHIFT;
     for (request_word, code) in [
-        (0, Code::UnknownOperation),
+        (0x7f << OPERATION_SHIFT, Code::UnknownOperation),
+        (1, Code::InvalidInput),
         (2 << OPERATION_SHIFT | 1 << 8 | 9, Code::UnknownOperation),
         (get | 1 << 8 | 1, Code::InvalidInput),
         (get | 1 << 8, Code::InvalidInput),

@@ -3,7 +3,8 @@ use crate::block::{self, DecodeError, Operation, Request, RequestError};
 use crate::file_system::PAGE_BYTES;
 
 /// The operations this contract defines, in opcode order.
-const KNOWN: [Operation; 5] = [
+const KNOWN: [Operation; 6] = [
+    Operation::VERSION_QUERY,
     Operation::READ,
     Operation::WRITE,
     Operation::GET_SIZE_BYTES,
@@ -68,7 +69,7 @@ fn blk_request_refuses_a_count_past_the_transfer_limit() {
 /// [`Request::decode`] is where it is refused.
 #[test]
 fn an_unknown_operation_packs_and_decodes_as_unknown() {
-    for byte in [0u8, 6, 0x80, 0xff] {
+    for byte in [6u8, 0x80, 0xff] {
         let first_word = block::request(Operation::from(byte), 1).unwrap();
         assert_eq!(block::operation(first_word), Operation::from(byte));
         assert_eq!(
@@ -78,6 +79,14 @@ fn an_unknown_operation_packs_and_decodes_as_unknown() {
             })
         );
     }
+}
+
+/// **A zeroed pair of words asks the version query**, which moves no blocks.
+#[test]
+fn a_zeroed_request_is_the_version_query() {
+    let asked = Request::decode(0, 0).unwrap();
+    assert_eq!(asked.operation, Operation::VERSION_QUERY);
+    assert_eq!((asked.block_count, asked.block_index), (1, 0));
 }
 
 #[test]
@@ -134,6 +143,7 @@ fn every_reserved_bit_of_the_first_word_is_refused() {
 #[test]
 fn an_operation_that_moves_no_blocks_refuses_a_count_and_an_index() {
     for operation in [
+        Operation::VERSION_QUERY,
         Operation::GET_SIZE_BYTES,
         Operation::FLUSH,
         Operation::GET_LOGICAL_BLOCK_BYTES,
@@ -193,10 +203,10 @@ fn the_errors_say_what_was_refused() {
 
 /// **The version is 1.0**: the breaking part in bits 31:16, the additions part zero.
 #[test]
-fn the_version_is_one_point_zero() {
-    assert_eq!(block::VERSION >> 16, 1);
+fn the_version_is_two_point_zero() {
+    assert_eq!(block::VERSION >> 16, 2);
     assert_eq!(block::VERSION & 0xffff, 0);
-    assert_eq!(KNOWN.len(), 5);
+    assert_eq!(KNOWN.len(), 6);
 }
 
 pinned_contract! {
@@ -206,8 +216,9 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::block::INTERFACE_ID => 14,
-    crate::block::VERSION => 0x0001_0000,
+    crate::block::VERSION => 0x0002_0000,
     crate::OPERATION_SHIFT => 56,
+    crate::block::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::block::Operation::READ => Operation::from(1u8),
     crate::block::Operation::WRITE => Operation::from(2u8),
     crate::block::Operation::GET_SIZE_BYTES => Operation::from(3u8),

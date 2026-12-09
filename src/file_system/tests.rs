@@ -288,9 +288,32 @@ fn the_badge_verbs_decode_with_their_own_shapes() {
     }
 }
 
+/// **The version query carries nothing**: a zeroed pair of words asks it, and any operand beside it
+/// is a refusal.
+#[test]
+fn the_version_query_carries_no_operand() {
+    let asked = Request::decode(0, 0).unwrap();
+    assert_eq!(asked.operation, Operation::VERSION_QUERY);
+    let with_handle = file_system::request(Operation::VERSION_QUERY, 1, 0).unwrap();
+    assert_eq!(
+        Request::decode(with_handle, 0),
+        Err(DecodeError::ReservedBitsSet {
+            first_word: 1 << 40,
+            second_word: 0
+        })
+    );
+    assert_eq!(
+        Request::decode(2, 3),
+        Err(DecodeError::ReservedBitsSet {
+            first_word: 2,
+            second_word: 3
+        })
+    );
+}
+
 #[test]
 fn an_unknown_operation_is_refused() {
-    for byte in [0u8, 24, 63, 67, 0xff] {
+    for byte in [24u8, 63, 67, 0xff] {
         let first_word = file_system::request(Operation::from(byte), 0, 0).unwrap();
         assert_eq!(
             Request::decode(first_word, 0),
@@ -376,10 +399,10 @@ fn the_errors_say_what_was_refused() {
     );
 }
 
-/// **The version is 2.0**: the breaking part in bits 31:16, the additions part zero.
+/// **The version is 3.0**: the breaking part in bits 31:16, the additions part zero.
 #[test]
-fn the_version_is_two_point_zero() {
-    assert_eq!(file_system::VERSION >> 16, 2);
+fn the_version_is_three_point_zero() {
+    assert_eq!(file_system::VERSION >> 16, 3);
     assert_eq!(file_system::VERSION & 0xffff, 0);
 }
 
@@ -390,7 +413,8 @@ fn every_opcode_is_distinct_and_fits_its_field() {
     // Two verbs sharing a number is a wire bug the packing tests cannot see: each would pack and
     // unpack perfectly and mean the wrong thing. Cheap to assert, so assert it.
     // The table lists every verb from `FIRST` to `LAST`, and the compile-time assertions in `verb`
-    // prove it complete and in order; the three bind verbs sit outside it.
+    // prove it complete and in order; the three bind verbs sit outside it, and so does the version
+    // query at 0, which reads nothing and changes nothing.
     let mut operations = std::vec::Vec::new();
     for row in verb::iter() {
         operations.push((row.name(), u8::from(row.operation())));
@@ -401,7 +425,7 @@ fn every_opcode_is_distinct_and_fits_its_field() {
     for (i, (na, a)) in operations.iter().enumerate() {
         assert_ne!(
             *a, 0,
-            "0 is not a verb: a zeroed word must not decode as one"
+            "0 is the version query: a zeroed word must not decode as a verb"
         );
         for (nb, b) in &operations[i + 1..] {
             assert_ne!(a, b, "{na} and {nb} share an opcode");
@@ -459,8 +483,9 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::file_system::INTERFACE_ID => 15,
-    crate::file_system::VERSION => 0x0002_0000,
+    crate::file_system::VERSION => 0x0003_0000,
     crate::OPERATION_SHIFT => 56,
+    crate::file_system::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::file_system::PAGE_BYTES => 4096,
     crate::file_system::ROOT => 0,
     crate::file_system::TRANSFER_PAGES => 16,

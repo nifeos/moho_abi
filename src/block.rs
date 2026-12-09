@@ -29,7 +29,7 @@
 use crate::file_system::PAGE_BYTES;
 use crate::service_error::Code;
 
-/// The block protocol's version, 1.0: the breaking part in bits 31:16 and the additions part in
+/// The block protocol's version, 2.0: the breaking part in bits 31:16 and the additions part in
 /// bits 15:0, which stays zero.
 ///
 /// The version covers every number a peer compiles in: the request word (the operation in bits
@@ -44,7 +44,7 @@ use crate::service_error::Code;
 ///
 /// No request carries the version. A program declares it beside [`INTERFACE_ID`] in the note that
 /// lists its interfaces, and the program that starts it compares the pair there.
-pub const VERSION: u32 = 1 << 16;
+pub const VERSION: u32 = 2 << 16;
 
 /// This interface's number: 14, naming the block protocol.
 ///
@@ -82,6 +82,10 @@ impl From<Operation> for u64 {
 }
 
 impl Operation {
+    /// **Ask which versions of this protocol the server serves.** The count field and `w1` are 0.
+    /// Reply `r0` = the [`ServedVersions`](crate::served_versions::ServedVersions) word, which
+    /// always reads as a result. A server older than 2.0 refuses it as an unknown operation.
+    pub const VERSION_QUERY: Self = Self(0);
     /// Read [`request_block_count`] filesystem blocks starting at block `w1` from the disk into
     /// the shared region. Reply `r0` = 0 on success, or the word of a [`Code`] on failure; the
     /// bytes land at the start of the shared region, block `w1` first.
@@ -281,7 +285,7 @@ impl Request {
     /// ```
     pub const fn decode(first_word: u64, second_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(first_word);
-        if operation.0 < Operation::READ.0 || operation.0 > Operation::GET_LOGICAL_BLOCK_BYTES.0 {
+        if operation.0 > Operation::GET_LOGICAL_BLOCK_BYTES.0 {
             return Err(DecodeError::UnknownOperation { operation });
         }
         let reserved_bits = first_word & RESERVED_REQUEST_BITS;

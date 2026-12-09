@@ -10,7 +10,8 @@ use std::string::ToString;
 
 /// Every operation the contract defines, with the least and the greatest count it takes, written
 /// from the documentation rather than from the crate's own table.
-const DEFINED: [(u8, u64, u64); 10] = [
+const DEFINED: [(u8, u64, u64); 11] = [
+    (0, 0, 0),
     (1, 0, 0xffff_ffff),
     (2, 0, 0xffff_ffff),
     (3, 1, 8),
@@ -50,7 +51,7 @@ pinned_contract! {
     /// normal empty line. `every_public_number_is_pinned` reads this module's public constants
     /// against the `PINS` this list makes, so one added without its pin fails there.
     crate::terminal::INTERFACE_ID => 25,
-    crate::terminal::VERSION => 0x0001_0000,
+    crate::terminal::VERSION => 0x0002_0000,
     crate::OPERATION_SHIFT => 56,
     crate::terminal::MAXIMUM_REGISTER_BYTES => 8,
     crate::terminal::QUIESCED => 0x5155_4954,
@@ -64,6 +65,7 @@ pinned_contract! {
     crate::terminal::Operation::QUIESCE => Operation::from(8u8),
     crate::terminal::Operation::SUSPEND_COUNT => Operation::from(9u8),
     crate::terminal::Operation::READ_LINE_BYTES => Operation::from(10u8),
+    crate::terminal::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::terminal::Badge::UNBADGED => Badge::from(0u64),
     crate::terminal::Badge::RAW_ONLY => Badge::from(1u64),
     crate::terminal::Badge::STDIN => Badge::from(2u64),
@@ -85,7 +87,7 @@ pinned_contract! {
 /// The numbers convert to and from their words, and a number the contract does not define survives.
 #[test]
 fn the_wire_values_convert_to_and_from_their_words() {
-    for number in 1..=10u8 {
+    for number in 0..=10u8 {
         let operation = Operation::from(number);
         assert_eq!(u8::from(operation), number);
         assert_eq!(u64::from(operation), u64::from(number));
@@ -135,7 +137,8 @@ fn the_two_start_bits_are_distinct_low_bits() {
     assert!(!ReplyFlags::from(0b100).contains(ReplyFlags::from(0b101)));
 }
 
-/// **Only the supervisor's badge admits a quiesce, and it admits nothing else.** An unbadged copy
+/// **Only the supervisor's badge admits a quiesce, and it admits nothing else but the version
+/// query.** An unbadged copy
 /// is what the shell, the login program and the input driver hold; a quiesce honored from one of
 /// them stops the terminal until a supervisor that never asked says `Control::RESUME`, which is
 /// never.
@@ -150,7 +153,7 @@ fn only_the_supervisor_badge_admits_a_quiesce() {
     assert!(proto::admits(Badge::SUPERVISOR, Operation::QUIESCE));
     for number in 0..=u8::MAX {
         let operation = Operation::from(number);
-        if operation != Operation::QUIESCE {
+        if operation != Operation::QUIESCE && operation != Operation::VERSION_QUERY {
             assert!(
                 !proto::admits(Badge::SUPERVISOR, operation),
                 "the supervisor's badge admitted operation {number}"
@@ -168,17 +171,17 @@ fn each_badge_admits_exactly_its_surface() {
         let operation = Operation::from(number);
         assert_eq!(
             proto::admits(Badge::UNBADGED, operation),
-            matches!(number, 1..=7 | 9),
+            matches!(number, 0..=7 | 9),
             "the unbadged surface on operation {number}"
         );
         assert_eq!(
             proto::admits(Badge::RAW_ONLY, operation),
-            matches!(number, 6 | 7),
+            matches!(number, 0 | 6 | 7),
             "the raw-only badge on operation {number}"
         );
         assert_eq!(
             proto::admits(Badge::STDIN, operation),
-            number == 10,
+            matches!(number, 0 | 10),
             "the stdin badge on operation {number}"
         );
         assert!(!proto::admits(Badge::from(4), operation));
@@ -213,7 +216,7 @@ fn a_request_is_built_exactly_for_the_counts_its_operation_takes() {
             );
         }
     }
-    for number in [0, 11, 0xff] {
+    for number in [11, 0xff] {
         let operation = Operation::from(number);
         assert_eq!(
             proto::request(operation, 0),
@@ -260,8 +263,16 @@ fn an_unknown_operation_and_a_count_out_of_range_are_refused() {
     );
     assert_eq!(
         Request::decode(0),
-        Err(DecodeError::UnknownOperation {
-            operation: Operation::from(0)
+        Ok(Request {
+            operation: Operation::VERSION_QUERY,
+            count: 0
+        })
+    );
+    assert_eq!(
+        Request::decode(1),
+        Err(DecodeError::CountOutOfRange {
+            operation: Operation::VERSION_QUERY,
+            count: 1
         })
     );
     assert_eq!(
@@ -328,10 +339,10 @@ fn a_refusal_displays_and_an_operation_prints_by_name() {
     );
     assert_eq!(
         RequestError::UnknownOperation {
-            operation: Operation::from(0)
+            operation: Operation::from(11)
         }
         .to_string(),
-        "operation 0 is not one the terminal contract defines"
+        "operation 11 is not one the terminal contract defines"
     );
     assert_eq!(
         RequestError::CountOutOfRange {
@@ -358,10 +369,11 @@ fn a_refusal_displays_and_an_operation_prints_by_name() {
         assert_eq!(operation.name(), Some(*name));
         assert_eq!(format!("{operation:?}"), format!("Operation::{name}"));
     }
+    assert_eq!(Operation::from(0).name(), Some("VERSION_QUERY"));
     assert_eq!(Operation::from(11).name(), None);
-    assert_eq!(format!("{:?}", Operation::from(0)), "Operation(0)");
+    assert_eq!(format!("{:?}", Operation::from(11)), "Operation(11)");
     let error: &dyn core::error::Error = &DecodeError::UnknownOperation {
-        operation: Operation::from(0),
+        operation: Operation::from(11),
     };
     assert!(error.source().is_none());
 }

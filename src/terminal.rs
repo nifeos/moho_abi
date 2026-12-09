@@ -190,6 +190,12 @@ impl Operation {
     /// which a reader can wait through. A terminal refuses it in raw mode, and while another such
     /// read is parked. No page takes part.
     pub const READ_LINE_BYTES: Operation = Operation(10);
+    /// Any client → terminal, count 0: **which versions of this contract does the terminal
+    /// serve?** Replied immediately with r0 = the
+    /// [`ServedVersions`](crate::served_versions::ServedVersions) word. Every defined badge admits
+    /// it, so a client learns the answer on whichever copy it holds. A terminal older than 2.0
+    /// refuses it as an unknown operation.
+    pub const VERSION_QUERY: Operation = Operation(0);
 
     /// The operation's name as its constant spells it, or `None` for a number this contract does
     /// not define.
@@ -198,7 +204,7 @@ impl Operation {
     /// use moho_abi::terminal::Operation;
     ///
     /// assert_eq!(Operation::QUIESCE.name(), Some("QUIESCE"));
-    /// assert_eq!(Operation::from(0).name(), None);
+    /// assert_eq!(Operation::from(11).name(), None);
     /// ```
     #[must_use]
     pub const fn name(self) -> Option<&'static str> {
@@ -213,6 +219,7 @@ impl Operation {
             Operation::QUIESCE => "QUIESCE",
             Operation::SUSPEND_COUNT => "SUSPEND_COUNT",
             Operation::READ_LINE_BYTES => "READ_LINE_BYTES",
+            Operation::VERSION_QUERY => "VERSION_QUERY",
             _ => return None,
         })
     }
@@ -228,7 +235,8 @@ impl Operation {
             | Operation::READ_RAW
             | Operation::QUIESCE
             | Operation::SUSPEND_COUNT
-            | Operation::READ_LINE_BYTES => (0, 0),
+            | Operation::READ_LINE_BYTES
+            | Operation::VERSION_QUERY => (0, 0),
             _ => return None,
         })
     }
@@ -333,6 +341,9 @@ impl From<Badge> for u64 {
 /// - [`Badge::SUPERVISOR`]: [`Operation::QUIESCE`] alone;
 /// - any other badge: nothing.
 ///
+/// Each of the four badges admits [`Operation::VERSION_QUERY`] as well, which reads nothing and
+/// changes nothing.
+///
 /// `true` says only that the badge admits it; the terminal may still refuse it in its state: a
 /// second parked read answers [`Code::Busy`], and a wrong mode or a quiesce with no control
 /// endpoint answers [`Code::BadState`]. An operation the badge does not admit answers
@@ -347,6 +358,13 @@ impl From<Badge> for u64 {
 /// ```
 #[must_use]
 pub const fn admits(badge: Badge, operation: Operation) -> bool {
+    if matches!(
+        badge,
+        Badge::UNBADGED | Badge::RAW_ONLY | Badge::STDIN | Badge::SUPERVISOR
+    ) && matches!(operation, Operation::VERSION_QUERY)
+    {
+        return true;
+    }
     match badge {
         Badge::UNBADGED => matches!(
             operation,
@@ -836,7 +854,7 @@ pub const fn unpack_bytes(word: u64, count: usize) -> Option<[u8; MAXIMUM_REGIST
 /// id and [`VERSION`].
 pub const INTERFACE_ID: u64 = 25;
 
-/// **The wire's version, 1.0**: the breaking part in bits 31:16 and the additions part in bits
+/// **The wire's version, 2.0**: the breaking part in bits 31:16 and the additions part in bits
 /// 15:0, which stays zero. Any change a peer can see raises the breaking part, a new operation,
 /// flag, badge, control message or note included. No message carries it; a program declares it
 /// in its `INTERFACES` note.
@@ -846,7 +864,7 @@ pub const INTERFACE_ID: u64 = 25;
 /// [`admits`] table, [`ReplyFlags`], [`QUIESCED`], and
 /// [`MAXIMUM_REGISTER_BYTES`] with the little-endian packing. It covers the swap messages too:
 /// [`Control`], [`StartFlags`] and [`Note`].
-pub const VERSION: u32 = 1 << 16;
+pub const VERSION: u32 = 2 << 16;
 
 #[cfg(test)]
 pub(crate) mod tests;
