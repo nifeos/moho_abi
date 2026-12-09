@@ -36,7 +36,8 @@
 //! # What it does not carry
 //!
 //! No types, no seeking, no reply, no flow-control credit beyond the rendezvous, no version
-//! operation (a program declares the pair [`INTERFACE_ID`] and [`VERSION`] where it is spawned), and
+//! operation (a one-way contract is exempt from the query of [`crate::served_versions`], so a
+//! program declares the pair [`INTERFACE_ID`] and [`VERSION`] where it is spawned), and
 //! no meaning for the second and third words of an end-of-stream message: they are reserved, a
 //! writer sends zero in both, and [`Message::decode`] refuses a message with either non-zero. A
 //! program with a result to report after its stream ends sends it on a channel of its own.

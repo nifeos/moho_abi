@@ -267,9 +267,9 @@ only a crate with no `unsafe` code opts in, which this one is not.
 - `environment`: a lookup is exact, so a loose spelling such as `utc` or `en_US.utf8` is refused.
   `KNOWN_LOCALES` spells the codeset `UTF-8`, as glibc's `LANG` does, while `locale -a` prints
   `utf8`; nobody has verified whether `setlocale` treats the two alike.
-- `byte_sink`: the contract has no operation that asks a sink for its version. A sink is one-way,
-  so a program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires
-  it compares them.
+- `byte_sink`: a one-way contract is exempt from the version query (ruled 2026-12-09), so a
+  program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires it
+  compares them.
 - `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
   clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
   here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
