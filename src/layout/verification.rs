@@ -13,6 +13,11 @@
 
 use super::*;
 
+/// The address numbered `virtual_address`. A harness draws the number, so every address is reached.
+const fn at(virtual_address: u64) -> VirtualCpuAddress {
+    VirtualCpuAddress::new(virtual_address)
+}
+
 /// **Marks the point a `#[kani::should_panic]` harness must never reach.** Kani counts every
 /// assertion as a panic, `kani::assert` included, so a should-panic harness that ended in one would
 /// pass even when the code under test returned. An unwinding failure is not a panic, so under any
@@ -27,7 +32,7 @@ fn refused_inputs_never_reach_here() -> ! {
 fn bands_containing(virtual_address: u64) -> usize {
     let mut n = 0;
     for (_, band) in BANDS {
-        if band.contains(virtual_address) {
+        if band.contains(at(virtual_address)) {
             n += 1;
         }
     }
@@ -37,7 +42,7 @@ fn bands_containing(virtual_address: u64) -> usize {
 /// The index in [`BANDS`] of the band containing `virtual_address`, or [`BANDS`]'s length when none does.
 fn band_index(virtual_address: u64) -> usize {
     let mut i = 0;
-    while i < BANDS.len() && !BANDS[i].1.contains(virtual_address) {
+    while i < BANDS.len() && !BANDS[i].1.contains(at(virtual_address)) {
         i += 1;
     }
     i
@@ -55,25 +60,25 @@ fn any_band() -> Band {
 fn expected_window(band: Band, start: u64, bytes: u64) -> Result<(u64, u64), Error> {
     if u64::MAX - start < bytes {
         return Err(Error::Wraps {
-            start_virtual_address: start,
+            start_virtual_address: at(start),
             bytes,
         });
     }
     let end = start + bytes;
     if bytes == 0 {
         Err(Error::Empty {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
         })
     } else if !start.is_multiple_of(PAGE_BYTES) || !bytes.is_multiple_of(PAGE_BYTES) {
         Err(Error::NotOnAPage {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
         })
-    } else if start < band.start || end > band.end {
+    } else if start < band.start.get() || end > band.end.get() {
         Err(Error::OutsideBand {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
             band,
         })
     } else {
@@ -85,9 +90,12 @@ fn expected_window(band: Band, start: u64, bytes: u64) -> Result<(u64, u64), Err
 fn any_window() -> Window {
     let start: u64 = kani::any();
     let end: u64 = kani::any();
-    kani::assume(start < end && end <= CODE_MODEL_CEILING_VIRTUAL_ADDRESS);
+    kani::assume(start < end && end <= CODE_MODEL_CEILING_VIRTUAL_ADDRESS.get());
     kani::assume(start.is_multiple_of(PAGE_BYTES) && end.is_multiple_of(PAGE_BYTES));
-    Window { start, end }
+    Window {
+        start: at(start),
+        end: at(end),
+    }
 }
 
 /// Whether `a` and `b` share a byte, stated as a witness: the higher of the two starts lies in
@@ -107,14 +115,14 @@ fn is_any_byte_in_both(a: Window, b: Window) -> bool {
 #[kani::unwind(9)]
 fn every_virtual_address_below_the_ceiling_lies_in_exactly_one_band() {
     let virtual_address: u64 = kani::any();
-    if virtual_address >= CODE_MODEL_CEILING_VIRTUAL_ADDRESS {
+    if virtual_address >= CODE_MODEL_CEILING_VIRTUAL_ADDRESS.get() {
         assert_eq!(bands_containing(virtual_address), 0);
         return;
     }
     assert_eq!(bands_containing(virtual_address), 1);
     let band = BANDS[band_index(virtual_address)].1;
     let page = virtual_address - virtual_address % PAGE_BYTES;
-    assert!(band.contains(page) && band.contains(page + PAGE_BYTES - 1));
+    assert!(band.contains(at(page)) && band.contains(at(page + PAGE_BYTES - 1)));
     for (_, shift) in LOW_HALF_SPLIT_SHIFTS {
         assert_eq!(virtual_address >> shift, 0);
     }
@@ -129,7 +137,7 @@ fn every_virtual_address_below_the_ceiling_lies_in_exactly_one_band() {
 fn the_bands_are_listed_in_virtual_address_order() {
     let low: u64 = kani::any();
     let high: u64 = kani::any();
-    kani::assume(low < high && high < CODE_MODEL_CEILING_VIRTUAL_ADDRESS);
+    kani::assume(low < high && high < CODE_MODEL_CEILING_VIRTUAL_ADDRESS.get());
     assert!(band_index(low) <= band_index(high));
 }
 
@@ -144,7 +152,9 @@ fn try_window_answers_exactly_what_its_documentation_states() {
     let band = any_band();
     let start: u64 = kani::any();
     let bytes: u64 = kani::any();
-    let answer = band.try_window(start, bytes).map(|w| (w.start(), w.end()));
+    let answer = band
+        .try_window(at(start), bytes)
+        .map(|w| (w.start().get(), w.end().get()));
     assert_eq!(answer, expected_window(band, start, bytes));
 }
 
@@ -156,14 +166,16 @@ fn try_window_answers_exactly_what_its_documentation_states() {
 fn a_page_of_a_band_lies_in_no_other_band() {
     let band = any_band();
     let start: u64 = kani::any();
-    let allowed = start.is_multiple_of(PAGE_BYTES) && start >= band.start && start < band.end;
-    match band.try_page(start) {
+    let allowed =
+        start.is_multiple_of(PAGE_BYTES) && start >= band.start.get() && start < band.end.get();
+    match band.try_page(at(start)) {
         Ok(page) => {
             assert!(allowed);
-            assert_eq!((page.start(), page.end()), (start, start + PAGE_BYTES));
-            assert_eq!(bands_containing(page.start()), 1);
-            assert_eq!(bands_containing(page.end() - 1), 1);
-            assert!(band.contains(page.start()) && band.contains(page.end() - 1));
+            let (first, end) = (page.start().get(), page.end().get());
+            assert_eq!((first, end), (start, start + PAGE_BYTES));
+            assert_eq!(bands_containing(first), 1);
+            assert_eq!(bands_containing(end - 1), 1);
+            assert!(band.contains(at(first)) && band.contains(at(end - 1)));
         }
         Err(_) => assert!(!allowed),
     }
@@ -177,10 +189,10 @@ fn window_builds_what_try_window_builds() {
     let band = any_band();
     let start: u64 = kani::any();
     let bytes: u64 = kani::any();
-    let Ok(built) = band.try_window(start, bytes) else {
+    let Ok(built) = band.try_window(at(start), bytes) else {
         return;
     };
-    assert_eq!(band.window(start, bytes), built);
+    assert_eq!(band.window(at(start), bytes), built);
 }
 
 /// Falsification: replayable `falsifications/layout.verification.window_stops_on_every_window_try_window_refuses.patch`
@@ -193,8 +205,8 @@ fn window_stops_on_every_window_try_window_refuses() {
     let band = any_band();
     let start: u64 = kani::any();
     let bytes: u64 = kani::any();
-    kani::assume(band.try_window(start, bytes).is_err());
-    band.window(start, bytes);
+    kani::assume(band.try_window(at(start), bytes).is_err());
+    band.window(at(start), bytes);
     refused_inputs_never_reach_here();
 }
 
@@ -207,8 +219,13 @@ fn window_stops_on_every_window_try_window_refuses() {
 fn overlaps_is_true_exactly_when_two_windows_share_a_byte() {
     let a = any_window();
     let b = any_window();
-    let address: u64 = kani::any();
-    if address >= a.start && address < a.end && address >= b.start && address < b.end {
+    let virtual_address: u64 = kani::any();
+    let virtual_address = at(virtual_address);
+    if virtual_address >= a.start
+        && virtual_address < a.end
+        && virtual_address >= b.start
+        && virtual_address < b.end
+    {
         assert!(a.overlaps(b));
     }
     assert_eq!(a.overlaps(b), is_any_byte_in_both(a, b));
@@ -255,30 +272,30 @@ fn assert_disjoint_stops_on_every_overlap() {
 fn check_image_places_exactly_what_the_image_band_holds() {
     let start: u64 = kani::any();
     let end: u64 = kani::any();
-    let starts_inside = (IMAGE.start..IMAGE.end).contains(&start);
+    let starts_inside = (IMAGE.start.get()..IMAGE.end.get()).contains(&start);
     let expected = if end <= start {
         Err(Error::Empty {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
         })
     } else if !start.is_multiple_of(PAGE_BYTES) || !end.is_multiple_of(PAGE_BYTES) {
         Err(Error::NotOnAPage {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
         })
-    } else if starts_inside && end <= IMAGE.end {
+    } else if starts_inside && end <= IMAGE.end.get() {
         Ok(())
     } else if starts_inside {
         Err(Error::TooLarge {
-            image_end_virtual_address: end,
+            image_end_virtual_address: at(end),
             stack_base_virtual_address: IMAGE.end,
         })
     } else {
         Err(Error::OutsideBand {
-            start_virtual_address: start,
-            end_virtual_address: end,
+            start_virtual_address: at(start),
+            end_virtual_address: at(end),
             band: IMAGE,
         })
     };
-    assert_eq!(check_image(start, end), expected);
+    assert_eq!(check_image(at(start), at(end)), expected);
 }

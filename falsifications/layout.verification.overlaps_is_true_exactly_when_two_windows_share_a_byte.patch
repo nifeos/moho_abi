@@ -7,12 +7,12 @@ Expected to fail: the harness's `assert_eq!(a.overlaps(b), is_any_byte_in_both(a
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -348,7 +348,7 @@
-     /// assert!(!two.overlaps(PAIR_PAGES.page(0x60_2000)));
+@@ -367,7 +367,7 @@
+     /// assert!(!two.overlaps(PAIR_PAGES.page(VirtualCpuAddress::new(0x60_2000))));
      /// ```
      pub const fn overlaps(&self, other: Window) -> bool {
--        self.start < other.end && other.start < self.end
-+        self.start <= other.end && other.start <= self.end
+-        self.start.get() < other.end.get() && other.start.get() < self.end.get()
++        self.start.get() <= other.end.get() && other.start.get() <= self.end.get()
      }
  }
  

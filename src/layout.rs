@@ -34,6 +34,7 @@
 //! - A loader that reports a too-large image as "could not spawn" hides [`check_image`]'s reason.
 
 use core::fmt;
+use memory_address_kinds::VirtualCpuAddress;
 
 /// The page size every loader maps in, on all three architectures, in bytes.
 pub const PAGE_BYTES: u64 = 4096;
@@ -62,19 +63,20 @@ pub const PAGE_BYTES: u64 = 4096;
 /// # Examples
 ///
 /// ```
+/// use memory_address_kinds::VirtualCpuAddress;
 /// use moho_abi::layout::{self, Window, PAIR_PAGES, SERVICE_WINDOWS};
 ///
 /// // A page one builder shares with its program, and an 8 MiB channel a service names. Each is
 /// // checked against its band where it is written, so a wrong address stops the build.
-/// const CONTROL: Window = PAIR_PAGES.page(0x60_0000);
-/// const CHANNEL: Window = SERVICE_WINDOWS.window(0x5000_0000, 8 << 20);
+/// const CONTROL: Window = PAIR_PAGES.page(VirtualCpuAddress::new(0x60_0000));
+/// const CHANNEL: Window = SERVICE_WINDOWS.window(VirtualCpuAddress::new(0x5000_0000), 8 << 20);
 /// const _: () = layout::assert_disjoint(&[CONTROL, CHANNEL]);
-/// assert_eq!(CONTROL.start(), 0x60_0000);
+/// assert_eq!(CONTROL.start(), VirtualCpuAddress::new(0x60_0000));
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Band {
-    start: u64,
-    end: u64,
+    start: VirtualCpuAddress,
+    end: VirtualCpuAddress,
 }
 
 impl Band {
@@ -88,13 +90,14 @@ impl Band {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::Band;
     ///
-    /// const SCRATCH: Band = Band::new(0x10_0000, 0x20_0000);
+    /// const SCRATCH: Band = Band::new(VirtualCpuAddress::new(0x10_0000), VirtualCpuAddress::new(0x20_0000));
     /// assert_eq!(SCRATCH.size_bytes(), 0x10_0000);
     /// ```
-    pub const fn new(start: u64, end: u64) -> Band {
-        assert!(start < end, "a band must start below its end");
+    pub const fn new(start: VirtualCpuAddress, end: VirtualCpuAddress) -> Band {
+        assert!(start.get() < end.get(), "a band must start below its end");
         assert!(
             start.is_multiple_of(PAGE_BYTES),
             "a band must start on a page"
@@ -108,9 +111,11 @@ impl Band {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(moho_abi::layout::IMAGE.start(), 0x6000_0000);
+    /// use memory_address_kinds::VirtualCpuAddress;
+    ///
+    /// assert_eq!(moho_abi::layout::IMAGE.start(), VirtualCpuAddress::new(0x6000_0000));
     /// ```
-    pub const fn start(&self) -> u64 {
+    pub const fn start(&self) -> VirtualCpuAddress {
         self.start
     }
 
@@ -119,9 +124,11 @@ impl Band {
     /// # Examples
     ///
     /// ```
-    /// assert_eq!(moho_abi::layout::IMAGE.end(), 0x7F00_0000);
+    /// use memory_address_kinds::VirtualCpuAddress;
+    ///
+    /// assert_eq!(moho_abi::layout::IMAGE.end(), VirtualCpuAddress::new(0x7F00_0000));
     /// ```
-    pub const fn end(&self) -> u64 {
+    pub const fn end(&self) -> VirtualCpuAddress {
         self.end
     }
 
@@ -133,7 +140,7 @@ impl Band {
     /// assert_eq!(moho_abi::layout::HEAP.size_bytes(), 256 << 20);
     /// ```
     pub const fn size_bytes(&self) -> u64 {
-        self.end - self.start
+        self.end.get() - self.start.get()
     }
 
     /// Is `virtual_address` inside the band?
@@ -146,8 +153,8 @@ impl Band {
     /// assert!(IMAGE.contains(IMAGE.start()));
     /// assert!(!IMAGE.contains(IMAGE.end()));
     /// ```
-    pub const fn contains(&self, virtual_address: u64) -> bool {
-        virtual_address >= self.start && virtual_address < self.end
+    pub const fn contains(&self, virtual_address: VirtualCpuAddress) -> bool {
+        virtual_address.get() >= self.start.get() && virtual_address.get() < self.end.get()
     }
 
     /// Does the whole of `[start, end)` lie inside the band? An empty or inverted range does not.
@@ -158,11 +165,11 @@ impl Band {
     /// use moho_abi::layout::IMAGE;
     ///
     /// assert!(IMAGE.contains_range(IMAGE.start(), IMAGE.end()));
-    /// assert!(!IMAGE.contains_range(IMAGE.start(), IMAGE.end() + 1));
+    /// assert!(!IMAGE.contains_range(IMAGE.start(), IMAGE.end().checked_add(1).unwrap()));
     /// assert!(!IMAGE.contains_range(IMAGE.start(), IMAGE.start()));
     /// ```
-    pub const fn contains_range(&self, start: u64, end: u64) -> bool {
-        start < end && start >= self.start && end <= self.end
+    pub const fn contains_range(&self, start: VirtualCpuAddress, end: VirtualCpuAddress) -> bool {
+        start.get() < end.get() && start.get() >= self.start.get() && end.get() <= self.end.get()
     }
 
     /// **One page of the band at `start`, checked at compile time when used in a `const`.** The
@@ -176,12 +183,14 @@ impl Band {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::{Window, PAIR_PAGES};
     ///
-    /// const CONTROL: Window = PAIR_PAGES.page(0x60_0000);
-    /// assert_eq!((CONTROL.start(), CONTROL.end()), (0x60_0000, 0x60_1000));
+    /// const CONTROL: Window = PAIR_PAGES.page(VirtualCpuAddress::new(0x60_0000));
+    /// assert_eq!(CONTROL.start(), VirtualCpuAddress::new(0x60_0000));
+    /// assert_eq!(CONTROL.end(), VirtualCpuAddress::new(0x60_1000));
     /// ```
-    pub const fn page(&self, start: u64) -> Window {
+    pub const fn page(&self, start: VirtualCpuAddress) -> Window {
         self.window(start, PAGE_BYTES)
     }
 
@@ -196,12 +205,13 @@ impl Band {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::{Window, SERVICE_WINDOWS};
     ///
-    /// const BLOCK_CHANNEL: Window = SERVICE_WINDOWS.window(0x5000_0000, 8 << 20);
-    /// assert_eq!(BLOCK_CHANNEL.start(), 0x5000_0000);
+    /// const BLOCK_CHANNEL: Window = SERVICE_WINDOWS.window(VirtualCpuAddress::new(0x5000_0000), 8 << 20);
+    /// assert_eq!(BLOCK_CHANNEL.start(), VirtualCpuAddress::new(0x5000_0000));
     /// ```
-    pub const fn window(&self, start: u64, bytes: u64) -> Window {
+    pub const fn window(&self, start: VirtualCpuAddress, bytes: u64) -> Window {
         match self.try_window(start, bytes) {
             Ok(window) => window,
             Err(Error::Wraps { .. }) => {
@@ -228,12 +238,17 @@ impl Band {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::{Error, PAIR_PAGES};
     ///
-    /// assert_eq!(PAIR_PAGES.try_page(0x60_0000).map(|w| w.start()), Ok(0x60_0000));
-    /// assert!(matches!(PAIR_PAGES.try_page(0x60_0001), Err(Error::NotOnAPage { .. })));
+    /// let page = VirtualCpuAddress::new(0x60_0000);
+    /// assert_eq!(PAIR_PAGES.try_page(page).map(|w| w.start()), Ok(page));
+    /// assert!(matches!(
+    ///     PAIR_PAGES.try_page(VirtualCpuAddress::new(0x60_0001)),
+    ///     Err(Error::NotOnAPage { .. })
+    /// ));
     /// ```
-    pub const fn try_page(&self, start: u64) -> Result<Window, Error> {
+    pub const fn try_page(&self, start: VirtualCpuAddress) -> Result<Window, Error> {
         self.try_window(start, PAGE_BYTES)
     }
 
@@ -252,14 +267,14 @@ impl Band {
     /// ```
     /// use moho_abi::layout::{Error, SERVICE_WINDOWS};
     ///
-    /// let last = SERVICE_WINDOWS.end() - 0x1000;
+    /// let last = SERVICE_WINDOWS.end().checked_sub(0x1000).unwrap();
     /// assert!(SERVICE_WINDOWS.try_window(last, 0x1000).is_ok());
     /// assert!(matches!(
     ///     SERVICE_WINDOWS.try_window(last, 0x2000),
     ///     Err(Error::OutsideBand { .. })
     /// ));
     /// ```
-    pub const fn try_window(&self, start: u64, bytes: u64) -> Result<Window, Error> {
+    pub const fn try_window(&self, start: VirtualCpuAddress, bytes: u64) -> Result<Window, Error> {
         let Some(end) = start.checked_add(bytes) else {
             return Err(Error::Wraps {
                 start_virtual_address: start,
@@ -292,8 +307,8 @@ impl Band {
 impl fmt::Debug for Band {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Band")
-            .field("start", &format_args!("{:#x}", self.start))
-            .field("end", &format_args!("{:#x}", self.end))
+            .field("start", &format_args!("{:#x}", self.start.get()))
+            .field("end", &format_args!("{:#x}", self.end.get()))
             .finish()
     }
 }
@@ -303,8 +318,8 @@ impl fmt::Debug for Band {
 /// checked against.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Window {
-    start: u64,
-    end: u64,
+    start: VirtualCpuAddress,
+    end: VirtualCpuAddress,
 }
 
 impl Window {
@@ -313,11 +328,13 @@ impl Window {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::PAIR_PAGES;
     ///
-    /// assert_eq!(PAIR_PAGES.page(0x60_0000).start(), 0x60_0000);
+    /// let page = VirtualCpuAddress::new(0x60_0000);
+    /// assert_eq!(PAIR_PAGES.page(page).start(), page);
     /// ```
-    pub const fn start(&self) -> u64 {
+    pub const fn start(&self) -> VirtualCpuAddress {
         self.start
     }
 
@@ -326,11 +343,13 @@ impl Window {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::PAIR_PAGES;
     ///
-    /// assert_eq!(PAIR_PAGES.window(0x60_0000, 0x3000).end(), 0x60_3000);
+    /// let window = PAIR_PAGES.window(VirtualCpuAddress::new(0x60_0000), 0x3000);
+    /// assert_eq!(window.end(), VirtualCpuAddress::new(0x60_3000));
     /// ```
-    pub const fn end(&self) -> u64 {
+    pub const fn end(&self) -> VirtualCpuAddress {
         self.end
     }
 
@@ -340,14 +359,15 @@ impl Window {
     /// # Examples
     ///
     /// ```
+    /// use memory_address_kinds::VirtualCpuAddress;
     /// use moho_abi::layout::PAIR_PAGES;
     ///
-    /// let two = PAIR_PAGES.window(0x60_0000, 0x2000);
-    /// assert!(two.overlaps(PAIR_PAGES.page(0x60_1000)));
-    /// assert!(!two.overlaps(PAIR_PAGES.page(0x60_2000)));
+    /// let two = PAIR_PAGES.window(VirtualCpuAddress::new(0x60_0000), 0x2000);
+    /// assert!(two.overlaps(PAIR_PAGES.page(VirtualCpuAddress::new(0x60_1000))));
+    /// assert!(!two.overlaps(PAIR_PAGES.page(VirtualCpuAddress::new(0x60_2000))));
     /// ```
     pub const fn overlaps(&self, other: Window) -> bool {
-        self.start < other.end && other.start < self.end
+        self.start.get() < other.end.get() && other.start.get() < self.end.get()
     }
 }
 
@@ -355,8 +375,8 @@ impl Window {
 impl fmt::Debug for Window {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Window")
-            .field("start", &format_args!("{:#x}", self.start))
-            .field("end", &format_args!("{:#x}", self.end))
+            .field("start", &format_args!("{:#x}", self.start.get()))
+            .field("end", &format_args!("{:#x}", self.end.get()))
             .finish()
     }
 }
@@ -372,10 +392,11 @@ impl fmt::Debug for Window {
 /// # Examples
 ///
 /// ```
+/// use memory_address_kinds::VirtualCpuAddress;
 /// use moho_abi::layout::{assert_disjoint, Window, RUNTIME_WINDOWS};
 ///
-/// const RING: Window = RUNTIME_WINDOWS.window(0x1100_0000, 0x4000);
-/// const DOORBELL: Window = RUNTIME_WINDOWS.page(0x1100_4000);
+/// const RING: Window = RUNTIME_WINDOWS.window(VirtualCpuAddress::new(0x1100_0000), 0x4000);
+/// const DOORBELL: Window = RUNTIME_WINDOWS.page(VirtualCpuAddress::new(0x1100_4000));
 /// const _: () = assert_disjoint(&[RING, DOORBELL]);
 /// ```
 pub const fn assert_disjoint(windows: &[Window]) {
@@ -394,38 +415,40 @@ pub const fn assert_disjoint(windows: &[Window]) {
 /// relocation model puts every symbol under 2 GiB. The image band ends at or below this, and every
 /// band in the layout lies under it. The other two architectures would accept a higher image; one
 /// layout for all three is the rule.
-pub const CODE_MODEL_CEILING_VIRTUAL_ADDRESS: u64 = 0x8000_0000;
+pub const CODE_MODEL_CEILING_VIRTUAL_ADDRESS: VirtualCpuAddress =
+    VirtualCpuAddress::new(0x8000_0000);
 
 /// **Nothing is ever mapped here**, so a null pointer, and a null pointer plus any offset under 2
 /// MiB, faults instead of reading something.
-pub const NULL_GUARD: Band = Band::new(0, 0x20_0000);
+pub const NULL_GUARD: Band =
+    Band::new(VirtualCpuAddress::new(0), VirtualCpuAddress::new(0x20_0000));
 
 /// **Pages one builder agrees with the one program it builds.** See question 7 of "Where a new
 /// page goes". Test harnesses, fixtures and a builder's native children place their shared windows
 /// here, and pairs reuse addresses freely. A program's own private windows go here as well.
-pub const PAIR_PAGES: Band = Band::new(NULL_GUARD.end, 0x1000_0000);
+pub const PAIR_PAGES: Band = Band::new(NULL_GUARD.end, VirtualCpuAddress::new(0x1000_0000));
 
 /// **Windows a loader or runtime places on a program's behalf**: a standard library's runtime
 /// pages and per-socket frames, a builder's scratch cursor, the initial ramdisk, a swap image.
-pub const RUNTIME_WINDOWS: Band = Band::new(PAIR_PAGES.end, 0x4000_0000);
+pub const RUNTIME_WINDOWS: Band = Band::new(PAIR_PAGES.end, VirtualCpuAddress::new(0x4000_0000));
 
 /// **The heap.** A runtime's heap starts at this band's start and grows to at most its width. A
 /// program with no heap still leaves it empty.
-pub const HEAP: Band = Band::new(RUNTIME_WINDOWS.end, 0x5000_0000);
+pub const HEAP: Band = Band::new(RUNTIME_WINDOWS.end, VirtualCpuAddress::new(0x5000_0000));
 
 /// **Large windows a service contract names**, which several programs speaking one protocol share:
 /// a block channel, a C seam's grant pages, a screen aperture.
-pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end, 0x6000_0000);
+pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end, VirtualCpuAddress::new(0x6000_0000));
 
 /// **The program's own Executable and Linkable Format (ELF) segments.** A program's linker script
 /// links at [`IMAGE_BASE_VIRTUAL_ADDRESS`], and the host test that holds the two to the same
 /// number lives with the script's owner.
-pub const IMAGE: Band = Band::new(SERVICE_WINDOWS.end, 0x7F00_0000);
+pub const IMAGE: Band = Band::new(SERVICE_WINDOWS.end, VirtualCpuAddress::new(0x7F00_0000));
 
 /// **The stack**, growing down from [`STACK_TOP_VIRTUAL_ADDRESS`]. It sits directly above the
 /// image, so the one limit on an image is the stack's base, and a refusal can say exactly that
 /// ([`check_image`]). Its lowest page is never mapped ([`MAXIMUM_STACK_PAGES`]).
-pub const STACK: Band = Band::new(IMAGE.end, 0x7FFF_0000);
+pub const STACK: Band = Band::new(IMAGE.end, VirtualCpuAddress::new(0x7FFF_0000));
 
 /// **Pages the kernel maps into every process unasked**, placed beside the stack so they share its
 /// page tables. Sixteen pages, of which the current-CPU page uses the last.
@@ -444,15 +467,15 @@ pub const BANDS: &[(&str, Band)] = &[
 ];
 
 /// **Where every program is linked.** The linker script's `. =` line, as a number.
-pub const IMAGE_BASE_VIRTUAL_ADDRESS: u64 = IMAGE.start;
+pub const IMAGE_BASE_VIRTUAL_ADDRESS: VirtualCpuAddress = IMAGE.start;
 
 /// **The stack pointer a thread starts with.** Stacks grow down, so this is one past the highest
 /// stack byte.
-pub const STACK_TOP_VIRTUAL_ADDRESS: u64 = STACK.end;
+pub const STACK_TOP_VIRTUAL_ADDRESS: VirtualCpuAddress = STACK.end;
 
 /// **The highest stack page**: the one page every loader maps, and the page below which a program
 /// given a deeper stack gets the rest.
-pub const STACK_TOP_PAGE_VIRTUAL_ADDRESS: u64 = STACK_TOP_VIRTUAL_ADDRESS - PAGE_BYTES;
+pub const STACK_TOP_PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = page_below(STACK_TOP_VIRTUAL_ADDRESS);
 
 /// **The most stack pages a loader may map**, down from [`STACK_TOP_PAGE_VIRTUAL_ADDRESS`]. One
 /// fewer than the band holds: the lowest page is a guard, so a stack at its limit faults before it
@@ -461,28 +484,39 @@ pub const MAXIMUM_STACK_PAGES: u64 = STACK.size_bytes() / PAGE_BYTES - 1;
 
 /// **Where the kernel maps the current-CPU page**: the last page of [`PROCESS_PAGES`], in the same
 /// 2 MiB page-table window as [`STACK_TOP_PAGE_VIRTUAL_ADDRESS`].
-pub const CURRENT_CPU_PAGE_VIRTUAL_ADDRESS: u64 = CURRENT_CPU_PAGE.start;
+pub const CURRENT_CPU_PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = CURRENT_CPU_PAGE.start;
 
-const CURRENT_CPU_PAGE: Window = PROCESS_PAGES.page(PROCESS_PAGES.end - PAGE_BYTES);
+const CURRENT_CPU_PAGE: Window = PROCESS_PAGES.page(page_below(PROCESS_PAGES.end));
+
+/// The page that ends at `end`, which the layout's own constants never place below zero.
+const fn page_below(end: VirtualCpuAddress) -> VirtualCpuAddress {
+    match end.checked_sub(PAGE_BYTES) {
+        Some(start) => start,
+        None => panic!("a page below address zero"),
+    }
+}
 
 /// **Where a spawner maps the startup page**, read-only, in every process it starts: the one
 /// fixed address a program reads before it can find any other window it was given. A page of
 /// [`RUNTIME_WINDOWS`]. *(Name provisional.)*
-pub const STARTUP_PAGE_VIRTUAL_ADDRESS: u64 = STARTUP_PAGE.start;
+pub const STARTUP_PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = STARTUP_PAGE.start;
 
-const STARTUP_PAGE: Window = RUNTIME_WINDOWS.page(0x1800_0000);
+const STARTUP_PAGE: Window = RUNTIME_WINDOWS.page(VirtualCpuAddress::new(0x1800_0000));
 
 /// **Where the kernel maps the initial ramdisk archive**, read-only, into the first process before
 /// its `_start` runs. The start of a window of [`RUNTIME_WINDOWS`]
 /// [`INITIAL_RAMDISK_MAXIMUM_BYTES`] long.
-pub const INITIAL_RAMDISK_VIRTUAL_ADDRESS: u64 = INITIAL_RAMDISK.start;
+pub const INITIAL_RAMDISK_VIRTUAL_ADDRESS: VirtualCpuAddress = INITIAL_RAMDISK.start;
 
 /// **The largest initial ramdisk archive the layout holds**, in bytes: 256 MiB, up to the next
 /// window a runtime places at `0x3000_0000`. A kernel refuses a larger archive rather than map it
 /// over that window. *(Name provisional.)*
 pub const INITIAL_RAMDISK_MAXIMUM_BYTES: u64 = 0x1000_0000;
 
-const INITIAL_RAMDISK: Window = RUNTIME_WINDOWS.window(0x2000_0000, INITIAL_RAMDISK_MAXIMUM_BYTES);
+const INITIAL_RAMDISK: Window = RUNTIME_WINDOWS.window(
+    VirtualCpuAddress::new(0x2000_0000),
+    INITIAL_RAMDISK_MAXIMUM_BYTES,
+);
 
 /// **The windows the system maps into a process without the program asking**: the startup page,
 /// the initial ramdisk (into the first process only) and the current-CPU page, in address order.
@@ -492,9 +526,10 @@ const INITIAL_RAMDISK: Window = RUNTIME_WINDOWS.window(0x2000_0000, INITIAL_RAMD
 /// # Examples
 ///
 /// ```
+/// use memory_address_kinds::VirtualCpuAddress;
 /// use moho_abi::layout::{assert_disjoint, Window, RESERVED_WINDOWS, RUNTIME_WINDOWS};
 ///
-/// const SCRATCH: Window = RUNTIME_WINDOWS.window(0x1400_0000, 0x10_0000);
+/// const SCRATCH: Window = RUNTIME_WINDOWS.window(VirtualCpuAddress::new(0x1400_0000), 0x10_0000);
 /// const _: () = assert_disjoint(&[
 ///     RESERVED_WINDOWS[0],
 ///     RESERVED_WINDOWS[1],
@@ -513,18 +548,18 @@ pub enum Error {
     #[non_exhaustive]
     TooLarge {
         /// One past the image's last byte.
-        image_end_virtual_address: u64,
+        image_end_virtual_address: VirtualCpuAddress,
         /// The lowest address the stack band reaches, which is where the image had to stop.
-        stack_base_virtual_address: u64,
+        stack_base_virtual_address: VirtualCpuAddress,
     },
     /// The range does not lie wholly inside the band it was checked against. For an image, it was
     /// linked for an address outside [`IMAGE`] and would land among other bands' pages.
     #[non_exhaustive]
     OutsideBand {
         /// The range's first byte.
-        start_virtual_address: u64,
+        start_virtual_address: VirtualCpuAddress,
         /// One past its last byte.
-        end_virtual_address: u64,
+        end_virtual_address: VirtualCpuAddress,
         /// The band it had to lie in.
         band: Band,
     },
@@ -532,23 +567,23 @@ pub enum Error {
     #[non_exhaustive]
     NotOnAPage {
         /// The range's first byte.
-        start_virtual_address: u64,
+        start_virtual_address: VirtualCpuAddress,
         /// One past its last byte.
-        end_virtual_address: u64,
+        end_virtual_address: VirtualCpuAddress,
     },
     /// The range holds no byte: it ends at or below its start. *(Name provisional.)*
     #[non_exhaustive]
     Empty {
         /// The range's first byte.
-        start_virtual_address: u64,
+        start_virtual_address: VirtualCpuAddress,
         /// Where it ends.
-        end_virtual_address: u64,
+        end_virtual_address: VirtualCpuAddress,
     },
     /// The window runs past the top of the address space. *(Name provisional.)*
     #[non_exhaustive]
     Wraps {
         /// The window's first byte.
-        start_virtual_address: u64,
+        start_virtual_address: VirtualCpuAddress,
         /// The length asked for.
         bytes: u64,
     },
@@ -562,8 +597,10 @@ impl fmt::Display for Error {
                 stack_base_virtual_address,
             } => write!(
                 f,
-                "the program image is too large: it ends at {image_end_virtual_address:#x}, past \
-                 the stack's base at {stack_base_virtual_address:#x}; an image may be at most {} MiB",
+                "the program image is too large: it ends at {:#x}, past the stack's base at {:#x}; \
+                 an image may be at most {} MiB",
+                image_end_virtual_address.get(),
+                stack_base_virtual_address.get(),
                 IMAGE.size_bytes() >> 20
             ),
             Error::OutsideBand {
@@ -573,12 +610,18 @@ impl fmt::Display for Error {
             } => {
                 write!(
                     f,
-                    "the range {start_virtual_address:#x}..{end_virtual_address:#x} is outside \
-                     the band {:#x}..{:#x}",
-                    band.start, band.end
+                    "the range {:#x}..{:#x} is outside the band {:#x}..{:#x}",
+                    start_virtual_address.get(),
+                    end_virtual_address.get(),
+                    band.start.get(),
+                    band.end.get()
                 )?;
                 if band == IMAGE {
-                    write!(f, "; relink the program at {IMAGE_BASE_VIRTUAL_ADDRESS:#x}")?;
+                    write!(
+                        f,
+                        "; relink the program at {:#x}",
+                        IMAGE_BASE_VIRTUAL_ADDRESS.get()
+                    )?;
                 }
                 Ok(())
             }
@@ -587,23 +630,26 @@ impl fmt::Display for Error {
                 end_virtual_address,
             } => write!(
                 f,
-                "the range {start_virtual_address:#x}..{end_virtual_address:#x} does not start \
-                 and end on a page of {PAGE_BYTES:#x} bytes"
+                "the range {:#x}..{:#x} does not start and end on a page of {PAGE_BYTES:#x} bytes",
+                start_virtual_address.get(),
+                end_virtual_address.get()
             ),
             Error::Empty {
                 start_virtual_address,
                 end_virtual_address,
             } => write!(
                 f,
-                "the range {start_virtual_address:#x}..{end_virtual_address:#x} holds no byte"
+                "the range {:#x}..{:#x} holds no byte",
+                start_virtual_address.get(),
+                end_virtual_address.get()
             ),
             Error::Wraps {
                 start_virtual_address,
                 bytes,
             } => write!(
                 f,
-                "a window of {bytes:#x} bytes at {start_virtual_address:#x} runs past the top of \
-                 the address space"
+                "a window of {bytes:#x} bytes at {:#x} runs past the top of the address space",
+                start_virtual_address.get()
             ),
         }
     }
@@ -628,13 +674,13 @@ impl core::error::Error for Error {}
 /// use moho_abi::layout::{check_image, Error, IMAGE};
 ///
 /// // An image that fits is placed; one that runs into the stack is told so, in those words.
-/// assert!(check_image(IMAGE.start(), IMAGE.start() + 0x29_c000).is_ok());
-/// let refusal = check_image(IMAGE.start(), IMAGE.end() + 0x1000).unwrap_err();
+/// assert!(check_image(IMAGE.start(), IMAGE.start().checked_add(0x29_c000).unwrap()).is_ok());
+/// let refusal = check_image(IMAGE.start(), IMAGE.end().checked_add(0x1000).unwrap()).unwrap_err();
 /// assert!(matches!(refusal, Error::TooLarge { .. }));
 /// assert!(refusal.to_string().contains("too large"));
 /// ```
-pub const fn check_image(start: u64, end: u64) -> Result<(), Error> {
-    if end <= start {
+pub const fn check_image(start: VirtualCpuAddress, end: VirtualCpuAddress) -> Result<(), Error> {
+    if end.get() <= start.get() {
         Err(Error::Empty {
             start_virtual_address: start,
             end_virtual_address: end,
@@ -677,20 +723,20 @@ const _: () = {
     while i < BANDS.len() {
         let band = BANDS[i].1;
         assert!(
-            band.start == at,
+            band.start.get() == at,
             "a band does not start where the band below it ends"
         );
-        at = band.end;
+        at = band.end.get();
         i += 1;
     }
     assert!(
-        at == CODE_MODEL_CEILING_VIRTUAL_ADDRESS,
+        at == CODE_MODEL_CEILING_VIRTUAL_ADDRESS.get(),
         "the bands do not end at the code-model ceiling"
     );
     let mut shifts = LOW_HALF_SPLIT_SHIFTS;
     while let [(_, shift), later @ ..] = shifts {
         assert!(
-            (CODE_MODEL_CEILING_VIRTUAL_ADDRESS - 1) >> *shift == 0,
+            (CODE_MODEL_CEILING_VIRTUAL_ADDRESS.get() - 1) >> *shift == 0,
             "the layout reaches past an architecture's user half"
         );
         shifts = later;
@@ -701,18 +747,20 @@ const _: () = {
 // The derived constants, checked where every consumer compiles them.
 const _: () = {
     assert!(IMAGE_BASE_VIRTUAL_ADDRESS.is_multiple_of(2 * 1024 * 1024));
-    assert!(STACK_TOP_PAGE_VIRTUAL_ADDRESS >> 21 == CURRENT_CPU_PAGE_VIRTUAL_ADDRESS >> 21);
+    assert!(
+        STACK_TOP_PAGE_VIRTUAL_ADDRESS.get() >> 21 == CURRENT_CPU_PAGE_VIRTUAL_ADDRESS.get() >> 21
+    );
     assert!(
         STACK.contains(STACK_TOP_PAGE_VIRTUAL_ADDRESS)
             && STACK_TOP_PAGE_VIRTUAL_ADDRESS.is_multiple_of(PAGE_BYTES)
     );
     assert!(
-        STACK_TOP_PAGE_VIRTUAL_ADDRESS - (MAXIMUM_STACK_PAGES - 1) * PAGE_BYTES
-            == STACK.start + PAGE_BYTES
+        STACK_TOP_PAGE_VIRTUAL_ADDRESS.get() - (MAXIMUM_STACK_PAGES - 1) * PAGE_BYTES
+            == STACK.start.get() + PAGE_BYTES
     );
     assert!(
         PROCESS_PAGES.size_bytes() == 16 * PAGE_BYTES
-            && CURRENT_CPU_PAGE_VIRTUAL_ADDRESS == PROCESS_PAGES.end - PAGE_BYTES
+            && CURRENT_CPU_PAGE_VIRTUAL_ADDRESS.get() == PROCESS_PAGES.end.get() - PAGE_BYTES
     );
 };
 

@@ -7,7 +7,7 @@ Expected to fail: the harness's `assert_eq!(answer, expected_window(band, start,
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -272,7 +272,7 @@
+@@ -286,7 +286,7 @@
                  start_virtual_address: start,
                  end_virtual_address: end,
              })

@@ -34,6 +34,7 @@
 
 use core::num::{NonZeroU64, NonZeroUsize};
 use core::sync::atomic::{AtomicU64, Ordering};
+use memory_address_kinds::VirtualCpuAddress;
 
 /// The page's first eight bytes: what tells a prepared page from a frame nobody has written. ASCII,
 /// unpadded, the same shape every sibling page contract uses.
@@ -150,9 +151,9 @@ pub const THREAD_PAGE_SLOTS: usize =
 /// Where thread page slot `k` is mapped: [`PAGE_VIRTUAL_ADDRESS`] for slot 0, and one page lower
 /// for each slot after it, inside `PROCESS_PAGES` and so inside the stack's last-level table.
 /// `None` past [`THREAD_PAGE_SLOTS`].
-pub const fn thread_page_virtual_address(k: usize) -> Option<u64> {
+pub const fn thread_page_virtual_address(k: usize) -> Option<VirtualCpuAddress> {
     if k < THREAD_PAGE_SLOTS {
-        Some(PAGE_VIRTUAL_ADDRESS - k as u64 * crate::layout::PAGE_BYTES)
+        PAGE_VIRTUAL_ADDRESS.checked_sub(k as u64 * crate::layout::PAGE_BYTES)
     } else {
         None
     }
@@ -163,7 +164,7 @@ pub const fn thread_page_virtual_address(k: usize) -> Option<u64> {
 /// page above the stack's top page, it shares the stack's three upper-level page tables, so the
 /// mapping costs only its leaf entry; a page alone in its tables costs a table frame at each level
 /// on every spawn.
-pub const PAGE_VIRTUAL_ADDRESS: u64 = crate::layout::CURRENT_CPU_PAGE_VIRTUAL_ADDRESS;
+pub const PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = crate::layout::CURRENT_CPU_PAGE_VIRTUAL_ADDRESS;
 
 /// Build a fresh page's bytes: the magic, and [`UNSCHEDULED`] for a thread that has not run yet,
 /// with no allowance and no tick. The kernel writes this into a zeroed frame before mapping it

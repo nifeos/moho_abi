@@ -8,7 +8,7 @@ Expected to fail: the harness's `assert!(band_index(low) <= band_index(high))`, 
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -437,8 +437,8 @@
+@@ -459,8 +459,8 @@
      ("NULL_GUARD", NULL_GUARD),
      ("PAIR_PAGES", PAIR_PAGES),
      ("RUNTIME_WINDOWS", RUNTIME_WINDOWS),
@@ -18,14 +18,14 @@ diff --git a/src/layout.rs b/src/layout.rs
      ("IMAGE", IMAGE),
      ("STACK", STACK),
      ("PROCESS_PAGES", PROCESS_PAGES),
-@@ -677,10 +677,6 @@
+@@ -722,10 +722,6 @@
      let mut i = 0;
      while i < BANDS.len() {
          let band = BANDS[i].1;
 -        assert!(
--            band.start == at,
+-            band.start.get() == at,
 -            "a band does not start where the band below it ends"
 -        );
-         at = band.end;
+         at = band.end.get();
          i += 1;
      }

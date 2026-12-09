@@ -7,12 +7,14 @@ Expected to fail: the harness's `assert!(allowed)`, for `start` equal to the ban
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -163,7 +163,7 @@
+@@ -169,7 +169,9 @@
      /// assert!(!IMAGE.contains_range(IMAGE.start(), IMAGE.start()));
      /// ```
-     pub const fn contains_range(&self, start: u64, end: u64) -> bool {
--        start < end && start >= self.start && end <= self.end
-+        start < end && start >= self.start && end <= self.end + PAGE_BYTES
+     pub const fn contains_range(&self, start: VirtualCpuAddress, end: VirtualCpuAddress) -> bool {
+-        start.get() < end.get() && start.get() >= self.start.get() && end.get() <= self.end.get()
++        start.get() < end.get()
++            && start.get() >= self.start.get()
++            && end.get() <= self.end.get() + PAGE_BYTES
      }
  
      /// **One page of the band at `start`, checked at compile time when used in a `const`.** The

@@ -4,6 +4,7 @@
 extern crate std;
 
 use super::*;
+use memory_address_kinds::VirtualCpuAddress;
 use std::format;
 use std::string::ToString;
 
@@ -19,8 +20,8 @@ pinned_contract! {
     crate::counter_frequency::MINIMUM_PLAUSIBLE_HERTZ => 100_000,
     crate::counter_frequency::MAXIMUM_PLAUSIBLE_HERTZ => 100_000_000_000,
     crate::counter_frequency::PAGE_CONTENT_BYTES => 16,
-    crate::counter_frequency::PAGE_VIRTUAL_ADDRESS_X86_64 => 0x0000_7000_0000_0000,
-    crate::counter_frequency::PAGE_VIRTUAL_ADDRESS_RISCV64 => 0x0000_0038_0000_0000,
+    crate::counter_frequency::PAGE_VIRTUAL_ADDRESS_X86_64 => VirtualCpuAddress::new(0x0000_7000_0000_0000),
+    crate::counter_frequency::PAGE_VIRTUAL_ADDRESS_RISCV64 => VirtualCpuAddress::new(0x0000_0038_0000_0000),
 }
 
 /// `buffer` read as a mapped [`CounterFrequencyPage`] for the length of `f`, and the one place
@@ -255,9 +256,9 @@ fn a_built_page_has_its_frozen_bytes() {
     assert_eq!(&page[..8], b"TIMEBAS1");
     assert_eq!(page[8..], [0x9a, 0x78, 0x56, 0x34, 0x12, 0, 0, 0]);
     #[cfg(target_arch = "x86_64")]
-    assert_eq!(PAGE_VIRTUAL_ADDRESS, 0x0000_7000_0000_0000);
+    assert_eq!(PAGE_VIRTUAL_ADDRESS.get(), 0x0000_7000_0000_0000);
     #[cfg(target_arch = "riscv64")]
-    assert_eq!(PAGE_VIRTUAL_ADDRESS, 0x0000_0038_0000_0000);
+    assert_eq!(PAGE_VIRTUAL_ADDRESS.get(), 0x0000_0038_0000_0000);
 }
 
 /// The constructor names the fixed address and no other. The page is not read: no test process
@@ -267,5 +268,5 @@ fn a_built_page_has_its_frozen_bytes() {
 fn the_constructor_names_the_fixed_virtual_address() {
     // SAFETY: the value is never read, so nothing need be mapped at the address.
     let page = unsafe { CounterFrequencyPage::new() };
-    assert_eq!(page.base.addr() as u64, PAGE_VIRTUAL_ADDRESS);
+    assert_eq!(page.base.addr() as u64, PAGE_VIRTUAL_ADDRESS.get());
 }

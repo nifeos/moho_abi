@@ -2,6 +2,7 @@
 //! slots, the layout, and the pinned identity.
 
 use super::*;
+use memory_address_kinds::VirtualCpuAddress;
 
 pinned_contract! {
     /// **This interface's numbers are pinned as literals**, here and not in the crate's own pinned
@@ -18,7 +19,7 @@ pinned_contract! {
     crate::current_cpu::PAGE_CONTENT_BYTES => 32,
     crate::current_cpu::WORDS => 4,
     crate::current_cpu::THREAD_PAGE_SLOTS => 16,
-    crate::current_cpu::PAGE_VIRTUAL_ADDRESS => 0x7FFF_F000,
+    crate::current_cpu::PAGE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x7FFF_F000),
 }
 
 /// `build_page`'s bytes at the alignment `publish` and `new` require; a bare
@@ -211,7 +212,7 @@ fn the_thread_page_slots_fill_the_process_pages_band() {
     // One page apart, so no two threads share a slot's page.
     assert_eq!(
         thread_page_virtual_address(1),
-        Some(PAGE_VIRTUAL_ADDRESS - crate::layout::PAGE_BYTES)
+        PAGE_VIRTUAL_ADDRESS.checked_sub(crate::layout::PAGE_BYTES)
     );
 }
 
@@ -248,11 +249,11 @@ fn the_layout_offsets_do_not_overlap() {
 #[test]
 #[allow(clippy::assertions_on_constants)]
 fn the_page_shares_the_stacks_last_level_table() {
-    assert_eq!(PAGE_VIRTUAL_ADDRESS % 4096, 0);
+    assert!(PAGE_VIRTUAL_ADDRESS.is_multiple_of(4096));
     assert!(crate::layout::PROCESS_PAGES.contains(PAGE_VIRTUAL_ADDRESS));
     assert_eq!(
-        PAGE_VIRTUAL_ADDRESS >> 21,
-        crate::layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS >> 21,
+        PAGE_VIRTUAL_ADDRESS.get() >> 21,
+        crate::layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS.get() >> 21,
         "not in the stack's 2 MiB, so the mapping buys an L3 of its own"
     );
 }

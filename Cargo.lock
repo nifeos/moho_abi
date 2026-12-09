@@ -95,10 +95,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "memory_address_kinds"
+version = "0.1.0-pre.1"
+source = "git+https://github.com/partsfoundry/memory_address_kinds?rev=708ac40ed8bbff77d27d8727938f4d90e5e0404d#708ac40ed8bbff77d27d8727938f4d90e5e0404d"
+
+[[package]]
 name = "moho_abi"
 version = "0.1.0-pre.2"
 dependencies = [
  "loom",
+ "memory_address_kinds",
  "moho_abi",
 ]
 

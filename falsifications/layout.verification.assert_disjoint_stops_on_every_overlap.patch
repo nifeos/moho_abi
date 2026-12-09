@@ -7,7 +7,7 @@ Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reache
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -382,7 +382,10 @@
+@@ -402,7 +402,10 @@
  pub const fn assert_disjoint(windows: &[Window]) {
      let mut rest = windows;
      while let [first, later @ ..] = rest {

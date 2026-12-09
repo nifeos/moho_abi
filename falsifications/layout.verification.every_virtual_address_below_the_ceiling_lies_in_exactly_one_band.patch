@@ -9,23 +9,26 @@ Expected to fail: the harness's `assert_eq!(bands_containing(virtual_address), 1
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -416,7 +416,7 @@
+@@ -438,7 +438,10 @@
  
  /// **Large windows a service contract names**, which several programs speaking one protocol share:
  /// a block channel, a C seam's grant pages, a screen aperture.
--pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end, 0x6000_0000);
-+pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end - PAGE_BYTES, 0x6000_0000);
+-pub const SERVICE_WINDOWS: Band = Band::new(HEAP.end, VirtualCpuAddress::new(0x6000_0000));
++pub const SERVICE_WINDOWS: Band = Band::new(
++    VirtualCpuAddress::new(HEAP.end.get() - PAGE_BYTES),
++    VirtualCpuAddress::new(0x6000_0000),
++);
  
  /// **The program's own Executable and Linkable Format (ELF) segments.** A program's linker script
  /// links at [`IMAGE_BASE_VIRTUAL_ADDRESS`], and the host test that holds the two to the same
-@@ -677,10 +677,6 @@
+@@ -722,10 +725,6 @@
      let mut i = 0;
      while i < BANDS.len() {
          let band = BANDS[i].1;
 -        assert!(
--            band.start == at,
+-            band.start.get() == at,
 -            "a band does not start where the band below it ends"
 -        );
-         at = band.end;
+         at = band.end.get();
          i += 1;
      }

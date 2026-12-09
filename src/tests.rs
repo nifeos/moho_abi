@@ -1,4 +1,5 @@
 use super::Error;
+use memory_address_kinds::VirtualCpuAddress;
 
 mod version_table;
 
@@ -524,14 +525,14 @@ fn the_layout_numbers_and_bands_are_pinned() {
     use crate::layout;
     pinned! {
         crate::layout::PAGE_BYTES => 4096,
-        crate::layout::CODE_MODEL_CEILING_VIRTUAL_ADDRESS => 0x8000_0000,
-        crate::layout::IMAGE_BASE_VIRTUAL_ADDRESS => 0x6000_0000,
-        crate::layout::STACK_TOP_VIRTUAL_ADDRESS => 0x7FFF_0000,
-        crate::layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS => 0x7FFE_F000,
+        crate::layout::CODE_MODEL_CEILING_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x8000_0000),
+        crate::layout::IMAGE_BASE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x6000_0000),
+        crate::layout::STACK_TOP_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x7FFF_0000),
+        crate::layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x7FFE_F000),
         crate::layout::MAXIMUM_STACK_PAGES => 4079,
-        crate::layout::CURRENT_CPU_PAGE_VIRTUAL_ADDRESS => 0x7FFF_F000,
-        crate::layout::STARTUP_PAGE_VIRTUAL_ADDRESS => 0x1800_0000,
-        crate::layout::INITIAL_RAMDISK_VIRTUAL_ADDRESS => 0x2000_0000,
+        crate::layout::CURRENT_CPU_PAGE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x7FFF_F000),
+        crate::layout::STARTUP_PAGE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x1800_0000),
+        crate::layout::INITIAL_RAMDISK_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x2000_0000),
         crate::layout::INITIAL_RAMDISK_MAXIMUM_BYTES => 0x1000_0000,
     }
     let bands: [(u64, u64); 8] = [
@@ -546,7 +547,11 @@ fn the_layout_numbers_and_bands_are_pinned() {
     ];
     assert_eq!(layout::BANDS.len(), bands.len());
     for (&(name, band), (start, end)) in layout::BANDS.iter().zip(bands) {
-        assert_eq!((band.start(), band.end()), (start, end), "{name}");
+        assert_eq!(
+            (band.start().get(), band.end().get()),
+            (start, end),
+            "{name}"
+        );
     }
     let reserved: [(u64, u64); 3] = [
         (0x1800_0000, 0x1800_1000),
@@ -555,7 +560,7 @@ fn the_layout_numbers_and_bands_are_pinned() {
     ];
     assert_eq!(layout::RESERVED_WINDOWS.len(), reserved.len());
     for (window, (start, end)) in layout::RESERVED_WINDOWS.iter().zip(reserved) {
-        assert_eq!((window.start(), window.end()), (start, end));
+        assert_eq!((window.start().get(), window.end().get()), (start, end));
     }
     assert_eq!(
         layout::LOW_HALF_SPLIT_SHIFTS,

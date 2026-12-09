@@ -7,13 +7,13 @@ Expected to fail: the panic inside `assert_disjoint`, for two windows of which o
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -384,7 +384,10 @@
+@@ -404,7 +404,10 @@
      while let [first, later @ ..] = rest {
          let mut others = later;
          while let [other, beyond @ ..] = others {
 -            assert!(!first.overlaps(*other), "two windows overlap");
 +            assert!(
-+                first.end < other.start || other.end < first.start,
++                first.end.get() < other.start.get() || other.end.get() < first.start.get(),
 +                "two windows overlap"
 +            );
              others = beyond;
