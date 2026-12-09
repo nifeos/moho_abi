@@ -367,10 +367,10 @@ pub mod memory_region {
     ///
     /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`BadPointer`](crate::Error::BadPointer).
     #[inline]
-    pub fn map(capability: u64, virtual_address: u64, mode: u64) -> super::Call<Result<(), i64>> {
+    pub fn map(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress, mode: u64) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::memory_region::MAP, virtual_address, mode, 0, 0],
+            words: [capability, super::super::memory_region::MAP, virtual_address.get(), mode, 0, 0],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }
@@ -522,10 +522,10 @@ pub mod page_frame {
     ///
     /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`OutOfMemory`](crate::Error::OutOfMemory), [`NotPermitted`](crate::Error::NotPermitted), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject).
     #[inline]
-    pub fn map(capability: u64, virtual_address: u64, mode: u64, memory_region_slot: u64) -> super::Call<Result<(), i64>> {
+    pub fn map(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress, mode: u64, memory_region_slot: u64) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::page_frame::MAP, virtual_address, mode, memory_region_slot, 0],
+            words: [capability, super::super::page_frame::MAP, virtual_address.get(), mode, memory_region_slot, 0],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }
@@ -597,10 +597,10 @@ pub mod address_space {
     ///
     /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`NotPermitted`](crate::Error::NotPermitted), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`BadPointer`](crate::Error::BadPointer).
     #[inline]
-    pub fn map_into(capability: u64, virtual_address: u64, mode: u64, frame_slot: u64) -> super::Call<Result<(), i64>> {
+    pub fn map_into(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress, mode: u64, frame_slot: u64) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::MAP_INTO, virtual_address, mode, frame_slot, 0],
+            words: [capability, super::super::address_space::MAP_INTO, virtual_address.get(), mode, frame_slot, 0],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }
@@ -623,11 +623,11 @@ pub mod address_space {
     ///
     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
-    pub fn list(capability: u64, cursor: u64) -> super::Call<Result<[u64; 3], i64>> {
+    pub fn list(capability: u64, cursor: u64) -> super::Call<Result<(u64, memory_address_kinds::VirtualCpuAddress, u64), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
             words: [capability, super::super::address_space::LIST, cursor, 0, 0, 0],
-            answer: |words| super::refusal(words).map(|words| [words[0], words[1], words[2]]),
+            answer: |words| super::refusal(words).map(|words| (words[0], memory_address_kinds::VirtualCpuAddress::new(words[1]), words[2])),
         }
     }
 
@@ -647,10 +647,10 @@ pub mod address_space {
     ///
     /// Its own refusals: [`BadPointer`](crate::Error::BadPointer), [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
-    pub fn unmap(capability: u64, virtual_address: u64) -> super::Call<Result<(), i64>> {
+    pub fn unmap(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::UNMAP, virtual_address, 0, 0, 0],
+            words: [capability, super::super::address_space::UNMAP, virtual_address.get(), 0, 0, 0],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }
@@ -673,10 +673,10 @@ pub mod address_space {
     ///
     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`BadPointer`](crate::Error::BadPointer), [`Gone`](crate::Error::Gone).
     #[inline]
-    pub fn address_wait(capability: u64, virtual_address: u64, flags: u64, expected: u64) -> super::Call<Result<u64, i64>> {
+    pub fn address_wait(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress, flags: u64, expected: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::ADDRESS_WAIT, virtual_address, flags, expected, 0],
+            words: [capability, super::super::address_space::ADDRESS_WAIT, virtual_address.get(), flags, expected, 0],
             answer: |words| super::refusal(words).map(|words| words[0]),
         }
     }
@@ -699,10 +699,10 @@ pub mod address_space {
     ///
     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument), [`BadPointer`](crate::Error::BadPointer).
     #[inline]
-    pub fn address_wake(capability: u64, virtual_address: u64, flags: u64, count: u64) -> super::Call<Result<u64, i64>> {
+    pub fn address_wake(capability: u64, virtual_address: memory_address_kinds::VirtualCpuAddress, flags: u64, count: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::ADDRESS_WAKE, virtual_address, flags, count, 0],
+            words: [capability, super::super::address_space::ADDRESS_WAKE, virtual_address.get(), flags, count, 0],
             answer: |words| super::refusal(words).map(|words| words[0]),
         }
     }
@@ -728,11 +728,11 @@ pub mod thread_control_block {
     ///
     /// Its own refusals: [`WrongObject`](crate::Error::WrongObject), [`WrongState`](crate::Error::WrongState), [`TableFull`](crate::Error::TableFull), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone).
     #[inline]
-    pub fn configure(capability: u64, entry: u64, user_stack_pointer: u64, address_space_slot: u64, thread_pointer: u64) -> super::Call<Result<u64, i64>> {
+    pub fn configure(capability: u64, entry: memory_address_kinds::VirtualCpuAddress, user_stack_pointer: memory_address_kinds::VirtualCpuAddress, address_space_slot: u64, thread_pointer: memory_address_kinds::VirtualCpuAddress) -> super::Call<Result<memory_address_kinds::VirtualCpuAddress, i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::thread_control_block::CONFIGURE, entry, user_stack_pointer, address_space_slot, thread_pointer],
-            answer: |words| super::refusal(words).map(|words| words[0]),
+            words: [capability, super::super::thread_control_block::CONFIGURE, entry.get(), user_stack_pointer.get(), address_space_slot, thread_pointer.get()],
+            answer: |words| super::refusal(words).map(|words| memory_address_kinds::VirtualCpuAddress::new(words[0])),
         }
     }
 
@@ -802,10 +802,10 @@ pub mod thread_control_block {
     ///
     /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`BadPointer`](crate::Error::BadPointer), [`NoSuchSlot`](crate::Error::NoSuchSlot).
     #[inline]
-    pub fn set_thread_pointer(capability: u64, value: u64) -> super::Call<Result<(), i64>> {
+    pub fn set_thread_pointer(capability: u64, value: memory_address_kinds::VirtualCpuAddress) -> super::Call<Result<(), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::thread_control_block::SET_THREAD_POINTER, value, 0, 0, 0],
+            words: [capability, super::super::thread_control_block::SET_THREAD_POINTER, value.get(), 0, 0, 0],
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }

@@ -145,7 +145,7 @@ fn reply_reply_capability() {
 
 #[test]
 fn memory_region_map() {
-    let call = system_call::memory_region::map(100, 101, 102);
+    let call = system_call::memory_region::map(100, memory_address_kinds::VirtualCpuAddress::new(101), 102);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::memory_region::MAP, 101, 102, 0, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
@@ -199,7 +199,7 @@ fn memory_region_usage() {
 
 #[test]
 fn page_frame_map() {
-    let call = system_call::page_frame::map(100, 101, 102, 103);
+    let call = system_call::page_frame::map(100, memory_address_kinds::VirtualCpuAddress::new(101), 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::page_frame::MAP, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
@@ -226,7 +226,7 @@ fn page_frame_slice() {
 
 #[test]
 fn address_space_map_into() {
-    let call = system_call::address_space::map_into(100, 101, 102, 103);
+    let call = system_call::address_space::map_into(100, memory_address_kinds::VirtualCpuAddress::new(101), 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::MAP_INTO, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
@@ -238,13 +238,13 @@ fn address_space_list() {
     let call = system_call::address_space::list(100, 101);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::LIST, 101, 0, 0, 0]);
-    assert_eq!(call.answer(ANSWER), Ok([201, 202, 203]));
+    assert_eq!(call.answer(ANSWER), Ok((201, memory_address_kinds::VirtualCpuAddress::new(202), 203)));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 
 #[test]
 fn address_space_unmap() {
-    let call = system_call::address_space::unmap(100, 101);
+    let call = system_call::address_space::unmap(100, memory_address_kinds::VirtualCpuAddress::new(101));
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::UNMAP, 101, 0, 0, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));
@@ -253,7 +253,7 @@ fn address_space_unmap() {
 
 #[test]
 fn address_space_address_wait() {
-    let call = system_call::address_space::address_wait(100, 101, 102, 103);
+    let call = system_call::address_space::address_wait(100, memory_address_kinds::VirtualCpuAddress::new(101), 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::ADDRESS_WAIT, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(201));
@@ -262,7 +262,7 @@ fn address_space_address_wait() {
 
 #[test]
 fn address_space_address_wake() {
-    let call = system_call::address_space::address_wake(100, 101, 102, 103);
+    let call = system_call::address_space::address_wake(100, memory_address_kinds::VirtualCpuAddress::new(101), 102, 103);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::ADDRESS_WAKE, 101, 102, 103, 0]);
     assert_eq!(call.answer(ANSWER), Ok(201));
@@ -271,10 +271,10 @@ fn address_space_address_wake() {
 
 #[test]
 fn thread_control_block_configure() {
-    let call = system_call::thread_control_block::configure(100, 101, 102, 103, 104);
+    let call = system_call::thread_control_block::configure(100, memory_address_kinds::VirtualCpuAddress::new(101), memory_address_kinds::VirtualCpuAddress::new(102), 103, memory_address_kinds::VirtualCpuAddress::new(104));
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::thread_control_block::CONFIGURE, 101, 102, 103, 104]);
-    assert_eq!(call.answer(ANSWER), Ok(201));
+    assert_eq!(call.answer(ANSWER), Ok(memory_address_kinds::VirtualCpuAddress::new(201)));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 
@@ -298,7 +298,7 @@ fn thread_control_block_start() {
 
 #[test]
 fn thread_control_block_set_thread_pointer() {
-    let call = system_call::thread_control_block::set_thread_pointer(100, 101);
+    let call = system_call::thread_control_block::set_thread_pointer(100, memory_address_kinds::VirtualCpuAddress::new(101));
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::thread_control_block::SET_THREAD_POINTER, 101, 0, 0, 0]);
     assert_eq!(call.answer(ANSWER), Ok(()));

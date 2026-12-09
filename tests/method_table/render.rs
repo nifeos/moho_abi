@@ -1,7 +1,7 @@
 //! Writes Rust from the table's rows: the constants of each object module, `src/system_call.rs`
 //! (typed calls and defined-bits masks), its test, and the pinned lines.
 
-use crate::model::{Kind, Returns, Row};
+use crate::model::{Answer, Kind, Returns, Row};
 use std::fmt::Write as _;
 
 /// The line that opens a generated part of a hand-written file.
@@ -108,13 +108,40 @@ fn bits(row: &Row, expression: &str) -> String {
         .join(" | ")
 }
 
+/// The path a generated file names a virtual address by.
+const ADDRESS_TYPE: &str = "memory_address_kinds::VirtualCpuAddress";
+
+/// The Rust type of one answer word.
+fn word_type(answer: &Answer) -> &'static str {
+    if answer.address { ADDRESS_TYPE } else { "u64" }
+}
+
+/// Answer word `i` as its type: the bare word, or the word wrapped as an address.
+fn word_value(answer: &Answer, i: usize) -> String {
+    if answer.address {
+        format!("{ADDRESS_TYPE}::new(words[{i}])")
+    } else {
+        format!("words[{i}]")
+    }
+}
+
+/// Whether any answer word holds an address, which makes a several-word answer a tuple rather than
+/// an array.
+fn typed_answers(row: &Row) -> bool {
+    row.answers.iter().any(|a| a.address)
+}
+
 fn answer_type(row: &Row) -> String {
     match (row.returns, row.answers.len()) {
         (Returns::Never, _) => String::from("()"),
         (Returns::Refusal, _) => String::from("i64"),
         (Returns::Answer, 0) => String::from("Result<(), i64>"),
-        (Returns::Answer, 1) => String::from("Result<u64, i64>"),
-        (Returns::Answer, n) => format!("Result<[u64; {n}], i64>"),
+        (Returns::Answer, 1) => format!("Result<{}, i64>", word_type(&row.answers[0])),
+        (Returns::Answer, n) if !typed_answers(row) => format!("Result<[u64; {n}], i64>"),
+        (Returns::Answer, _) => {
+            let types: Vec<&str> = row.answers.iter().map(word_type).collect();
+            format!("Result<({}), i64>", types.join(", "))
+        }
     }
 }
 
@@ -128,11 +155,24 @@ fn answer_body(row: &Row) -> String {
         (Returns::Never, _) => String::from("|_| ()"),
         (Returns::Refusal, _) => String::from("|words| words[0] as i64"),
         (Returns::Answer, 0) => format!("|words| {up}refusal(words).map(|_| ())"),
-        (Returns::Answer, 1) => format!("|words| {up}refusal(words).map(|words| words[0])"),
-        (Returns::Answer, n) => {
-            let words: Vec<String> = (0..n).map(|i| format!("words[{i}]")).collect();
+        (Returns::Answer, 1) => format!(
+            "|words| {up}refusal(words).map(|words| {})",
+            word_value(&row.answers[0], 0)
+        ),
+        (Returns::Answer, _) => {
+            let words: Vec<String> = row
+                .answers
+                .iter()
+                .enumerate()
+                .map(|(i, a)| word_value(a, i))
+                .collect();
+            let (open, close) = if typed_answers(row) {
+                ("(", ")")
+            } else {
+                ("[", "]")
+            };
             format!(
-                "|words| {up}refusal(words).map(|words| [{}])",
+                "|words| {up}refusal(words).map(|words| {open}{}{close})",
                 words.join(", ")
             )
         }
@@ -150,7 +190,7 @@ fn call_doc(out: &mut String, indent: &str, row: &Row) {
             .answers
             .iter()
             .enumerate()
-            .map(|(i, a)| format!("`{a}` (word {i})"))
+            .map(|(i, a)| format!("`{}` (word {i})", a.name))
             .collect();
         let _ = writeln!(text, "\nIt answers {}.", words.join(", "));
     }
@@ -191,10 +231,18 @@ fn call(out: &mut String, indent: &str, row: &Row) {
         String::from("super::super::SYSTEM_CALL_INVOKE")
     };
     for argument in &row.arguments {
-        let kind = if argument.boolean { "bool" } else { "u64" };
+        let kind = if argument.boolean {
+            "bool"
+        } else if argument.address {
+            ADDRESS_TYPE
+        } else {
+            "u64"
+        };
         parameters.push(format!("{}: {kind}", argument.name));
         words.push(if argument.boolean {
             format!("u64::from({})", argument.name)
+        } else if argument.address {
+            format!("{}.get()", argument.name)
         } else {
             argument.name.clone()
         });
@@ -390,11 +438,30 @@ fn expected_answer(row: &Row) -> String {
         (Returns::Never, _) => String::from("()"),
         (Returns::Refusal, _) => String::from("201"),
         (Returns::Answer, 0) => String::from("Ok(())"),
-        (Returns::Answer, 1) => String::from("Ok(201)"),
-        (Returns::Answer, n) => {
-            let words: Vec<String> = (0..n).map(|i| (201 + i).to_string()).collect();
-            format!("Ok([{}])", words.join(", "))
+        (Returns::Answer, 1) => format!("Ok({})", expected_word(&row.answers[0], 0)),
+        (Returns::Answer, _) => {
+            let words: Vec<String> = row
+                .answers
+                .iter()
+                .enumerate()
+                .map(|(i, a)| expected_word(a, i))
+                .collect();
+            if typed_answers(row) {
+                format!("Ok(({}))", words.join(", "))
+            } else {
+                format!("Ok([{}])", words.join(", "))
+            }
         }
+    }
+}
+
+/// Answer word `i` of `ANSWER` as the typed call reads it.
+fn expected_word(answer: &Answer, i: usize) -> String {
+    let word = 201 + i;
+    if answer.address {
+        format!("{ADDRESS_TYPE}::new({word})")
+    } else {
+        word.to_string()
     }
 }
 
@@ -424,6 +491,8 @@ fn call_test(out: &mut String, row: &Row) {
         let n = first + i;
         arguments.push(if argument.boolean {
             String::from("true")
+        } else if argument.address {
+            format!("{ADDRESS_TYPE}::new({n})")
         } else {
             n.to_string()
         });

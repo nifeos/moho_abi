@@ -168,11 +168,17 @@ fn finish(table: &mut Table, call: Call) {
 }
 
 /// Each argument line, `{ name = "...", bits = "..." }` or `values = "..."`, as its word's shape.
+/// A `type` after them names the Rust type the typed call passes the word as, which is not in the
+/// word, so it is left out.
 fn argument(line: &str, index: usize) -> (String, String) {
     let inner = line
         .strip_prefix("{ name = \"")
         .and_then(|l| l.strip_suffix(" },"))
         .unwrap_or_else(|| panic!("an argument line this test does not read: {line}"));
+    let inner = match inner.split_once(", type = \"") {
+        Some((shape, _)) => shape,
+        None => inner,
+    };
     let (_, shape) = inner
         .split_once("\", ")
         .unwrap_or_else(|| panic!("an argument line this test does not read: {line}"));
@@ -234,7 +240,14 @@ fn call_shapes(table: &mut Table) {
                 .push(("returns".into(), quoted(value).to_string())),
             "rights" => call.lines.push(("rights".into(), value.to_string())),
             "answers" => {
-                let words = value.matches('"').count() / 2;
+                // An answer is a name, or an inline table that also gives its Rust type; either
+                // way it is one word.
+                let words = value.matches('{').count()
+                    + value
+                        .split('{')
+                        .map(|part| part.split_once('}').map_or(part, |(_, rest)| rest))
+                        .map(|rest| rest.matches('"').count() / 2)
+                        .sum::<usize>();
                 call.lines.push(("answer words".into(), words.to_string()));
             }
             _ => {}

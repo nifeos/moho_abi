@@ -30,10 +30,24 @@ pub struct Argument {
     pub bits: String,
     /// `true` for a word that is 0 or 1 and is passed as a `bool`.
     pub boolean: bool,
+    /// `true` for a word that holds a virtual address, passed as a
+    /// `memory_address_kinds::VirtualCpuAddress`.
+    pub address: bool,
     /// For an enumerated word, the values it admits, each a Rust expression read as `bits` is;
     /// `bits` is then their union. Empty for a word of bits, where any value inside `bits` is
     /// defined.
     pub values: Vec<String>,
+}
+
+/// The `type` of an argument or answer word that holds a virtual address.
+pub const ADDRESS: &str = "VirtualCpuAddress";
+
+/// One answer word.
+pub struct Answer {
+    pub name: String,
+    /// `true` for a word that holds a virtual address, answered as a
+    /// `memory_address_kinds::VirtualCpuAddress`.
+    pub address: bool,
 }
 
 /// One row of the table.
@@ -51,7 +65,7 @@ pub struct Row {
     pub rights: Vec<String>,
     pub refusals: Vec<String>,
     pub arguments: Vec<Argument>,
-    pub answers: Vec<String>,
+    pub answers: Vec<Answer>,
     /// The Cargo feature the method sits behind, if any: its module, typed call and test are
     /// built only with it.
     pub feature: Option<String>,
@@ -169,6 +183,7 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
         name: String::new(),
         bits: String::new(),
         boolean: false,
+        address: false,
         values: Vec::new(),
     };
     for (key, value) in keys {
@@ -180,6 +195,7 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
                 argument.bits = argument.values.join(" | ");
             }
             ("type", Value::Text(s)) if s == "bool" => argument.boolean = true,
+            ("type", Value::Text(s)) if s == ADDRESS => argument.address = true,
             _ => {
                 return fail(
                     entry,
@@ -195,6 +211,48 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
         );
     }
     Ok(argument)
+}
+
+fn answer(entry: &Entry, item: &Value) -> Result<Answer, String> {
+    match item {
+        Value::Text(s) => Ok(Answer {
+            name: s.clone(),
+            address: false,
+        }),
+        Value::Table(keys) => {
+            let mut answer = Answer {
+                name: String::new(),
+                address: false,
+            };
+            for (key, value) in keys {
+                match (key.as_str(), value) {
+                    ("name", Value::Text(s)) => answer.name = s.clone(),
+                    ("type", Value::Text(s)) if s == ADDRESS => answer.address = true,
+                    _ => {
+                        return fail(
+                            entry,
+                            &format!("has an answer key `{key}` it does not know"),
+                        );
+                    }
+                }
+            }
+            if answer.name.is_empty() {
+                return fail(entry, "has an answer without a `name`");
+            }
+            Ok(answer)
+        }
+        _ => fail(
+            entry,
+            "has an answer that is neither a string nor an inline table",
+        ),
+    }
+}
+
+fn answers(entry: &Entry) -> Result<Vec<Answer>, String> {
+    let Some(Value::List(items)) = get(entry, "answers") else {
+        return fail(entry, "has no array `answers`");
+    };
+    items.iter().map(|item| answer(entry, item)).collect()
 }
 
 fn arguments(entry: &Entry) -> Result<Vec<Argument>, String> {
@@ -263,7 +321,7 @@ pub fn row(entry: &Entry) -> Result<Row, String> {
             Vec::new()
         },
         answers: if callable {
-            texts(entry, "answers")?
+            answers(entry)?
         } else {
             Vec::new()
         },

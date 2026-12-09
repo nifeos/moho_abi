@@ -27,6 +27,9 @@ manual_let_else = "warn"
 doc_markdown = "warn"
 
 [dependencies]
+# The address kinds: a virtual address the interface passes is a `VirtualCpuAddress`, not a bare
+# `u64`, so a physical address or a device's address cannot take its place.
+memory_address_kinds = { version = "0.1.0", git = "https://github.com/partsfoundry/memory_address_kinds", rev = "622c9251c8e809f8f70ba8bfcdf2d927a94a0d6c" }
 
 [features]
 # The parts of the interface whose numbers, answers or names may still change: today the reboot

@@ -14,6 +14,10 @@
 # defines in that word; a word the method does not list defines none. An enumerated word lists
 # `values` instead, separated by ", ", and holds one of them; its bits are their union. A word
 # outside its bits or its values faults the caller, as an undefined method or system call does.
+#
+# A word that holds a virtual address, as an argument or an answer, says `type = "VirtualCpuAddress"`,
+# and its typed call takes or answers a `memory_address_kinds::VirtualCpuAddress` there instead of a
+# bare `u64`. The word in the register is the same number either way.
 
 [[system_call]]
 name = "EXIT"
@@ -351,7 +355,7 @@ blank_line_before = false
 rights = ["WRITE"]
 refusals = ["OutOfMemory", "BadPointer"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "mode", values = "address_space::MAP_READ_WRITE" },
 ]
 answers = []
@@ -476,7 +480,7 @@ blank_line_before = false
 rights = ["READ", "WRITE"]
 refusals = ["BadPointer", "OutOfMemory", "NotPermitted", "NoSuchSlot", "WrongObject"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "mode", values = "address_space::MAP_READ_ONLY, address_space::MAP_READ_WRITE" },
     { name = "memory_region_slot", bits = "u64::MAX" },
 ]
@@ -547,7 +551,7 @@ blank_line_before = false
 rights = ["WRITE"]
 refusals = ["OutOfMemory", "NotPermitted", "NoSuchSlot", "WrongObject", "BadPointer"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "mode", values = "MAP_READ_ONLY, MAP_READ_WRITE, MAP_CODE" },
     { name = "frame_slot", bits = "u64::MAX" },
 ]
@@ -605,7 +609,7 @@ refusals = ["InvalidArgument"]
 arguments = [
     { name = "cursor", bits = "u64::MAX" },
 ]
-answers = ["next_cursor", "virtual_address", "kind"]
+answers = ["next_cursor", { name = "virtual_address", type = "VirtualCpuAddress" }, "kind"]
 doc = '''
 `invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, virtual_address, kind)` : list this space's
 mappings one entry per call, changing none, with `rendezvous::SURVEY`'s cursors and right.
@@ -625,7 +629,7 @@ number = 0x0202
 rights = ["WRITE"]
 refusals = ["BadPointer", "InvalidArgument"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
 ]
 answers = []
 doc = '''
@@ -646,7 +650,7 @@ number = 0x0203
 rights = ["READ"]
 refusals = ["InvalidArgument", "BadPointer", "Gone"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "flags", values = "address_wait::PRIVATE | address_wait::WIDTH_32_BITS" },
     { name = "expected", bits = "0xFFFF_FFFF" },
 ]
@@ -672,7 +676,7 @@ number = 0x0204
 rights = ["READ"]
 refusals = ["InvalidArgument", "BadPointer"]
 arguments = [
-    { name = "virtual_address", bits = "u64::MAX" },
+    { name = "virtual_address", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "flags", values = "address_wait::PRIVATE | address_wait::WIDTH_32_BITS" },
     { name = "count", bits = "u64::MAX" },
 ]
@@ -692,12 +696,12 @@ blank_line_before = false
 rights = ["WRITE"]
 refusals = ["WrongObject", "WrongState", "TableFull", "BadPointer", "NoSuchSlot", "NotPermitted", "Gone"]
 arguments = [
-    { name = "entry", bits = "u64::MAX" },
-    { name = "user_stack_pointer", bits = "u64::MAX" },
+    { name = "entry", bits = "u64::MAX", type = "VirtualCpuAddress" },
+    { name = "user_stack_pointer", bits = "u64::MAX", type = "VirtualCpuAddress" },
     { name = "address_space_slot", bits = "u64::MAX" },
-    { name = "thread_pointer", bits = "u64::MAX" },
+    { name = "thread_pointer", bits = "u64::MAX", type = "VirtualCpuAddress" },
 ]
-answers = ["current_cpu_page"]
+answers = [{ name = "current_cpu_page", type = "VirtualCpuAddress" }]
 doc = '''
 `invoke(capability, CONFIGURE, entry, user_stack_pointer, address_space_slot)` -> the thread's current-CPU page
 address, never negative (zero if none could be given). Bind the space in `address_space_slot`
@@ -767,7 +771,7 @@ number = 0x0303
 rights = ["WRITE"]
 refusals = ["WrongState", "BadPointer", "NoSuchSlot"]
 arguments = [
-    { name = "value", bits = "u64::MAX" },
+    { name = "value", bits = "u64::MAX", type = "VirtualCpuAddress" },
 ]
 answers = []
 doc = '''
