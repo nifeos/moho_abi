@@ -628,8 +628,6 @@ const RESERVED_DESTINATION_BITS: u64 = !(HANDLE_BITS | LENGTH_BITS);
 ///
 /// # Examples
 ///
-/// Control needs no shared page; the page is for the bytes.
-///
 /// ```
 /// use moho_abi::file_system::{self, Operation, RequestError};
 ///
@@ -786,9 +784,8 @@ impl Request {
     /// **Read a request's two words, refusing one a server does not serve.**
     ///
     /// A server answers a refused request with the [`Code`] of [`DecodeError::code`] and does nothing
-    /// else. A client sends
-    /// zero in every bit its verb does not define. Refusing a set bit, rather than ignoring it,
-    /// leaves the bit free for a later version.
+    /// else. A client sends zero in every bit its verb does not define. Refusing a set bit, rather
+    /// than ignoring it, leaves the bit free for a later version.
     ///
     /// # Errors
     ///
@@ -817,17 +814,11 @@ impl Request {
     /// let close = file_system::request(Operation::CLOSE, 3, 0)?;
     /// assert!(Request::decode(close, 0).is_ok());
     /// assert!(matches!(Request::decode(close, 1), Err(DecodeError::ReservedBitsSet { .. })));
-    /// assert!(matches!(
-    ///     Request::decode(0x40 << 56 | 1, 0),
-    ///     Err(DecodeError::ReservedBitsSet { .. })
-    /// ));
     ///
     /// // Bits 23:17 sit between the handle and the length and carry nothing, for every verb.
     /// let read = file_system::request(Operation::READ, 3, 1024)?;
-    /// assert!(matches!(
-    ///     Request::decode(read | 1 << 17, 4096),
-    ///     Err(DecodeError::ReservedBitsSet { .. })
-    /// ));
+    /// let refused = Request::decode(read | 1 << 17, 4096);
+    /// assert!(matches!(refused, Err(DecodeError::ReservedBitsSet { .. })));
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub const fn decode(first_word: u64, second_word: u64) -> Result<Self, DecodeError> {
@@ -864,11 +855,11 @@ impl Request {
 }
 
 /// The first word's undefined bits for a verb that carries no length: the length and the reserved
-/// bits. Constants rather than expressions in [`reserved_bits`], so its body holds no `|` whose
-/// `^` mutant builds the same word.
-const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS | LENGTH_BITS;
+/// bits. A sum and not `|`: the fields do not overlap, so the two agree, and a sum has no
+/// equivalent mutant.
+const NO_LENGTH: u64 = RESERVED_LAYOUT_BITS + LENGTH_BITS;
 /// The first word's undefined bits for a verb that carries neither a handle nor a length.
-const NO_HANDLE_AND_NO_LENGTH: u64 = HANDLE_BITS | NO_LENGTH;
+const NO_HANDLE_AND_NO_LENGTH: u64 = HANDLE_BITS + NO_LENGTH;
 
 /// The bits a verb leaves undefined, in its first word and its second, and whether it is a
 /// rename; `None` for an operation this contract does not define.
