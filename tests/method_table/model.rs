@@ -228,7 +228,7 @@ fn answer(entry: &Entry, item: &Value) -> Result<Answer, String> {
                 match (key.as_str(), value) {
                     ("name", Value::Text(s)) => answer.name = s.clone(),
                     ("type", Value::Text(s)) if s == VIRTUAL_ADDRESS => {
-                        answer.virtual_address = true
+                        answer.virtual_address = true;
                     }
                     _ => {
                         return fail(
