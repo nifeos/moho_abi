@@ -113,12 +113,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
   `BadState` for the wrong mode or `Busy` for a second parked read. It keeps its own
   `INTERFACE_ID` (25) and `VERSION` (2.0).
 - `universal_serial_bus_transfer` lets a USB class driver move bytes through the
-  controller's owner on declared slots. It keeps its own `INTERFACE_ID` (27) and `VERSION` (1.1).
-- `served_versions` is the answer to operation 0, which every message contract with a reply
-  reserves to ask a server which versions it serves: its current version and, for one release after
-  a breaking change, the newest of the generation before. `ServedVersions::serving` tells a client
-  whether a set serves the minimum version it declares. `block`, `file_system`, `terminal`,
-  `entropy`, `socket` and `universal_serial_bus_transfer` each define `Operation::VERSION_QUERY`.
+  controller's owner on declared slots.
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
@@ -168,8 +163,8 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `entropy` | the entropy service: `request`, `Request`, `reply`, `fill_with`, the readiness words, `Readiness`, `Step` and their errors |
 | `counter_frequency` | the counter frequency page: its layout and addresses, `is_plausible`, `build_page`, `CounterFrequencyPage`, `TickScale` and their errors |
 | `grant` | the grant declarations: `Manifest` and the types of its fields, the slot numbers, `Verb`, `ManifestAuthorities`, `narrow_by_verb`, `page_verb` and their errors; `rm_options` and `rm_report` |
-| `interfaces_note` | the interfaces note and its decoder; `DeclaredInterface::with_minimum` |
-| `served_versions` | the answer to the version query: `ServedVersions`, `NotServed` and their errors |
+| `interfaces_note` | the interfaces note and its decoder |
+| `served_versions` | each contract's answer to operation 0: the versions a server serves |
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
@@ -282,8 +277,7 @@ only a crate with no `unsafe` code opts in, which this one is not.
   Both are wrong only with a negligible probability, and the safe way round. A shorter draw is not
   judged for repeats.
 - `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
-- `entropy`: no request carries `VERSION`, so a client of another version is refused only if it
-  asks first with `Operation::VERSION_QUERY`.
+- `entropy`: a client of another version is refused only if it asks first.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.

@@ -57,7 +57,8 @@ use crate::service_error::Code;
 ///
 /// No request carries the version. A program declares it beside [`INTERFACE_ID`] in the note that
 /// lists its interfaces.
-pub const VERSION: u32 = (1 << 16) | 1;
+// `+` and not `|`: the parts do not overlap, so the two agree, and a sum has no equivalent mutant.
+pub const VERSION: u32 = (1 << 16) + 1;
 
 /// This interface's number: 27, naming the USB transfer interface. The number is this interface's
 /// for good; a format change is a new version, never a new number.

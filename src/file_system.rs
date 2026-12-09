@@ -838,7 +838,9 @@ impl Request {
 /// rename; `None` for an operation this contract does not define.
 const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
     if operation.0 == Operation::VERSION_QUERY.0 {
-        return Some((HANDLE_BITS | LENGTH_BITS, u64::MAX, false));
+        // `+` and not `|`: the fields do not overlap, so the two agree, and a sum has no
+        // equivalent mutant.
+        return Some((HANDLE_BITS + LENGTH_BITS, u64::MAX, false));
     }
     if operation.0 == Operation::BIND.0 {
         return Some((LENGTH_BITS, 0, false));

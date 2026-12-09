@@ -231,7 +231,9 @@ impl ServedVersions {
             Some(pair) => pair.word() as u64,
             None => 0,
         };
-        (previous << 32) | self.current.word() as u64
+        // `+` and not `|`: the halves do not overlap, so the two agree, and a sum has no
+        // equivalent mutant.
+        (previous << 32) + self.current.word() as u64
     }
 
     /// **Read a reply word**, [`ServedVersions::word`]'s inverse.

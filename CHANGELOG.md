@@ -107,8 +107,8 @@ sentence beside it.
 - Add the `program_start` module (a provisional name), interface 20: the entry registers, the
   stack and the start words a new thread finds, moved out of the crate root's documentation, and
   the interface id and version a program declares for them. Its version stays 1.
-- Add the `served_versions` module (a provisional name): every message contract with a reply
-  reserves operation 0, `VERSION_QUERY`, and a server answers it with the versions it serves, its
+- Add the `served_versions` module (a provisional name). Every message contract with a reply
+  reserves operation 0, `VERSION_QUERY`. A server answers it with the versions it serves: its
   current one and, for one release after a breaking change, the generation before. So a client and
   a server iterate apart: a client asks at connect time instead of matching one built-against
   version. `block` moves to 2.0, `file_system` to 3.0, and `terminal`, `entropy` and `socket` to

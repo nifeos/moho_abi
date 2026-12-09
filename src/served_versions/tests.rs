@@ -59,6 +59,29 @@ fn a_refusal_names_the_minimum_and_the_served_set() {
     );
 }
 
+/// Each refusal of a set says which rule it breaks.
+#[test]
+fn a_refused_set_says_why() {
+    let said = |refusal: DecodeError| std::format!("{refusal}");
+    assert_eq!(
+        said(DecodeError::NoCurrentVersion),
+        "the set names no current version"
+    );
+    assert_eq!(
+        said(DecodeError::BreakingPartTooLarge {
+            version: 0x8000_0000
+        }),
+        "version 0x80000000 has a breaking part of 0x8000 or more"
+    );
+    assert_eq!(
+        said(DecodeError::PreviousNotOlder {
+            current: 0x0002_0000,
+            previous: 0x0002_0001
+        }),
+        "previous version 0x20001 is not of a generation before current version 0x20000"
+    );
+}
+
 /// A set no server may answer is refused, by the constructor and by the reader alike.
 #[test]
 fn a_set_no_server_may_answer_is_refused() {
