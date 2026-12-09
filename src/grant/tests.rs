@@ -2,6 +2,7 @@
 
 extern crate std;
 
+use memory_address_kinds::VirtualCpuAddress;
 use std::string::ToString;
 
 use super::*;
@@ -28,7 +29,7 @@ pinned_contract! {
     crate::grant::INDEX_SOURCES_SLOT => 18,
     crate::grant::SHELL_CONFIGURATION_SLOT => 21,
     crate::grant::POWER_MANAGEMENT_CHIP_ROUTE_SLOT => 23,
-    crate::grant::SHELL_CONFIGURATION_VIRTUAL_ADDRESS => 0x00d0_1000,
+    crate::grant::SHELL_CONFIGURATION_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x00d0_1000),
     crate::grant::MAXIMUM_VERB_BYTES => 16,
     crate::grant::MAXIMUM_DECLARED_SHORT_OPTIONS => 16,
     crate::grant::rm_options::RECURSIVE => 1,

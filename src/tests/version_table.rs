@@ -49,7 +49,13 @@ fn unstable_modules() -> Vec<String> {
         .collect()
 }
 
+/// A pinned number, or the number inside a pinned `VirtualCpuAddress::new(..)`: the address kind
+/// is not on the wire, so the table records the number alone.
 fn literal(text: &str) -> u64 {
+    let text = text
+        .strip_prefix("VirtualCpuAddress::new(")
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(text);
     let digits = text.replace('_', "");
     let parsed = match digits.strip_prefix("0x") {
         Some(hex) => u64::from_str_radix(hex, 16),
@@ -110,11 +116,11 @@ fn layout_and_words(table: &mut Table) {
     use crate::uart::RegisterShape;
 
     for &(name, band) in layout::BANDS {
-        let value = format!("{:#x}..{:#x}", band.start(), band.end());
+        let value = format!("{:#x}..{:#x}", band.start().get(), band.end().get());
         insert(table, format!("band {name}"), value);
     }
     for (index, window) in layout::RESERVED_WINDOWS.iter().enumerate() {
-        let value = format!("{:#x}..{:#x}", window.start(), window.end());
+        let value = format!("{:#x}..{:#x}", window.start().get(), window.end().get());
         insert(table, format!("reserved window {index}"), value);
     }
     for &(architecture, shift) in layout::LOW_HALF_SPLIT_SHIFTS {

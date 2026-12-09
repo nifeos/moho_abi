@@ -40,6 +40,7 @@
 //! - A process with no mapping at the fixed address faults when it reads the page, by design.
 
 use core::num::NonZeroU64;
+use memory_address_kinds::VirtualCpuAddress;
 
 /// The page's first eight bytes: an assembled page from an unrecognized or zeroed frame. Eight
 /// ASCII bytes with no padding, the last of them the version's digit.
@@ -120,7 +121,8 @@ pub const UNKNOWN_RATE_PAGE: [u8; PAGE_CONTENT_BYTES] = [0; PAGE_CONTENT_BYTES];
 /// seven-eighths of `x86_64`'s low half, far above every band a program's own address space uses,
 /// because the page is mapped into every process unconditionally. Every target defines it, so a
 /// tool built for one architecture can place the page for another.
-pub const PAGE_VIRTUAL_ADDRESS_X86_64: u64 = 0x0000_7000_0000_0000;
+pub const PAGE_VIRTUAL_ADDRESS_X86_64: VirtualCpuAddress =
+    VirtualCpuAddress::new(0x0000_7000_0000_0000);
 
 /// **The fixed virtual address the kernel maps this page at in every `riscv64` process**. Sv39's
 /// low half ends at `0x40_0000_0000`, where the `x86_64` value is not addressable, and
@@ -128,13 +130,14 @@ pub const PAGE_VIRTUAL_ADDRESS_X86_64: u64 = 0x0000_7000_0000_0000;
 /// address width down. It lies 224 GiB in, with 8 GiB of headroom below the boundary and every
 /// other user address a program is handed (the highest is a 2 GiB code-model ceiling, below which
 /// the whole map lies) more than two hundred gigabytes below it. Every target defines it.
-pub const PAGE_VIRTUAL_ADDRESS_RISCV64: u64 = 0x0000_0038_0000_0000;
+pub const PAGE_VIRTUAL_ADDRESS_RISCV64: VirtualCpuAddress =
+    VirtualCpuAddress::new(0x0000_0038_0000_0000);
 
 /// **The fixed virtual address of the page on the build target**:
 /// [`PAGE_VIRTUAL_ADDRESS_X86_64`] or [`PAGE_VIRTUAL_ADDRESS_RISCV64`]. It exists only on the two
 /// architectures that map the page; aarch64 reads `CNTFRQ_EL0` and has no such address.
 #[cfg(any(target_arch = "x86_64", target_arch = "riscv64"))]
-pub const PAGE_VIRTUAL_ADDRESS: u64 = if cfg!(target_arch = "x86_64") {
+pub const PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = if cfg!(target_arch = "x86_64") {
     PAGE_VIRTUAL_ADDRESS_X86_64
 } else {
     PAGE_VIRTUAL_ADDRESS_RISCV64
@@ -358,7 +361,7 @@ impl CounterFrequencyPage {
     #[cfg(any(target_arch = "x86_64", target_arch = "riscv64"))]
     pub const unsafe fn new() -> Self {
         CounterFrequencyPage {
-            base: PAGE_VIRTUAL_ADDRESS as *const [u8; PAGE_CONTENT_BYTES],
+            base: PAGE_VIRTUAL_ADDRESS.get() as *const [u8; PAGE_CONTENT_BYTES],
         }
     }
 

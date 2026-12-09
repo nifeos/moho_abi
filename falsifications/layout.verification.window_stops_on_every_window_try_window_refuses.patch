@@ -7,7 +7,7 @@ Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reache
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -209,9 +209,13 @@
+@@ -218,9 +218,13 @@
                  panic!("a window must not wrap past the top of the address space")
              }
              Err(Error::Empty { .. }) => panic!("a window must hold at least one page"),

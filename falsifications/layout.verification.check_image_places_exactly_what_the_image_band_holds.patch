@@ -7,7 +7,7 @@ Expected to fail: the harness's `assert_eq!(check_image(start, end), expected)`,
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs
-@@ -640,11 +640,6 @@
+@@ -685,11 +685,6 @@
              start_virtual_address: start,
              end_virtual_address: end,
          })

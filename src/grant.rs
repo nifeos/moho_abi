@@ -23,6 +23,7 @@
 
 use core::fmt;
 use core::ops::{BitAnd, BitOr};
+use memory_address_kinds::VirtualCpuAddress;
 
 use crate::program_argument;
 
@@ -505,7 +506,8 @@ pub const SHELL_CONFIGURATION_SLOT: u64 = 21;
 /// table and this mapping costs the spawner no table page of its own. A constant here rather than
 /// one in each binary, because the spawner maps it and the shell reads through it, and an
 /// address two binaries agree on belongs in a crate both depend on.
-pub const SHELL_CONFIGURATION_VIRTUAL_ADDRESS: u64 = 0x0000_0000_00d0_1000;
+pub const SHELL_CONFIGURATION_VIRTUAL_ADDRESS: VirtualCpuAddress =
+    VirtualCpuAddress::new(0x0000_0000_00d0_1000);
 
 /// **Where a program that declares [`Manifest::installer`] finds the installer endpoint** (a
 /// package manager holds an installer endpoint, not the spawn endpoint). Fifteen, one past [`SYNC_SLOT`], for
