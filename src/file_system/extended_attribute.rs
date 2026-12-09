@@ -52,8 +52,10 @@ pub const RAW: u32 = 0;
 pub const STORE_DIRECTORY: &str = ".extended-attributes";
 
 /// Pack [`file_system::Operation::SETXATTR`]'s second word: the value's type code in
-/// the high 32 bits, its length in the low 32. The name's length rides in the request word's own
-/// length field, as every other verb's payload length does, so the two lengths never share a field.
+/// the high 32 bits, its length in the low 32. A store that cannot keep a type code answers
+/// [`Code::InvalidInput`] for any but [`RAW`] (see [`crate::file_system::extended_attribute`]).
+/// The name's length rides in the request word's own length field, as every other verb's payload
+/// length does, so the two lengths never share a field.
 ///
 /// # Panics
 ///

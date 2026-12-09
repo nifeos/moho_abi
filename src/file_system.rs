@@ -102,8 +102,14 @@ pub mod volume_statistics;
 /// to the disk goes through this module's [`Operation`]s, so the layer is as authoritative as the
 /// filesystem. There is no attribute right: [`Operation::GETXATTR`] and [`Operation::LISTXATTR`]
 /// need [`directory::rights::READ`], [`Operation::SETXATTR`] and [`Operation::REMOVEXATTR`] need
-/// [`directory::rights::WRITE`]. Each attribute carries a `u32` kind the layer stores and never
-/// interprets ([`extended_attribute::RAW`] for a POSIX client).
+/// [`directory::rights::WRITE`]. Each attribute carries a `u32` kind, which a store that keeps it
+/// never interprets ([`extended_attribute::RAW`] for a POSIX client).
+///
+/// A store that cannot keep a kind may refuse it: [`Operation::SETXATTR`] then answers
+/// [`Code::InvalidInput`] for every kind but [`extended_attribute::RAW`], and sets nothing. A store
+/// built on a filesystem's native attributes, which hold only a name and bytes, is such a store, as
+/// FreeBSD's `extattr_set_file(2)` and Linux's `setxattr(2)` keep no type code either. A client
+/// learns that its kind was not kept from that refusal, never from a value read back changed.
 ///
 /// **BUGS.** The kind is 31 bits, because it rides in the sign-protected half of a reply word
 /// ([`extended_attribute::reply`]); [`Operation::SETXATTR`] answers [`Code::InvalidInput`] for a
