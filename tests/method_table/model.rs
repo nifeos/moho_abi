@@ -32,7 +32,7 @@ pub struct Argument {
     pub boolean: bool,
     /// `true` for a word that holds a virtual address, passed as a
     /// `memory_address_kinds::VirtualCpuAddress`.
-    pub address: bool,
+    pub virtual_address: bool,
     /// For an enumerated word, the values it admits, each a Rust expression read as `bits` is;
     /// `bits` is then their union. Empty for a word of bits, where any value inside `bits` is
     /// defined.
@@ -40,14 +40,14 @@ pub struct Argument {
 }
 
 /// The `type` of an argument or answer word that holds a virtual address.
-pub const ADDRESS: &str = "VirtualCpuAddress";
+pub const VIRTUAL_ADDRESS: &str = "VirtualCpuAddress";
 
 /// One answer word.
 pub struct Answer {
     pub name: String,
     /// `true` for a word that holds a virtual address, answered as a
     /// `memory_address_kinds::VirtualCpuAddress`.
-    pub address: bool,
+    pub virtual_address: bool,
 }
 
 /// One row of the table.
@@ -183,7 +183,7 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
         name: String::new(),
         bits: String::new(),
         boolean: false,
-        address: false,
+        virtual_address: false,
         values: Vec::new(),
     };
     for (key, value) in keys {
@@ -195,7 +195,7 @@ fn argument(entry: &Entry, item: &Value) -> Result<Argument, String> {
                 argument.bits = argument.values.join(" | ");
             }
             ("type", Value::Text(s)) if s == "bool" => argument.boolean = true,
-            ("type", Value::Text(s)) if s == ADDRESS => argument.address = true,
+            ("type", Value::Text(s)) if s == VIRTUAL_ADDRESS => argument.virtual_address = true,
             _ => {
                 return fail(
                     entry,
@@ -217,17 +217,19 @@ fn answer(entry: &Entry, item: &Value) -> Result<Answer, String> {
     match item {
         Value::Text(s) => Ok(Answer {
             name: s.clone(),
-            address: false,
+            virtual_address: false,
         }),
         Value::Table(keys) => {
             let mut answer = Answer {
                 name: String::new(),
-                address: false,
+                virtual_address: false,
             };
             for (key, value) in keys {
                 match (key.as_str(), value) {
                     ("name", Value::Text(s)) => answer.name = s.clone(),
-                    ("type", Value::Text(s)) if s == ADDRESS => answer.address = true,
+                    ("type", Value::Text(s)) if s == VIRTUAL_ADDRESS => {
+                        answer.virtual_address = true
+                    }
                     _ => {
                         return fail(
                             entry,

@@ -109,17 +109,21 @@ fn bits(row: &Row, expression: &str) -> String {
 }
 
 /// The path a generated file names a virtual address by.
-const ADDRESS_TYPE: &str = "memory_address_kinds::VirtualCpuAddress";
+const VIRTUAL_ADDRESS_TYPE: &str = "memory_address_kinds::VirtualCpuAddress";
 
 /// The Rust type of one answer word.
 fn word_type(answer: &Answer) -> &'static str {
-    if answer.address { ADDRESS_TYPE } else { "u64" }
+    if answer.virtual_address {
+        VIRTUAL_ADDRESS_TYPE
+    } else {
+        "u64"
+    }
 }
 
 /// Answer word `i` as its type: the bare word, or the word wrapped as an address.
 fn word_value(answer: &Answer, i: usize) -> String {
-    if answer.address {
-        format!("{ADDRESS_TYPE}::new(words[{i}])")
+    if answer.virtual_address {
+        format!("{VIRTUAL_ADDRESS_TYPE}::new(words[{i}])")
     } else {
         format!("words[{i}]")
     }
@@ -128,7 +132,7 @@ fn word_value(answer: &Answer, i: usize) -> String {
 /// Whether any answer word holds an address, which makes a several-word answer a tuple rather than
 /// an array.
 fn typed_answers(row: &Row) -> bool {
-    row.answers.iter().any(|a| a.address)
+    row.answers.iter().any(|a| a.virtual_address)
 }
 
 fn answer_type(row: &Row) -> String {
@@ -233,15 +237,15 @@ fn call(out: &mut String, indent: &str, row: &Row) {
     for argument in &row.arguments {
         let kind = if argument.boolean {
             "bool"
-        } else if argument.address {
-            ADDRESS_TYPE
+        } else if argument.virtual_address {
+            VIRTUAL_ADDRESS_TYPE
         } else {
             "u64"
         };
         parameters.push(format!("{}: {kind}", argument.name));
         words.push(if argument.boolean {
             format!("u64::from({})", argument.name)
-        } else if argument.address {
+        } else if argument.virtual_address {
             format!("{}.get()", argument.name)
         } else {
             argument.name.clone()
@@ -458,8 +462,8 @@ fn expected_answer(row: &Row) -> String {
 /// Answer word `i` of `ANSWER` as the typed call reads it.
 fn expected_word(answer: &Answer, i: usize) -> String {
     let word = 201 + i;
-    if answer.address {
-        format!("{ADDRESS_TYPE}::new({word})")
+    if answer.virtual_address {
+        format!("{VIRTUAL_ADDRESS_TYPE}::new({word})")
     } else {
         word.to_string()
     }
@@ -491,8 +495,8 @@ fn call_test(out: &mut String, row: &Row) {
         let n = first + i;
         arguments.push(if argument.boolean {
             String::from("true")
-        } else if argument.address {
-            format!("{ADDRESS_TYPE}::new({n})")
+        } else if argument.virtual_address {
+            format!("{VIRTUAL_ADDRESS_TYPE}::new({n})")
         } else {
             n.to_string()
         });

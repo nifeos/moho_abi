@@ -13,9 +13,9 @@
 
 use super::*;
 
-/// The address numbered `address`. A harness draws the number, so every address is reached.
-const fn at(address: u64) -> VirtualCpuAddress {
-    VirtualCpuAddress::new(address)
+/// The address numbered `virtual_address`. A harness draws the number, so every address is reached.
+const fn at(virtual_address: u64) -> VirtualCpuAddress {
+    VirtualCpuAddress::new(virtual_address)
 }
 
 /// **Marks the point a `#[kani::should_panic]` harness must never reach.** Kani counts every
@@ -219,9 +219,13 @@ fn window_stops_on_every_window_try_window_refuses() {
 fn overlaps_is_true_exactly_when_two_windows_share_a_byte() {
     let a = any_window();
     let b = any_window();
-    let address: u64 = kani::any();
-    let address = at(address);
-    if address >= a.start && address < a.end && address >= b.start && address < b.end {
+    let virtual_address: u64 = kani::any();
+    let virtual_address = at(virtual_address);
+    if virtual_address >= a.start
+        && virtual_address < a.end
+        && virtual_address >= b.start
+        && virtual_address < b.end
+    {
         assert!(a.overlaps(b));
     }
     assert_eq!(a.overlaps(b), is_any_byte_in_both(a, b));

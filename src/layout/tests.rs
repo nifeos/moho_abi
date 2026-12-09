@@ -5,18 +5,18 @@ use std::format;
 use std::string::ToString;
 
 /// The address a test names by its number.
-const fn at(address: u64) -> VirtualCpuAddress {
-    VirtualCpuAddress::new(address)
+const fn at(virtual_address: u64) -> VirtualCpuAddress {
+    VirtualCpuAddress::new(virtual_address)
 }
 
-/// `bytes` above `address`, which no test takes past the top of the address space.
-fn plus(address: VirtualCpuAddress, bytes: u64) -> VirtualCpuAddress {
-    address.checked_add(bytes).unwrap()
+/// `bytes` above `virtual_address`, which no test takes past the top of the address space.
+fn plus(virtual_address: VirtualCpuAddress, bytes: u64) -> VirtualCpuAddress {
+    virtual_address.checked_add(bytes).unwrap()
 }
 
-/// `bytes` below `address`, which no test takes below zero.
-fn minus(address: VirtualCpuAddress, bytes: u64) -> VirtualCpuAddress {
-    address.checked_sub(bytes).unwrap()
+/// `bytes` below `virtual_address`, which no test takes below zero.
+fn minus(virtual_address: VirtualCpuAddress, bytes: u64) -> VirtualCpuAddress {
+    virtual_address.checked_sub(bytes).unwrap()
 }
 
 #[test]
