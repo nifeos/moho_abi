@@ -114,12 +114,6 @@ definition, so a number cannot mean two things on the two sides of the system ca
   `INTERFACE_ID` (25) and `VERSION` (2.0).
 - `universal_serial_bus_transfer` lets a USB class driver move bytes through the
   controller's owner on declared slots.
-- `audio_output` is the words a client and an audio driver exchange to play samples. A client
-  proposes a `Format` with `open` and reads what the driver set with `Opened::decode`, writes
-  frames from a shared region with `write`, and reads `Position` for frames played and frames of
-  silence. A driver reads a request with `Request::decode` and answers a refusal with the
-  `service_error` code `DecodeError::code` names. It keeps its own `INTERFACE_ID` (28) and
-  `VERSION` (1.0).
 - `counter_frequency` is the page that says how many counter ticks make a second, on the two
   architectures with no register that does. `build_page` makes its sixteen bytes and refuses a rate
   outside the band `is_plausible` accepts; a writer with no believable rate writes
@@ -174,7 +168,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
-| `audio_output` | the audio output interface: `Operation`, `Format`, the request builders, `Request::decode`, `Opened`, `Position`, `acknowledged` and their errors |
+| `audio_output` | the audio output interface's words |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |

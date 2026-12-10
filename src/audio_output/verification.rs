@@ -105,7 +105,7 @@ fn a_ring_is_accepted_exactly_by_the_rule() {
 /// Falsification: replayable
 /// `falsifications/audio_output.verification.a_reply_is_refused_or_read_back_exactly.patch` **Every
 /// pair of reply words is a refusal, a reply read back exactly, or broken**: a negative `r0` beside
-/// a zero `r1` is a refusal to every reader; an acknowledgement is both words zero; a position is
+/// a zero `r1` is a refusal to every reader; an acknowledgment is both words zero; a position is
 /// two counts below `2^63`; and an open's reply is read only when it rebuilds to the same words.
 #[kani::proof]
 fn a_reply_is_refused_or_read_back_exactly() {

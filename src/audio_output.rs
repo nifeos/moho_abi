@@ -11,7 +11,7 @@
 //! Each operation is a `CALL` of two words with a reply of two, `r0` and `r1`. A refusal is the
 //! word of a [`Code`] in `r0`, with `r1` zero. In a reply, the driver sends zero in every bit and
 //! word the operation does not define.
-//!
+
 //! # A session
 //!
 //! A client sends [`Operation::OPEN`] with the format it wants ([`Format`]) and the ring and block
@@ -36,7 +36,7 @@
 //! - every request [`Request::decode`] refuses with [`DecodeError::code`].
 //!
 //! The interface is output only. A capture interface is a later one of the same shape.
-//!
+
 //! # Identity
 //!
 //! [`INTERFACE_ID`] 28 and [`VERSION`] `1 << 16`. The crate's own [`VERSION`](crate::VERSION)

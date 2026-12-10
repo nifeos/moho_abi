@@ -543,9 +543,9 @@ fn a_position_reads_back_as_sent() {
     );
 }
 
-/// **An acknowledgement is both words zero**, a refusal, or broken.
+/// **An acknowledgment is both words zero**, a refusal, or broken.
 #[test]
-fn an_acknowledgement_is_zero_or_a_refusal() {
+fn an_acknowledgment_is_zero_or_a_refusal() {
     assert_eq!(audio::acknowledged(0, 0), Ok(()));
     assert_eq!(
         audio::acknowledged(1, 0),
