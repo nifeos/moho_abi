@@ -21,8 +21,10 @@ pub const POLL: u64 = 0x0402;
 
 /// `invoke(capability, BIND, thread_control_block_slot, _, _)` -> 0. Bind this notification to the thread named by the
 /// `ThreadControlBlock` capability in `thread_control_block_slot`, embryo or running. Needs `WRITE` on both.
-/// `WrongState` if either is already bound; `WrongObject` if the slot is not a thread;
-/// `Gone` if either object has been destroyed. If the thread is already blocked receiving and
+/// `WrongState` if either is bound to something that still exists and can still take a delivery;
+/// `WrongObject` if the slot is not a thread; `Gone` if the notification has been destroyed or the
+/// thread has ended. A thread that has ended (finished, or dead and not yet reaped by its supervisor)
+/// holds no binding, so binding a replacement frees the old one. If the thread is already blocked receiving and
 /// the word is non-zero, the bind delivers it at once rather than leaving it for later.
 pub const BIND: u64 = 0x0403;
 
