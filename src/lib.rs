@@ -448,6 +448,8 @@ pub mod terminal;
 
 pub mod universal_serial_bus_transfer;
 
+pub mod audio_output;
+
 pub mod socket;
 
 pub mod program_start;

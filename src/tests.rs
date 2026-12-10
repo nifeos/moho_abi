@@ -246,6 +246,7 @@ fn retired_interface_ids_are_never_reused() {
 /// table, which covers only the system call surface and [`layout`](crate::layout). A module that
 /// declares an `INTERFACE_ID` and is missing here fails `every_public_number_is_pinned`.
 const CONTRACT_MODULES: &[&str] = &[
+    "audio_output",
     "blank_disk",
     "block",
     "block_roster",
@@ -285,6 +286,7 @@ const CONTRACT_SUBMODULES: &[(&str, &[&str])] = &[(
 /// each contract module.
 const INTERFACE_IDS: &[(&str, u64)] = &[
     ("", crate::INTERFACE_ID),
+    ("audio_output", crate::audio_output::INTERFACE_ID),
     ("blank_disk", crate::blank_disk::INTERFACE_ID),
     ("block", crate::block::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
@@ -579,6 +581,7 @@ const MODULES: &[&str] = &[
     "",
     "address_space",
     "address_wait",
+    "audio_output",
     "blank_disk",
     "block",
     "block_roster",
@@ -702,6 +705,7 @@ const CONTRACT_VALUES: &[&str] = &[
 /// out, quoted in a string or swallowed by a macro does not.
 fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
     match module {
+        "audio_output" => crate::audio_output::tests::PINS,
         "blank_disk" => crate::blank_disk::tests::PINS,
         "block" => crate::block::tests::PINS,
         "block_roster" => crate::block_roster::tests::PINS,

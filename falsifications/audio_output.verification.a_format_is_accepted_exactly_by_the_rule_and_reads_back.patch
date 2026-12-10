@@ -1,0 +1,19 @@
+Falsifies `moho_abi::audio_output::verification::a_format_is_accepted_exactly_by_the_rule_and_reads_back`.
+
+The defect: `audio_output::Format::from_bits` reads encoding byte 2, which names no encoding, as 16-bit little-endian.
+
+Expected to fail: the `read.is_ok() == format_is_valid(word)` assertion, for a word whose encoding byte is 2.
+
+diff --git a/src/audio_output.rs b/src/audio_output.rs
+index 9f05bb3..dcab31a 100644
+--- a/src/audio_output.rs
++++ b/src/audio_output.rs
+@@ -289,7 +289,7 @@ impl Format {
+     /// refusals of [`Format::new`].
+     pub const fn from_bits(word: u64) -> Result<Self, FormatError> {
+         let encoding = match (word >> 40) as u8 {
+-            1 => Encoding::Signed16LittleEndian,
++            1 | 2 => Encoding::Signed16LittleEndian,
+             value => return Err(FormatError::UnknownEncoding { value }),
+         };
+         Self::new(encoding, (word >> 32) as u8, word as u32)

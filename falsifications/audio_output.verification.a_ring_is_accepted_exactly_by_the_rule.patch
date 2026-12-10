@@ -1,0 +1,19 @@
+Falsifies `moho_abi::audio_output::verification::a_ring_is_accepted_exactly_by_the_rule`.
+
+The defect: `audio_output::Opened::new` accepts a ring of one block, so the device has no second block to play while the driver refills the first.
+
+Expected to fail: the `opened.is_ok() == accepted` assertion, for a ring the same size as its block.
+
+diff --git a/src/audio_output.rs b/src/audio_output.rs
+index 9f05bb3..0a9d45b 100644
+--- a/src/audio_output.rs
++++ b/src/audio_output.rs
+@@ -606,7 +606,7 @@ impl Opened {
+         if block * 1_000 < format.rate_hertz as u64 * MINIMUM_BLOCK_MILLISECONDS as u64 {
+             return Err(RingError::BlockTooShort { block_frames });
+         }
+-        if ring < block * MINIMUM_RING_BLOCKS as u64 {
++        if ring < block {
+             return Err(RingError::TooFewBlocks {
+                 ring_frames,
+                 block_frames,

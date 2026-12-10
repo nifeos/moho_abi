@@ -1,0 +1,23 @@
+Falsifies `moho_abi::audio_output::verification::a_reply_is_refused_or_read_back_exactly`.
+
+The defect: the readers of `audio_output` take a negative `r0` as a refusal whatever `r1` holds, so a reply with a set bit beside the refusal word is read as a refusal and not as broken.
+
+Expected to fail: the `acknowledged != Err(refused)` assertion, for a negative `r0` beside a nonzero `r1`.
+
+diff --git a/src/audio_output.rs b/src/audio_output.rs
+index 9f05bb3..6b11ae8 100644
+--- a/src/audio_output.rs
++++ b/src/audio_output.rs
+@@ -850,12 +850,6 @@ const fn refused(reply_0: u64, reply_1: u64) -> Result<(), ReplyError> {
+     if reply_0 & SIGN_BIT == 0 {
+         return Ok(());
+     }
+-    if reply_1 != 0 {
+-        return Err(ReplyError::ReservedBitsSet {
+-            first_word: 0,
+-            second_word: reply_1,
+-        });
+-    }
+     Err(ReplyError::Refused {
+         word: reply_0 as i64,
+     })

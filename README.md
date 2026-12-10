@@ -168,6 +168,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `blank_disk` | the blank test disk: its size, partitions and names, and the file made on it |
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
+| `audio_output` | the audio output interface's words |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |

@@ -3,6 +3,10 @@
 # A line without a reason is refused, and a line naming a survivor that no longer exists is
 # refused too, so this list can only shrink by a diff that says why.
 src/address_wait.rs: replace | with ^ in is_admitted # PRIVATE is bit 7 and WIDTH_32_BITS is bit 1, so `|` and `^` build the same flags word
+src/audio_output.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and every caller's low part is below bit 48, so `|` and `^` build the same word
+src/audio_output.rs: replace | with ^ in Format::bits (2 mutants) # the rate fills bits 31:0, the channels bits 39:32 and the encoding bits 47:40, so `|` and `^` build the same word
+src/audio_output.rs: replace | with ^ in open # the ring frames fill bits 31:0 and the block frames bits 63:32, so `|` and `^` build the same word
+src/audio_output.rs: replace | with ^ in Opened::words # the ring frames fill bits 31:0 and the block frames bits 63:32, so `|` and `^` build the same word
 src/block_roster.rs: replace < with <= in entry_capacity # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
 src/byte_sink.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and a u32 count in bits 31:0, so `|` and `^` build the same word
 src/byte_sink.rs: replace < with <= in pack # a slice of exactly MAXIMUM_INLINE_BYTES takes MAXIMUM_INLINE_BYTES on either branch, so `<` and `<=` give the same count

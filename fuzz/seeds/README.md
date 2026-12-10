@@ -8,6 +8,7 @@ cargo +nightly fuzz run block_roster_read fuzz/corpus/block_roster_read fuzz/see
 cargo +nightly fuzz run block_roster_write fuzz/corpus/block_roster_write fuzz/seeds/block_roster_write
 cargo +nightly fuzz run interfaces_decode fuzz/corpus/interfaces_decode fuzz/seeds/interfaces_decode
 cargo +nightly fuzz run universal_serial_bus_transfer_decode fuzz/corpus/universal_serial_bus_transfer_decode fuzz/seeds/universal_serial_bus_transfer_decode
+cargo +nightly fuzz run audio_output_decode fuzz/corpus/audio_output_decode fuzz/seeds/audio_output_decode
 ```
 
 | Target | Seeds | What they are |
@@ -19,6 +20,7 @@ cargo +nightly fuzz run universal_serial_bus_transfer_decode fuzz/corpus/univers
 | `attribute_list_walk` | `attribute_list_walk/` | a listing of two attribute names |
 | `attribute_store_walk` | `attribute_store_walk/` | a blob of two records, and the same blob cut three bytes short |
 | `universal_serial_bus_transfer_decode` | `universal_serial_bus_transfer_decode/` | a mass-storage driver's holding, entries, bulk IN slot and `GET_MAX_LUN` call; a keyboard driver's interrupt IN slot, a stalled completion and a setup call; and an input with a reserved byte or bit set in every field |
+| `audio_output_decode` | `audio_output_decode/` | an open of 16-bit stereo at 48 kHz with the reply that sets it, a write with a position reply, a start acknowledged, an open refused as busy, and an input with a reserved bit set in each of its four words |
 | `attribute_store_edit` | `attribute_store_edit/` | a set of a new name, a set of a name already there, and a remove, each over the two-record blob |
 
 The `attribute_store_edit` input is an operation byte (even sets, odd removes), a name length byte,

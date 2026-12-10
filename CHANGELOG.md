@@ -16,6 +16,11 @@ sentence beside it.
   refuses a set reserved bit. `MAXIMUM_HANDLE` is gone; `NEVER_MINTED_HANDLE` (`u32::MAX`) names
   the one value no server mints, and `MAXIMUM_LENGTH_BYTES` is 65,536. The file protocol's
   `VERSION` is 4.0, since the 0.1.0-pre.2 tag already gives 3.0 the old layout.
+- Add the `audio_output` module, the audio output interface between a client and a sound
+  device's driver. `OPEN` proposes a `Format` and reads back what the driver set, and `WRITE`
+  plays frames from a shared transfer region. `POSITION` reports frames played and frames of
+  silence, and `START`, `STOP` and `CLOSE` carry nothing. Its interface id is 28 and its version
+  1.0, which the crate's `VERSION` does not cover.
 
 ## 0.1.0-pre.2
 
