@@ -8,8 +8,8 @@ sentence beside it.
 - Make `address_space::LIST`'s cursor a user virtual address: a call answers the first page
   mapped at or above it, in rising address order, and the listing shows every page the space
   maps. One call examines a bounded number of page-table entries; when they run out first it
-  answers the new kind `UNMAPPED_GAP` (3) with the address to resume at. A misaligned cursor or one past the user
-  half is `InvalidArgument`. A cursor no longer names a slot in the kernel's mapping log.
+  answers the new kind `UNMAPPED_GAP` (3) with the address to resume at. A misaligned cursor or
+  one past the user half is `InvalidArgument`. A cursor no longer names a slot in the kernel's mapping log.
 - Give the file protocol's request word a 32-bit opaque handle (bits 55:24), seven reserved bits
   that must be zero (23:17) and a 17-bit length (16:0) of at most 64 KiB. A server can then carry
   a generation in a handle, so a closed handle reused never names a newer file. `Request::decode`
