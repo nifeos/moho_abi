@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0x06bda8512173dc11
-reason: Recorded at 2.0 as the crate stands after address_space::LIST took a user-address cursor and gained the UNMAPPED_GAP answer. 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
+digest: 0xe5f0e6276367e9e8
+reason: Recorded at 2.0 as the crate stands after memory_region gained DESTROY_SUBTREE (0x0706), which reclaims a region and every region split from it. 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -43,6 +43,8 @@ call interrupt::WAIT answer words = 1
 call interrupt::WAIT rights = ["READ"]
 call memory_region::DESTROY answer words = 0
 call memory_region::DESTROY rights = ["WRITE"]
+call memory_region::DESTROY_SUBTREE answer words = 0
+call memory_region::DESTROY_SUBTREE rights = ["WRITE"]
 call memory_region::MAP answer words = 0
 call memory_region::MAP rights = ["WRITE"]
 call memory_region::MAP word 0 = bits u64::MAX
@@ -250,6 +252,7 @@ number layout::STACK_TOP_PAGE_VIRTUAL_ADDRESS = 2147414016
 number layout::STACK_TOP_VIRTUAL_ADDRESS = 2147418112
 number layout::STARTUP_PAGE_VIRTUAL_ADDRESS = 402653184
 number memory_region::DESTROY = 1796
+number memory_region::DESTROY_SUBTREE = 1798
 number memory_region::MAP = 1792
 number memory_region::RETYPE = 1793
 number memory_region::RETYPE_OBJECT = 1794

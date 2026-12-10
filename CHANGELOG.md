@@ -5,6 +5,11 @@ sentence beside it.
 
 ## Unreleased
 
+- Add `memory_region::DESTROY_SUBTREE` (0x0706): reclaim a region and every region split from it
+  at any depth, with their objects and mappings, in one call. A holder whose program split regions
+  and lost its capabilities to them can then take the whole run back; `DESTROY` still refuses a
+  region with children. Both mark the region closing before they tear anything down, so
+  `RETYPE_OBJECT` and `SPLIT` in it answer `OutOfMemory` from then on.
 - Make `address_space::LIST`'s cursor a user virtual address: a call answers the first page
   mapped at or above it, in rising address order, and the listing shows every page the space
   maps. One call examines a bounded number of page-table entries; when they run out first it
