@@ -259,3 +259,22 @@ documentation rather than from the crate's code:
 No proof covers the host server's state: that a slot takes a request only when idle, that a stall
 cancels the endpoint's queue, or that the indices are read once. The host server that holds the
 state proves those.
+
+## `audio_output`
+
+Every word a client or a driver controls is machine-checked by Kani harnesses in
+`src/audio_output/verification.rs`, each against a rule written from the documentation rather than
+from the crate's code:
+
+- `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
+  to the same two words, and only an unknown operation is answered `UnknownOperation`;
+- `Format::from_bits` accepts exactly encoding 1, one or two channels and a rate from 4,000 to
+  192,000, and an accepted format reads back from its bits;
+- `Opened::new` accepts exactly a block of at least a millisecond, a ring of at least two whole
+  blocks and at most 65,536 bytes, for every format, and an accepted reply reads back;
+- `acknowledged`, `Position::decode` and `Opened::decode` take a negative `r0` beside a zero `r1`
+  as a refusal and nothing else as one, and what they read rebuilds to the same words.
+
+No proof covers what a driver does with a request in its state, such as answering `Busy` to a
+second holder or `BadState` to a write a stopped ring cannot hold: the driver that holds the state
+does that.

@@ -1,0 +1,19 @@
+Falsifies `moho_abi::audio_output::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds`.
+
+The defect: `audio_output::Request::decode` lets a write name one frame past `MAXIMUM_WRITE_FRAMES`, more than the transfer region holds.
+
+Expected to fail: the `outcome.is_ok() == accepted` assertion, for a write of 32,769 frames.
+
+diff --git a/src/audio_output.rs b/src/audio_output.rs
+index 9f05bb3..e4cdfce 100644
+--- a/src/audio_output.rs
++++ b/src/audio_output.rs
+@@ -489,7 +489,7 @@ impl Request {
+             },
+             2 => {
+                 let frames = first_word as u32;
+-                if frames < 1 || frames > MAXIMUM_WRITE_FRAMES {
++                if frames < 1 || frames > MAXIMUM_WRITE_FRAMES + 1 {
+                     return Err(DecodeError::FrameCountOutOfRange { frames });
+                 }
+                 Request::Write { frames }
