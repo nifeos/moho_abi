@@ -72,4 +72,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "audio_output_decode"
+path = "fuzz_targets/audio_output_decode.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
