@@ -477,6 +477,30 @@ pub mod memory_region {
         }
     }
 
+    /// The bits [`DESTROY_SUBTREE`](crate::memory_region::DESTROY_SUBTREE) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+    /// the caller.
+    pub const DESTROY_SUBTREE_DEFINED_BITS: [u64; 4] = [0, 0, 0, 0];
+
+    /// The values [`DESTROY_SUBTREE`](crate::memory_region::DESTROY_SUBTREE) admits in argument words 2 to 5, word 2 first. A word with a list holds
+    /// one of its values or faults the caller; an empty list admits any value inside its bits.
+    pub const DESTROY_SUBTREE_DEFINED_VALUES: [&[u64]; 4] = [&[], &[], &[], &[]];
+
+    /// The call [`DESTROY_SUBTREE`](crate::memory_region::DESTROY_SUBTREE) makes, and how its answer reads.
+    ///
+    /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+    ///
+    /// The rights it reads: [`WRITE`](crate::rights::WRITE).
+    ///
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState).
+    #[inline]
+    pub fn destroy_subtree(capability: u64) -> super::Call<Result<(), i64>> {
+        super::Call {
+            number: super::super::SYSTEM_CALL_INVOKE,
+            words: [capability, super::super::memory_region::DESTROY_SUBTREE, 0, 0, 0, 0],
+            answer: |words| super::refusal(words).map(|_| ()),
+        }
+    }
+
     /// The bits [`USAGE`](crate::memory_region::USAGE) defines in argument words 2 to 5, word 2 first. A bit outside them faults
     /// the caller.
     pub const USAGE_DEFINED_BITS: [u64; 4] = [super::super::usage::SIZE_PAGES | super::super::usage::COMMITTED | super::super::usage::FRAMES | super::super::usage::RENDEZVOUS | super::super::usage::ADDRESS_SPACES | super::super::usage::THREADS | super::super::usage::CHILDREN, 0, 0, 0];

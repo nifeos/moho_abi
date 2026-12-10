@@ -189,6 +189,15 @@ fn memory_region_destroy() {
 }
 
 #[test]
+fn memory_region_destroy_subtree() {
+    let call = system_call::memory_region::destroy_subtree(100);
+    assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
+    assert_eq!(call.words, [100, moho_abi::memory_region::DESTROY_SUBTREE, 0, 0, 0, 0]);
+    assert_eq!(call.answer(ANSWER), Ok(()));
+    assert_eq!(call.answer([REFUSED; 6]), Err(-4));
+}
+
+#[test]
 fn memory_region_usage() {
     let call = system_call::memory_region::usage(100, 101);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);

@@ -390,6 +390,7 @@ fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
         crate::memory_region::SPLIT => 0x0703,
         crate::memory_region::DESTROY => 0x0704,
         crate::memory_region::USAGE => 0x0705,
+        crate::memory_region::DESTROY_SUBTREE => 0x0706,
     }
 }
 

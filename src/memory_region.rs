@@ -28,7 +28,7 @@ pub const RETYPE: u64 = 0x0701;
 /// `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
 /// space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
 /// free one; a `std` program passes the first slot past those the runtime reserves. An unknown
-/// `object_type` faults the caller; `OutOfMemory` when the memory region is exhausted, `SystemTableFull` when the
+/// `object_type` faults the caller; `OutOfMemory` when the memory region is exhausted or it or a region above it is being reclaimed, `SystemTableFull` when the
 /// kernel's object registry is, and `TableFull` when the caller's capability table is.
 pub const RETYPE_OBJECT: u64 = 0x0702;
 
@@ -36,8 +36,9 @@ pub const RETYPE_OBJECT: u64 = 0x0702;
 /// a **new child memory region**, and return the slot holding a full-rights capability to it. seL4's
 /// untyped-retype-into-untyped: a spawner splits a child its own region so it can be reclaimed
 /// independently. This memory region is then marked as having children and can no longer be `DESTROY`ed
-/// (its pages are committed; the child frees them at its own `DESTROY`). `OutOfMemory` when the
-/// budget is exhausted, `SystemTableFull` when the kernel's region table is, and `TableFull` when the
+/// (its pages are committed; the child frees them at its own `DESTROY`, or the parent's
+/// [`DESTROY_SUBTREE`] takes both). `OutOfMemory` when the
+/// budget is exhausted or the region or one above it is being reclaimed, `SystemTableFull` when the kernel's region table is, and `TableFull` when the
 /// caller's capability table is; `NotPermitted` without `WRITE`.
 pub const SPLIT: u64 = 0x0703;
 
@@ -45,8 +46,27 @@ pub const SPLIT: u64 = 0x0703;
 /// it** (object revocation, the region-owner's half). The objects are torn down and their pages
 /// returned; every capability to them goes stale on next use (generational names, no derivation
 /// tree to walk). `WrongState` while a live thread still occupies the region, or if it has
-/// been `SPLIT` into children (destroy the children first); `NotPermitted` without `WRITE`.
+/// been `SPLIT` into children (destroy the children first, or call [`DESTROY_SUBTREE`]);
+/// `NotPermitted` without `WRITE`.
+///
+/// Before it tears anything down, a reclaim marks the region **closing**: from then on no
+/// `RETYPE_OBJECT` or `SPLIT` lands in it, and a refused reclaim leaves the mark, so a retry finds
+/// nothing new built while it waited. A region refused for its children is not marked.
 pub const DESTROY: u64 = 0x0704;
+
+/// `invoke(capability, DESTROY_SUBTREE, _, _, _)` -> 0. **Reclaim this region and everything
+/// below it**: every region split from it at any depth, every object retyped from any of them, and
+/// every mapping of their pages. [`DESTROY`] with the children taken too, for a holder whose
+/// program split regions and then lost or dropped its capabilities to them. The region's whole run
+/// goes back as `DESTROY` returns it: a root's pages to the frame allocator, a split region's to its
+/// parent.
+///
+/// It marks the region closing first, as `DESTROY` does, so no `RETYPE_OBJECT` or `SPLIT` lands
+/// anywhere in the subtree while it runs. `WrongState` while a thread anywhere in the subtree can
+/// still run (its kill is armed, so a retry finds it gone) or while a `RETYPE` of a region in it has
+/// carved a run and not yet named it; the subtree stays closed, and the call is safe to retry.
+/// `NotPermitted` without `WRITE`.
+pub const DESTROY_SUBTREE: u64 = 0x0706;
 
 /// `invoke(capability, USAGE, record, _, _)` -> pages: **how much of this region has been spent, and on
 /// what**, for a `record` from [`usage`](super::usage) . Needs `ENUMERATE` alone, the right a lister of mappings needs. An unknown
