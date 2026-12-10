@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0x5f3a82c8724f9992
-reason: Recorded at 2.0 as the crate stands after the services gained BadState and Busy (service_error). 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
+digest: 0x06bda8512173dc11
+reason: Recorded at 2.0 as the crate stands after address_space::LIST took a user-address cursor and gained the UNMAPPED_GAP answer. 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -220,6 +220,7 @@ number address_space::MAP_INTO = 512
 number address_space::MAP_READ_ONLY = 0
 number address_space::MAP_READ_WRITE = 1
 number address_space::UNMAP = 514
+number address_space::UNMAPPED_GAP = 3
 number address_wait::PRIVATE = 128
 number address_wait::WIDTH_16_BITS = 1
 number address_wait::WIDTH_32_BITS = 2

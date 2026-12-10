@@ -611,15 +611,36 @@ arguments = [
 ]
 answers = ["next_cursor", { name = "virtual_address", type = "VirtualCpuAddress" }, "kind"]
 doc = '''
-`invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, virtual_address, kind)` : list this space's
-mappings one entry per call, changing none, with `rendezvous::SURVEY`'s cursors and right.
+`invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, virtual_address, kind)` : list the pages
+this space maps, one answer per call, in rising address order, changing none.
 
-- `next_cursor` returns in x0 (a0 on RISC-V), `virtual_address` in x1 and `kind` in x2, one of [`MAP_READ_ONLY`],
-  [`MAP_READ_WRITE`] or [`MAP_CODE`]. A `DeviceFrame` mapping reads as `MAP_READ_WRITE` or
-  `MAP_READ_ONLY`, as it was mapped.
-- Start with `cursor = 0` and feed each `next_cursor` back; `moho_abi::survey::DONE` means finished.
-  A cursor this space's log never minted is [`crate::Error::InvalidArgument`], and any other negative first word is an [`crate::Error`].
+- `cursor` is a user virtual address, and the call looks at `cursor` and above. Start with 0 and
+  feed each `next_cursor` back. Any page-aligned address in the user half, its end included, is a
+  place to resume; a misaligned one or one past the user half is [`crate::Error::InvalidArgument`],
+  and any other negative first word is an [`crate::Error`].
+- A page: `virtual_address` in x1 (a1 on RISC-V) is the first page mapped at or above `cursor`,
+  `kind` in x2 is [`MAP_READ_ONLY`], [`MAP_READ_WRITE`] or [`MAP_CODE`] as the page's own
+  page-table entry says, and `next_cursor` in x0 is the address after that page. A `DeviceFrame`
+  mapping reads as `MAP_READ_WRITE` or `MAP_READ_ONLY`, as it was mapped.
+- A gap: one call examines at most a fixed number of page-table entries, which this crate does not
+  publish. When they run out before a mapped page, `kind` is [`UNMAPPED_GAP`], `virtual_address`
+  is `cursor`, and nothing is mapped from `cursor` up to `next_cursor`. Call again with
+  `next_cursor`.
+- [`survey::DONE`](super::survey::DONE) in x0 means nothing is mapped at or above `cursor`.
+- Every page the space maps is listed, a program's own image, stack and startup page included. Each
+  answer is true of the space's page tables when that call ran, so a page mapped or unmapped during
+  a listing may or may not appear in it.
 - Needs [`rights::ENUMERATE`](super::rights::ENUMERATE), not `WRITE`.
+'''
+
+[[value]]
+object = "address_space"
+name = "UNMAPPED_GAP"
+number = 3
+doc = '''
+The `kind` [`LIST`] answers when it ran out of page-table entries to examine before it found a
+mapped page: nothing is mapped from the cursor it was given up to the `next_cursor` it answered.
+Never a mode: [`MAP_INTO`] refuses it.
 '''
 
 [[method]]
