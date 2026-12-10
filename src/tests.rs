@@ -362,6 +362,7 @@ fn the_system_call_numbers_and_the_first_object_modules_are_pinned() {
         crate::address_space::MAP_READ_WRITE => 1,
         crate::address_space::MAP_CODE => 2,
         crate::address_space::LIST => 0x0201,
+        crate::address_space::UNMAPPED_GAP => 3,
         crate::address_space::UNMAP => 0x0202,
         crate::address_space::ADDRESS_WAIT => 0x0203,
         crate::address_space::ADDRESS_WAKE => 0x0204,
