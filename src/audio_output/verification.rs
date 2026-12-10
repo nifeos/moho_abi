@@ -92,7 +92,7 @@ fn a_ring_is_accepted_exactly_by_the_rule() {
     );
     let accepted = block_64 * 1_000 >= rate
         && ring_64 >= 2 * block_64
-        && ring_64 % block_64 == 0
+        && ring_64.is_multiple_of(block_64)
         && ring_64 * u64::from(format.channels()) * 2 <= 65_536;
     let opened = Opened::new(format, ring, block);
     assert!(opened.is_ok() == accepted);

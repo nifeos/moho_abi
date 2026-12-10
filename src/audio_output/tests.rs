@@ -439,7 +439,7 @@ fn a_ring_agrees_with_the_rule_on_many_sizes() {
         );
         let expected = block_64 * 1_000 >= rate
             && ring_64 >= 2 * block_64
-            && ring_64 % block_64 == 0
+            && ring_64.is_multiple_of(block_64)
             && ring_64 * format.frame_bytes() as u64 <= 65_536;
         let opened = Opened::new(format, ring, block);
         assert_eq!(opened.is_ok(), expected, "{format:?} {ring} {block}");

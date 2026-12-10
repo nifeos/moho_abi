@@ -612,7 +612,7 @@ impl Opened {
                 block_frames,
             });
         }
-        if ring % block != 0 {
+        if !ring.is_multiple_of(block) {
             return Err(RingError::NotWholeBlocks {
                 ring_frames,
                 block_frames,
