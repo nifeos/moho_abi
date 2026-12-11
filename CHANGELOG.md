@@ -5,6 +5,11 @@ sentence beside it.
 
 ## Unreleased
 
+- Say what a full capability table does at the rendezvous. `RECEIVE_CAPABILITY` answers `TableFull`
+  and leaves the caller or sender queued; `REPLY_CAPABILITY` answers `TableFull` and consumes
+  nothing, so the server still holds the Reply and the capability; and a `CALL`'s Reply is never
+  dropped. `REPLY_CAPABILITY`'s 1 now means only that the caller was no longer waiting, and a
+  runtime wrapper still reads `x4`, never `x1`. No number changes.
 - Add `memory_region::DESTROY_SUBTREE` (0x0706): reclaim a region and every region split from it
   at any depth, with their objects and mappings, in one call. A holder whose program split regions
   and lost its capabilities to them can then take the whole run back; `DESTROY` still refuses a
