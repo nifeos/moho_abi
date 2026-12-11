@@ -60,7 +60,7 @@ pub const VERSION: u32 = 1 << 16;
 const _: () = assert!((MAGIC[7] - b'0') as u32 == VERSION >> 16);
 
 /// This interface's identity in a program's `INTERFACES` note, the section the
-/// [`interfaces_note`](https://github.com/partsfoundry/interfaces_note) crate defines: 9, naming
+/// [`interfaces_note`](crate::interfaces_note) module defines: 9, naming
 /// the counter-frequency page. The number is this interface's for good: no other interface takes
 /// it, and a format change is a new version, never a new number. The project that links these
 /// crates keeps the table of numbers and holds it to that rule. A program declares the pair of this
