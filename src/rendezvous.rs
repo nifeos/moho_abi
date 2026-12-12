@@ -41,6 +41,12 @@ pub const SEND_CAPABILITY: u64 = 0x0102;
 /// [`crate::reply`] naming the caller. Only the kernel writes `x4`: [`REPLY_DELIVERED`] for a
 /// `CALL`'s Reply, `notification::BOUND` when a bound notification ended the receive, else `0`.
 /// `x1` is `NO_CAPABILITY` unless a capability was installed for this delivery. Needs `READ`.
+/// When this table is full, a sender whose delivery needs a slot (a [`CALL`]'s Reply, or a
+/// delegated capability) stays queued and untouched, and sends that need no slot overtake it: this
+/// receive takes the next of them. It answers `TableFull` only when every waiting sender needs a
+/// slot. The remedy is to free a slot, after which the next receive collects the first of them, or
+/// to answer the caller another way. Order between different senders is not promised; each sender
+/// blocks until it is delivered, so one thread's own sends keep their order.
 ///
 /// # BUGS
 /// - **A death read here loses the faulting `pc`**: supervisors receive deaths with `RECEIVE`.
@@ -97,8 +103,7 @@ pub const NO_CAPABILITY: u64 = u64::MAX;
 /// **The tag on a receive that delivered a `CALL`'s Reply**, so a `CALL` server can tell a Reply
 /// from a delegation. [`RECEIVE_CAPABILITY`] returns it in `x4` exactly when the kernel installed the one-shot
 /// [`crate::reply`] it minted for a [`CALL`], with `x1` its slot. Only the kernel writes `x4`: a
-/// delegation, a plain [`SEND`], an interrupt signal and a death leave it `0`. A `CALL` whose
-/// Reply did not fit the table arrives with `x1 ==` [`NO_CAPABILITY`] and `x4 == 0`. **Test this, never
+/// delegation, a plain [`SEND`], an interrupt signal and a death leave it `0`. **Test this, never
 /// `x1 != NO_CAPABILITY`**: a runtime wrapper tests `x4`, never `x1`, and returns a typed Reply.
 pub const REPLY_DELIVERED: u64 = 1;
 // End of the part generated from method-table.toml.

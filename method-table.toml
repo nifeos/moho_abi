@@ -180,7 +180,7 @@ object = "rendezvous"
 name = "RECEIVE_CAPABILITY"
 number = 0x0103
 rights = ["READ"]
-refusals = ["Gone"]
+refusals = ["Gone", "TableFull"]
 arguments = []
 answers = ["word_0", "capability_slot", "word_1", "badge", "tag"]
 doc = '''
@@ -190,6 +190,12 @@ until a message arrives.** The kernel chooses a free slot; for a [`CALL`] it hol
 [`crate::reply`] naming the caller. Only the kernel writes `x4`: [`REPLY_DELIVERED`] for a
 `CALL`'s Reply, `notification::BOUND` when a bound notification ended the receive, else `0`.
 `x1` is `NO_CAPABILITY` unless a capability was installed for this delivery. Needs `READ`.
+When this table is full, a sender whose delivery needs a slot (a [`CALL`]'s Reply, or a
+delegated capability) stays queued and untouched, and sends that need no slot overtake it: this
+receive takes the next of them. It answers `TableFull` only when every waiting sender needs a
+slot. The remedy is to free a slot, after which the next receive collects the first of them, or
+to answer the caller another way. Order between different senders is not promised; each sender
+blocks until it is delivered, so one thread's own sends keep their order.
 
 # BUGS
 - **A death read here loses the faulting `pc`**: supervisors receive deaths with `RECEIVE`.
@@ -302,8 +308,7 @@ doc = '''
 **The tag on a receive that delivered a `CALL`'s Reply**, so a `CALL` server can tell a Reply
 from a delegation. [`RECEIVE_CAPABILITY`] returns it in `x4` exactly when the kernel installed the one-shot
 [`crate::reply`] it minted for a [`CALL`], with `x1` its slot. Only the kernel writes `x4`: a
-delegation, a plain [`SEND`], an interrupt signal and a death leave it `0`. A `CALL` whose
-Reply did not fit the table arrives with `x1 ==` [`NO_CAPABILITY`] and `x4 == 0`. **Test this, never
+delegation, a plain [`SEND`], an interrupt signal and a death leave it `0`. **Test this, never
 `x1 != NO_CAPABILITY`**: a runtime wrapper tests `x4`, never `x1`, and returns a typed Reply.
 '''
 
@@ -329,21 +334,25 @@ object = "reply"
 name = "REPLY_CAPABILITY"
 number = 0x0901
 rights = ["WRITE"]
-refusals = ["NoSuchSlot", "NotPermitted"]
+refusals = ["NoSuchSlot", "NotPermitted", "TableFull"]
 arguments = [
     { name = "reply_0", bits = "u64::MAX" },
     { name = "reply_1", bits = "u64::MAX" },
     { name = "capability_slot", bits = "u64::MAX" },
 ]
-answers = ["copy_dropped"]
+answers = ["caller_not_waiting"]
 doc = '''
-`invoke(capability, REPLY_CAPABILITY, reply_0, reply_1, capability_slot)` -> 0, or 1 when the copy did not
-reach the caller: [`REPLY`], carrying one capability (each socket is its own capability; number provisional); its `CALL` returns the copy's slot in `x2`.
+`invoke(capability, REPLY_CAPABILITY, reply_0, reply_1, capability_slot)` -> 0, or 1 when the caller was no
+longer waiting: [`REPLY`], carrying one capability (each socket is its own capability; number provisional); its `CALL` returns the copy's slot in `x2`.
 
 - **The carried capability needs `GRANT`** and keeps its rights; there is no rights mask, so a
   server narrows first. A refused source (`NoSuchSlot`, `NotPermitted`) consumes nothing.
-- **A full table drops the copy, not the answer**: the caller gets [`super::rendezvous::NO_CAPABILITY`]
-  in `x2` and this call returns 1, as it does for a caller no longer waiting.
+- **A full caller table refuses the reply**: the caller's table has no room for the copy, so this
+  call answers `TableFull` and consumes nothing: the server still holds the Reply and the
+  capability, and can answer another way, such as a plain [`REPLY`] carrying an error. The caller
+  is blocked in its `CALL`, so a retry succeeds only if another of its threads frees a slot, and
+  the server is not told when one does. A return of 1 means only that the caller was no longer
+  waiting.
 - Every `CALL` returns `x2`, `NO_CAPABILITY` after a plain [`REPLY`].
 '''
 
