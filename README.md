@@ -128,6 +128,11 @@ definition, so a number cannot mean two things on the two sides of the system ca
   program reads its slots from the same numbers, so none of the three keeps a copy that could
   drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
   `INTERFACE_ID` (17) and `VERSION` (1.0).
+- `jh7110_clock_and_reset` is the words a StarFive JH7110 device's starter and the clock and
+  reset server exchange. The badge names the device, so no request does. `request` builds word 0,
+  `Request::decode` refuses an unknown operation first and then any bit the operation leaves
+  undefined, and a `Summary` reports what a bring-up did. It keeps its own `INTERFACE_ID` (24) and
+  `VERSION` (1.0).
 - `current_cpu` (64-bit atomics only), `socket` and `program_start` keep their own `INTERFACE_ID`
   (10, 19 and 20) and `VERSION`.
 - `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
@@ -169,6 +174,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
 | `audio_output` | the audio output interface's words |
+| `jh7110_clock_and_reset` | the JH7110 clock and reset interface: `Operation`, `request`, `Request::decode`, `Status`, `Summary` and their errors |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
@@ -199,11 +205,11 @@ every module with a `verification.rs`, and loom models check the orderings of `c
 covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All ninety-three harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All one hundred and two harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 93 successfully verified harnesses, 0 failures, 93 total.` as its last line.
+A passing run prints `Complete - 102 successfully verified harnesses, 0 failures, 102 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
