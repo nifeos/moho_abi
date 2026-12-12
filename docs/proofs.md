@@ -260,6 +260,23 @@ No proof covers the host server's state: that a slot takes a request only when i
 cancels the endpoint's queue, or that the indices are read once. The host server that holds the
 state proves those.
 
+## `jh7110_clock_and_reset`
+
+Every word a client or a server controls is machine-checked by Kani harnesses in
+`src/jh7110_clock_and_reset/verification.rs`, each against a rule written from the documentation
+rather than from the crate's code:
+
+- `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
+  through `request` to the same two words, and the refusal it reports is `UNKNOWN_OPERATION` for an
+  unknown operation and `MALFORMED_REQUEST` for every other;
+- `request` builds exactly for an operation from 0 to 4 with a zero index or a read's index, and
+  the word it builds carries nothing between the operation and the index;
+- `Summary::decode` accepts exactly a word with nothing outside the layout set, and an accepted
+  word and every summary read back.
+
+No proof covers what a server does with a request against its silicon, such as which clocks a
+device's plan names or how long it polls a reset: the server that holds the plan does that.
+
 ## `audio_output`
 
 Every word a client or a driver controls is machine-checked by Kani harnesses in

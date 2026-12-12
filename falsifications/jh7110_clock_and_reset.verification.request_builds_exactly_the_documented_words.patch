@@ -1,0 +1,21 @@
+Falsifies `moho_abi::jh7110_clock_and_reset::verification::request_builds_exactly_the_documented_words`.
+
+The defect: `request` tests the index against the wrong operations, a dropped `!`. A read of a
+clock or a reset by any index but 0 is then refused, and a bring-up with an index is built into a
+word every server refuses.
+
+Expected to fail: the harness's `assert!` that the builder builds exactly the documented words,
+with a nonzero index on a read.
+
+diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
+--- a/src/jh7110_clock_and_reset.rs
++++ b/src/jh7110_clock_and_reset.rs
+@@ -169,7 +169,7 @@
+     if !operation.is_defined() {
+         return Err(RequestError::UnknownOperation { operation });
+     }
+-    if index != 0 && !operation.takes_index() {
++    if index != 0 && operation.takes_index() {
+         return Err(RequestError::IndexNotRead { operation });
+     }
+     // `+` and not `|`: the index sits below bit 8 and the operation above bit 55, so the two

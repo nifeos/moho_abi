@@ -30,6 +30,14 @@ sentence beside it.
   refuses a set reserved bit. `MAXIMUM_HANDLE` is gone; `NEVER_MINTED_HANDLE` (`u32::MAX`) names
   the one value no server mints, and `MAXIMUM_LENGTH_BYTES` is 65,536. The file protocol's
   `VERSION` is 4.0, since the 0.1.0-pre.2 tag already gives 3.0 the old layout.
+- Add the `jh7110_clock_and_reset` module, folded in from the standalone contract crate of the
+  same interface: the words that bring a StarFive JH7110 device's clocks and resets up. Its
+  interface id stays 24 and its version is 1.0, written `1 << 16` like every other contract
+  module's, which the crate's `VERSION` does not cover. The opcode is now an `Operation` and a
+  status a `Status`, each a transparent word. `request` refuses an unknown operation and an index
+  on an operation that reads none. `Request::decode` refuses an unknown operation first, then any
+  bit its operation leaves undefined. `Summary::decode` replaces `unpack`, and `Summary::word`
+  replaces `pack`. No number on the wire changes.
 - Add the `audio_output` module, the audio output interface between a client and a sound
   device's driver. `OPEN` proposes a `Format` and reads back what the driver set, and `WRITE`
   plays frames from a shared transfer region. `POSITION` reports frames played and frames of

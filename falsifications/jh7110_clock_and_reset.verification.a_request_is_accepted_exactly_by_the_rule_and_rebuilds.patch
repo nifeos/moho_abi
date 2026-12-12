@@ -1,0 +1,21 @@
+Falsifies `moho_abi::jh7110_clock_and_reset::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds`.
+
+The defect: `Request::decode` leaves the index bits unchecked on every operation, the slip a reader
+makes when it masks only the bits no operation uses. A bring-up, a version query or a set rate
+with a stray index is then accepted, and a later version can no longer give those bits a meaning.
+
+Expected to fail: the harness's `assert!` that the decoder accepts exactly the documented words,
+with an index on an operation that reads none.
+
+diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
+--- a/src/jh7110_clock_and_reset.rs
++++ b/src/jh7110_clock_and_reset.rs
+@@ -293,7 +293,7 @@
+         if !operation.is_defined() {
+             return Err(DecodeError::UnknownOperation { operation });
+         }
+-        let index_bits = if operation.takes_index() { 0 } else { 0xff };
++        let index_bits = if operation.takes_index() { 0 } else { 0 };
+         let first_word_reserved = first_word & (RESERVED_FIRST_WORD_BITS + index_bits);
+         let second_word_reserved = if operation.0 == Operation::SET_RATE.0 {
+             0

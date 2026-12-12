@@ -1,0 +1,21 @@
+Falsifies `moho_abi::jh7110_clock_and_reset::verification::a_summary_is_accepted_exactly_by_its_layout_and_reads_back`.
+
+The defect: the summary's layout leaves out bit 32, the already-up flag, the one field that is a
+single bit among bytes. A bring-up of a device firmware had started then reads as a word no server
+sends.
+
+Expected to fail: the harness's `assert!` that the decoder accepts exactly the layout, with bit 32
+set.
+
+diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
+--- a/src/jh7110_clock_and_reset.rs
++++ b/src/jh7110_clock_and_reset.rs
+@@ -436,7 +436,7 @@
+ }
+ 
+ /// The bits [`Summary::word`] may set. A word with any other bit set came from no server.
+-const SUMMARY_BITS: u64 = 0xffff_ffff + (1 << 32) + (0xff << 40);
++const SUMMARY_BITS: u64 = 0xffff_ffff + (0xff << 40);
+ 
+ impl Summary {
+     /// **The summary as reply word 1.**
