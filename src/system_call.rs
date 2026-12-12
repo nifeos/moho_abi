@@ -187,7 +187,7 @@ pub mod rendezvous {
     ///
     /// The rights it reads: [`READ`](crate::rights::READ).
     ///
-    /// Its own refusals: [`Gone`](crate::Error::Gone).
+    /// Its own refusals: [`Gone`](crate::Error::Gone), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn receive_capability(capability: u64) -> super::Call<Result<[u64; 5], i64>> {
         super::Call {
@@ -332,13 +332,13 @@ pub mod reply {
 
     /// The call [`REPLY_CAPABILITY`](crate::reply::REPLY_CAPABILITY) makes, and how its answer reads.
     ///
-    /// It answers `copy_dropped` (word 0).
+    /// It answers `caller_not_waiting` (word 0).
     ///
     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`TableFull`](crate::Error::TableFull).
     #[inline]
     pub fn reply_capability(capability: u64, reply_0: u64, reply_1: u64, capability_slot: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
