@@ -13,7 +13,7 @@
 //! 63:56 ([`OPERATION_SHIFT`]) and, for the two reads, the device's own
 //! clock or reset index in bits 7:0. Request word 1 carries [`Operation::SET_RATE`]'s most hertz.
 //! Reply word 0 is a [`Status`], reply word 1 the operation's answer.
-//!
+
 //! # Identity
 //!
 //! [`INTERFACE_ID`] 24 and [`VERSION`] `1 << 16`. The crate's own [`VERSION`](crate::VERSION)
@@ -21,7 +21,7 @@
 //!
 //! *(The module's name and every name in it but `Operation`, `request` and `OPERATION_SHIFT` are
 //! provisional.)*
-//!
+
 //! # Examples
 //!
 //! A server answers a bring-up whose clocks all came up and whose one reset stayed held:

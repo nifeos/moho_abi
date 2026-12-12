@@ -267,8 +267,8 @@ Every word a client or a server controls is machine-checked by Kani harnesses in
 rather than from the crate's code:
 
 - `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
-  through `request` to the same two words, an unknown operation is answered `UNKNOWN_OPERATION`
-  and every other refusal `MALFORMED_REQUEST`;
+  through `request` to the same two words, and the refusal it reports is `UNKNOWN_OPERATION` for an
+  unknown operation and `MALFORMED_REQUEST` for every other;
 - `request` builds exactly for an operation from 0 to 4 with a zero index or a read's index, and
   the word it builds carries nothing between the operation and the index;
 - `Summary::decode` accepts exactly a word with nothing outside the layout set, and an accepted
