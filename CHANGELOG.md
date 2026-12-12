@@ -33,11 +33,11 @@ sentence beside it.
 - Add the `jh7110_clock_and_reset` module, folded in from the standalone contract crate of the
   same interface: the words that bring a StarFive JH7110 device's clocks and resets up. Its
   interface id stays 24 and its version is 1.0, written `1 << 16` like every other contract
-  module's, which the crate's `VERSION` does not cover. Against the standalone crate the opcode is
-  an `Operation` and a status a `Status`, each a transparent word; `request` refuses an unknown
-  operation and an index on an operation that reads none; `Request::decode` refuses an unknown
-  operation first and then any bit its operation leaves undefined; and `Summary::decode` replaces
-  `unpack` and `Summary::word` replaces `pack`. No number on the wire changes.
+  module's, which the crate's `VERSION` does not cover. The opcode is now an `Operation` and a
+  status a `Status`, each a transparent word. `request` refuses an unknown operation and an index
+  on an operation that reads none. `Request::decode` refuses an unknown operation first, then any
+  bit its operation leaves undefined. `Summary::decode` replaces `unpack`, and `Summary::word`
+  replaces `pack`. No number on the wire changes.
 - Add the `audio_output` module, the audio output interface between a client and a sound
   device's driver. `OPEN` proposes a `Format` and reads back what the driver set, and `WRITE`
   plays frames from a shared transfer region. `POSITION` reports frames played and frames of

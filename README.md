@@ -128,15 +128,9 @@ definition, so a number cannot mean two things on the two sides of the system ca
   program reads its slots from the same numbers, so none of the three keeps a copy that could
   drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
   `INTERFACE_ID` (17) and `VERSION` (1.0).
-- `jh7110_clock_and_reset` is the words a StarFive JH7110 device's starter and the clock and
-  reset server exchange. The badge names the device, so no request does. `request` builds word 0,
-  `Request::decode` refuses an unknown operation first and then any bit the operation leaves
-  undefined, and a `Summary` reports what a bring-up did. It keeps its own `INTERFACE_ID` (24) and
-  `VERSION` (1.0).
-- `current_cpu` (64-bit atomics only), `socket` and `program_start` keep their own `INTERFACE_ID`
-  (10, 19 and 20) and `VERSION`.
-- `blank_disk` keeps its own `INTERFACE_ID` (16) and `VERSION` (1). `partition_type` has no
-  version, since its values never change.
+- `current_cpu` (64-bit atomics only), `socket`, `program_start`, `blank_disk` and
+  `jh7110_clock_and_reset` keep their own `INTERFACE_ID` (10, 19, 20, 16 and 24) and `VERSION`.
+  `partition_type` has no version: its values never change.
 - The crate's tests pin every number as a literal, and a test counts the public numbers to see that
   the pinned lists name each one. Changing a number fails the tests until its pinned line changes
   with it. `pinned-at-version-<N>.txt` records every pinned line of the system call surface and
@@ -174,7 +168,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `terminal` | the terminal's words: `Operation`, `Request::decode`, `Badge`, `admits`, `ReplyFlags`, `Control`, `StartFlags`, `Note` and the byte packing |
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
 | `audio_output` | the audio output interface's words |
-| `jh7110_clock_and_reset` | the JH7110 clock and reset interface: `Operation`, `request`, `Request::decode`, `Status`, `Summary` and their errors |
+| `jh7110_clock_and_reset` | the JH7110 clock and reset interface's words |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
 | `file_system` | the file protocol, its limits, and the submodules `directory`, `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` |
@@ -205,7 +199,7 @@ every module with a `verification.rs`, and loom models check the orderings of `c
 covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All one hundred and two harnesses finish in about eighteen minutes on a shared 80-core host.
+`cargo kani`. All 102 harnesses finish in about eighteen minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
@@ -285,9 +279,8 @@ only a crate with no `unsafe` code opts in, which this one is not.
   judged for repeats.
 - `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
 - `entropy`: a client of another version is refused only if it asks first.
-- `jh7110_clock_and_reset`: a refusal is a `Status` of the interface, not a `service_error` code;
-  which statuses become which codes, and which stay the protocol's outcomes, is not decided.
-- `jh7110_clock_and_reset`: a client of another version is refused only if it asks first.
+- `jh7110_clock_and_reset`: a refusal is a `Status`, not a `service_error` code, until a mapping
+  is decided.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
