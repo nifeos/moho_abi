@@ -35,6 +35,11 @@
 //!   ([`Format::write_bytes`]) with [`Code::InvalidInput`];
 //! - every request [`Request::decode`] refuses with [`DecodeError::code`].
 //!
+//! A device that fails is answered [`Code::InputOutputError`], to whatever request found the
+//! failure: the engine that feeds it never went idle after a halt, say, or a write was stranded
+//! because nothing would wake the driver to finish it. The stream is over, and the holder may
+//! reopen it with [`Operation::CLOSE`] and then [`Operation::OPEN`].
+//!
 //! The interface is output only. A capture interface is a later one of the same shape.
 
 //! # Identity

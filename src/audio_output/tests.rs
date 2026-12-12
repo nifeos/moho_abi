@@ -484,7 +484,12 @@ fn an_open_reply_is_read_or_refused() {
             block_frames: 960
         }))
     );
-    for code in [Code::Busy, Code::BadState, Code::InvalidInput] {
+    for code in [
+        Code::Busy,
+        Code::BadState,
+        Code::InvalidInput,
+        Code::InputOutputError,
+    ] {
         let (reply_0, reply_1) = audio::refusal(code);
         assert_eq!(reply_1, 0);
         let error = Opened::decode(reply_0, reply_1).unwrap_err();
@@ -561,13 +566,13 @@ fn an_acknowledgment_is_zero_or_a_refusal() {
             second_word: 1
         })
     );
-    let (reply_0, reply_1) = audio::refusal(Code::InvalidInput);
-    assert_eq!(
-        audio::acknowledged(reply_0, reply_1),
-        Err(ReplyError::Refused {
-            word: Code::InvalidInput.word()
-        })
-    );
+    for code in [Code::InvalidInput, Code::InputOutputError] {
+        let (reply_0, reply_1) = audio::refusal(code);
+        assert_eq!(
+            audio::acknowledged(reply_0, reply_1),
+            Err(ReplyError::Refused { word: code.word() })
+        );
+    }
 }
 
 /// **Every reply reader agrees with the rule on many words.**

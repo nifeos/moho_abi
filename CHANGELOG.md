@@ -35,6 +35,10 @@ sentence beside it.
   plays frames from a shared transfer region. `POSITION` reports frames played and frames of
   silence, and `START`, `STOP` and `CLOSE` carry nothing. Its interface id is 28 and its version
   1.0, which the crate's `VERSION` does not cover.
+- Name `InputOutputError` in the audio output interface: a driver answers it when its device
+  fails (an engine that never goes idle after a halt, a write stranded with nothing to wake the
+  driver). The stream is over, and the holder may close and open it again. The interface's
+  version stays 1.0, since no number a peer compiles in moves.
 
 ## 0.1.0-pre.2
 
