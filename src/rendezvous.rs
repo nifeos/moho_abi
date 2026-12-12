@@ -41,9 +41,12 @@ pub const SEND_CAPABILITY: u64 = 0x0102;
 /// [`crate::reply`] naming the caller. Only the kernel writes `x4`: [`REPLY_DELIVERED`] for a
 /// `CALL`'s Reply, `notification::BOUND` when a bound notification ended the receive, else `0`.
 /// `x1` is `NO_CAPABILITY` unless a capability was installed for this delivery. Needs `READ`.
-/// `TableFull` when this table has no room for the Reply or the delegated capability being
-/// delivered: the caller or sender stays queued and untouched, and a later receive collects it once
-/// this table has a free slot.
+/// When this table is full, a sender whose delivery needs a slot (a [`CALL`]'s Reply, or a
+/// delegated capability) stays queued and untouched, and sends that need no slot overtake it: this
+/// receive takes the next of them. It answers `TableFull` only when every waiting sender needs a
+/// slot. The remedy is to free a slot, after which the next receive collects the first of them, or
+/// to answer the caller another way. Order between different senders is not promised; each sender
+/// blocks until it is delivered, so one thread's own sends keep their order.
 ///
 /// # BUGS
 /// - **A death read here loses the faulting `pc`**: supervisors receive deaths with `RECEIVE`.

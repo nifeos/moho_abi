@@ -5,11 +5,16 @@ sentence beside it.
 
 ## Unreleased
 
-- Say what a full capability table does at the rendezvous. `RECEIVE_CAPABILITY` answers `TableFull`
-  and leaves the caller or sender queued; `REPLY_CAPABILITY` answers `TableFull` and consumes
-  nothing, so the server still holds the Reply and the capability; and a `CALL`'s Reply is never
-  dropped. `REPLY_CAPABILITY`'s 1 now means only that the caller was no longer waiting, and a
-  runtime wrapper still reads `x4`, never `x1`. No number changes.
+- Say what a full capability table does at the rendezvous. A sender whose delivery needs a slot
+  stays queued and untouched, sends that need no slot overtake it, and `RECEIVE_CAPABILITY` answers
+  `TableFull` only when every waiting sender needs a slot (ruled 2026-12-12: a refused sender at
+  the head of the queue had blocked a plain request behind it, such as a close that would free a
+  slot). `REPLY_CAPABILITY` answers `TableFull` and consumes nothing, so the server still holds the
+  Reply and the capability and can answer another way; and a `CALL`'s Reply is never dropped.
+  `REPLY_CAPABILITY`'s 1 now means only that the caller was no longer waiting, and a runtime
+  wrapper still reads `x4`, never `x1`. This changes the meaning of `REPLY_CAPABILITY`'s answer and
+  adds refusals to both methods, which `VERSION_BREAKING` counts, but 2.0 is unreleased, so the
+  version stays 2.0.
 - Add `memory_region::DESTROY_SUBTREE` (0x0706): reclaim a region and every region split from it
   at any depth, with their objects and mappings, in one call. A holder whose program split regions
   and lost its capabilities to them can then take the whole run back; `DESTROY` still refuses a
