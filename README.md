@@ -285,6 +285,9 @@ only a crate with no `unsafe` code opts in, which this one is not.
   judged for repeats.
 - `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
 - `entropy`: a client of another version is refused only if it asks first.
+- `jh7110_clock_and_reset`: a refusal is a `Status` of the interface, not a `service_error` code;
+  which statuses become which codes, and which stay the protocol's outcomes, is not decided.
+- `jh7110_clock_and_reset`: a client of another version is refused only if it asks first.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
