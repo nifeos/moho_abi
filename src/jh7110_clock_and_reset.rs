@@ -436,7 +436,7 @@ pub struct Summary {
 }
 
 /// The bits [`Summary::word`] may set. A word with any other bit set came from no server.
-const SUMMARY_BITS: u64 = 0xffff_ffff | 1 << 32 | 0xff << 40;
+const SUMMARY_BITS: u64 = 0xffff_ffff + (1 << 32) + (0xff << 40);
 
 impl Summary {
     /// **The summary as reply word 1.**

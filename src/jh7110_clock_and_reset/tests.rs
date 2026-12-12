@@ -200,6 +200,15 @@ fn opcodes_and_statuses_are_distinct() {
 }
 
 #[test]
+fn an_operation_converts_to_its_opcode_both_ways() {
+    for opcode in [0u8, 1, 4, 0x80, 0xff] {
+        let each = Operation::from(opcode);
+        assert_eq!(u8::from(each), opcode);
+        assert_eq!(u64::from(each), opcode as u64);
+    }
+}
+
+#[test]
 fn a_kernel_error_is_no_status() {
     for error in 1..=16i64 {
         let word = Status::from((-error) as u64);
