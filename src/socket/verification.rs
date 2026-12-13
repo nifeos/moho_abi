@@ -76,3 +76,30 @@ fn a_peer_word_round_trips_for_every_host_and_port() {
     kani::assume(stray >> 48 != 0);
     assert_eq!(Peer::decode(stray), Err(PeerError::ReservedBitsSet));
 }
+
+/// Falsification: replayable `falsifications/socket.verification.a_wait_bound_is_accepted_exactly_in_its_32_bits.patch`
+/// **A wait bound is accepted exactly in its 32 bits**: for any milliseconds, each of `RECEIVE`,
+/// `CONNECT` and `ACCEPT` decodes with [`wait_bound`] of it, and [`wait_bound_milliseconds`] reads it
+/// back, `None` only for 0; any argument word with a bit above 31 is refused.
+#[kani::proof]
+fn a_wait_bound_is_accepted_exactly_in_its_32_bits() {
+    let milliseconds: u32 = kani::any();
+    for operation in [Operation::RECEIVE, Operation::CONNECT, Operation::ACCEPT] {
+        assert_eq!(
+            Operation::decode(request(operation), wait_bound(milliseconds)),
+            Ok(operation)
+        );
+    }
+    assert_eq!(
+        wait_bound_milliseconds(wait_bound(milliseconds)).map(core::num::NonZeroU32::get),
+        (milliseconds != 0).then_some(milliseconds)
+    );
+    let stray: u64 = kani::any();
+    kani::assume(stray >> 32 != 0);
+    for operation in [Operation::RECEIVE, Operation::CONNECT, Operation::ACCEPT] {
+        assert_eq!(
+            Operation::decode(request(operation), stray),
+            Err(DecodeError::ReservedBitsSet { word: 1 })
+        );
+    }
+}

@@ -23,6 +23,9 @@
 //!   ride on a badged front door, which nothing builds yet.
 //! - A listener's backlog is one connection: a second arriving before `ACCEPT` is refused by the
 //!   Transmission Control Protocol (TCP).
+//! - A wait that a bound ends answers as a refusal does: `CONNECT` replies `ConnectOutcome::REFUSED`
+//!   and `RECEIVE` and `ACCEPT` reply `REPLY_ERROR`. On the wire, a client cannot tell an expired
+//!   bound from a refusal. It can only compare the time it waited with the bound it asked for.
 //! - A client that does not ask [`Operation::VERSION_QUERY`] is not compared with its stack's
 //!   versions. Built against another breaking version, it is caught only where
 //!   [`Operation::decode`] refuses its request.
@@ -31,15 +34,17 @@ use crate::OPERATION_SHIFT;
 
 // Operations. The opcode is the top byte of the request word; the low 56 bits are reserved.
 
-/// The protocol's version, 2.0: the breaking part in bits 31 to 16 and the additions part in bits
-/// 15 to 0, held at zero, so any change a peer can see raises the breaking part. It covers every
+/// The protocol's version, 2.1: the breaking part in bits 31 to 16 and the additions part in bits
+/// 15 to 0. 2.1 adds the wait bound that `RECEIVE`, `CONNECT` and `ACCEPT` read from their
+/// argument word ([`wait_bound`]); a 2.0 stack refuses a nonzero bound. It covers every
 /// number a second party compiles in: [`OPERATION_SHIFT`] and each [`Operation`]'s opcode, which
-/// operations read their argument word and how ([`MAXIMUM_PAYLOAD_BYTES`], the port's 16 bits),
+/// operations read their argument word and how ([`MAXIMUM_PAYLOAD_BYTES`], the port's 16 bits,
+/// the wait bound's 32 bits),
 /// the reply words ([`REPLY_OK`], [`REPLY_ERROR`], [`ConnectOutcome`], [`PortClaim`]) and the
 /// layout of [`peer_word`], [`SOCKET_BADGE_BIT`], the grant word ([`listen_grant`],
 /// [`udp_bind_grant`]), [`stack_slots`], the shared frame's offsets and [`FRAME_BYTES`], and the
 /// [`lease`] report's words. `VERSION` rides in no message, only in the pair a program declares.
-pub const VERSION: u32 = 2 << 16;
+pub const VERSION: u32 = 2 << 16 | 1;
 
 /// This interface's identity in a program's `INTERFACES` note: 19, naming the socket protocol and
 /// its shared frame. The number is this interface's for good: no other interface takes it, and a
@@ -77,15 +82,21 @@ impl Operation {
     /// [`REPLY_OK`], or [`REPLY_ERROR`].
     #[doc(alias = "sendto")]
     pub const SEND_TO: Self = Self(4);
-    /// `CALL(socket, request(Operation::RECEIVE), 0)`: block until a datagram or segment arrives,
-    /// and write it to the frame. The argument word is reserved: pass 0. Replies the payload
+    /// `CALL(socket, request(Operation::RECEIVE), wait_bound(milliseconds))`: block until a
+    /// datagram or segment arrives, and write it to the frame. The argument word is a wait bound
+    /// ([`wait_bound`]): the stack gives up at the smaller of it and its own bound, and 0 asks for
+    /// its own bound alone. A wait the bound ends answers as one the stack's own bound ends:
+    /// [`REPLY_ERROR`]. Replies the payload
     /// length in bytes, which is also written at [`PAYLOAD_LENGTH_OFFSET_BYTES`]; 0 means the
     /// stream has closed, and [`REPLY_ERROR`] a failure. A UDP reply also writes the sender's
     /// address and port at [`DESTINATION_IPV4_ADDRESS_OFFSET_BYTES`] and
     /// [`DESTINATION_PORT_OFFSET_BYTES`].
     pub const RECEIVE: Self = Self(5);
-    /// `CALL(tcp socket, request(Operation::CONNECT), 0)`: connect to the destination in the frame
-    /// header. The argument word is reserved: pass 0. Replies a [`ConnectOutcome`], or
+    /// `CALL(tcp socket, request(Operation::CONNECT), wait_bound(milliseconds))`: connect to the
+    /// destination in the frame header. The argument word is a wait bound ([`wait_bound`]): the
+    /// stack gives up at the smaller of it and its own bound, and 0 asks for its own bound alone.
+    /// A wait the bound ends answers as one the stack's own bound ends:
+    /// [`ConnectOutcome::REFUSED`]. Replies a [`ConnectOutcome`], or
     /// [`REPLY_ERROR`].
     pub const CONNECT: Self = Self(6);
     /// `CALL(tcp socket, request(Operation::SEND), length)`: TCP send. The argument word is the
@@ -123,10 +134,13 @@ impl Operation {
     /// fills the argument word's low 16 bits; the rest are reserved. Replies a [`PortClaim`], and
     /// a granted one carries the listener's capability.
     pub const LISTEN: Self = Self(9);
-    /// `CALL(listener, request(Operation::ACCEPT), 0)`: block until a connection arrives on this
-    /// listener, then answer [`REPLY_OK`] carrying the connection's capability, or [`REPLY_ERROR`].
-    /// The listener keeps listening, and the connection wants a frame attached before it carries
-    /// bytes. The argument word is reserved: pass 0. The reply's second word is the peer that
+    /// `CALL(listener, request(Operation::ACCEPT), wait_bound(milliseconds))`: block until a
+    /// connection arrives on this listener, then answer [`REPLY_OK`] carrying the connection's
+    /// capability, or [`REPLY_ERROR`]. The listener keeps listening, and the connection wants a
+    /// frame attached before it carries bytes. The argument word is a wait bound ([`wait_bound`]):
+    /// the stack gives up at the smaller of it and its own bound, and 0 asks for its own bound
+    /// alone. A wait the bound ends answers as one the stack's own bound ends: [`REPLY_ERROR`].
+    /// The reply's second word is the peer that
     /// connected, packed by [`peer_word`] and read back by [`Peer::decode`]: the Internet Protocol
     /// version 4 (IPv4) address in bits 47 to 16 and the port in bits 15 to 0. The word is the
     /// IPv4 answer only, and a peer of another family would need its own route.
@@ -158,8 +172,9 @@ impl Operation {
     /// [`DecodeError::UnknownOperation`] when the opcode is not one of the twelve, whatever the
     /// other bits hold; otherwise [`DecodeError::ReservedBitsSet`] with `word` 0 when any of the
     /// request word's low 56 bits is set, and with `word` 1 when the argument word sets a bit its
-    /// operation reserves: any bit for `VERSION_QUERY`, `OPEN_UDP`, `OPEN_TCP`, `RECEIVE`,
-    /// `CONNECT`, `CLOSE` and `ACCEPT`, and a bit above the 16 port bits for `LISTEN` and `BIND_UDP`.
+    /// operation reserves: any bit for `VERSION_QUERY`, `OPEN_UDP`, `OPEN_TCP` and `CLOSE`, a bit
+    /// above the 16 port bits for `LISTEN` and `BIND_UDP`, and a bit above the 32 bound bits for
+    /// `RECEIVE`, `CONNECT` and `ACCEPT`.
     pub const fn decode(request_word: u64, argument_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(request_word);
         if operation.0 > Self::BIND_UDP.0 {
@@ -171,6 +186,7 @@ impl Operation {
         let reserved_argument_bits = match operation {
             Self::ATTACH_SHARED_PAGE | Self::SEND_TO | Self::SEND => 0,
             Self::LISTEN | Self::BIND_UDP => !(u16::MAX as u64),
+            Self::RECEIVE | Self::CONNECT | Self::ACCEPT => !(u32::MAX as u64),
             _ => u64::MAX,
         };
         if argument_word & reserved_argument_bits != 0 {
@@ -211,6 +227,29 @@ impl From<Operation> for u64 {
 /// ```
 pub const fn request(operation: Operation) -> u64 {
     (operation.0 as u64) << OPERATION_SHIFT
+}
+
+/// **The argument word of a `RECEIVE`, `CONNECT` or `ACCEPT` that waits at most `milliseconds`**.
+/// 0 is the stack's own bound, so a client that passes 0 waits as it always has. Bits 63:32 stay
+/// zero, because [`Operation::decode`] refuses any of them.
+///
+/// ```
+/// use moho_abi::socket::{Operation, request, wait_bound, wait_bound_milliseconds};
+///
+/// let word = wait_bound(1_000);
+/// assert_eq!(Operation::decode(request(Operation::ACCEPT), word), Ok(Operation::ACCEPT));
+/// assert_eq!(wait_bound_milliseconds(word).map(core::num::NonZeroU32::get), Some(1_000));
+/// ```
+pub const fn wait_bound(milliseconds: u32) -> u64 {
+    milliseconds as u64
+}
+
+/// **The wait bound an argument word carries**, the stack's side of [`wait_bound`]: bits 31:0 as
+/// milliseconds, and `None` for 0, which means the stack's own bound alone. It does not look at
+/// bits 63:32, because [`Operation::decode`] refuses those first.
+pub const fn wait_bound_milliseconds(argument_word: u64) -> Option<core::num::NonZeroU32> {
+    // The bound is the low 32 bits of the word, so the truncation is the layout.
+    core::num::NonZeroU32::new(argument_word as u32)
 }
 
 /// The opcode of a request word, whatever its reserved bits hold. [`Operation::decode`] is the
@@ -361,7 +400,7 @@ pub const fn names_a_socket(badge: u64) -> bool {
 pub const REPLY_OK: u64 = 0;
 
 /// A failure sentinel (a capability that names no live socket, a request [`Operation::decode`]
-/// refuses, or a server-side timeout). Bit 32 set, so it is never mistaken for a length, a
+/// refuses, or a wait its bound ended). Bit 32 set, so it is never mistaken for a length, a
 /// [`ConnectOutcome`] or a [`PortClaim`].
 pub const REPLY_ERROR: u64 = 1 << 32;
 
