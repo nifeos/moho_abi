@@ -127,7 +127,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
   spawner endows from a manifest, a command-line planner checks a line against one, and the
   program reads its slots from the same numbers, so none of the three keeps a copy that could
   drift. `narrow_by_verb` narrows a manifest to what one verb needs. It keeps its own
-  `INTERFACE_ID` (17) and `VERSION` (1.0).
+  `INTERFACE_ID` (17) and `VERSION` (2.0).
 - `current_cpu` (64-bit atomics only), `socket`, `program_start`, `blank_disk` and
   `jh7110_clock_and_reset` keep their own `INTERFACE_ID` (10, 19, 20, 16 and 24) and `VERSION`.
   `partition_type` has no version: its values never change.

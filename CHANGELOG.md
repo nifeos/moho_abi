@@ -5,6 +5,13 @@ sentence beside it.
 
 ## Unreleased
 
+- Remove `grant::Manifest::job_budget`, `grant::SHARE_SLOT` and `grant::ManifestAuthorities::SHARE`,
+  so the grant interface's `VERSION` is 2.0 (`2 << 16`). A program saw what its session had spent
+  through an `ENUMERATE` view of the shell's job budget at slot 12. Since nifeos/nife#4838 the
+  `free` and `slabtop` programs read a session ledger page instead, and nothing else used the view
+  (nifeos/nife#4784, fork 7, ruled 2026-12-12 UTC). Bit 6 of `ManifestAuthorities` names no
+  authority: `from_bits` and `TryFrom<u16>` refuse it as any undefined bit, `ALL` is `0x0fbf`, and
+  no authority takes it. No constant names slot 12.
 - Add a per-call wait bound to the socket protocol (2.1): `RECEIVE`, `CONNECT` and `ACCEPT` read
   bits 31:0 of their argument word as milliseconds, and the stack waits until the smaller of that
   and its own bound. 0 keeps the stack's own bound, so a client that passes 0 is unchanged. Bits
