@@ -14,7 +14,7 @@
 //!
 //! # Identity
 //!
-//! The numbers are their own interface inside this crate: [`INTERFACE_ID`] 17 and [`VERSION`] 1.0 name
+//! The numbers are their own interface inside this crate: [`INTERFACE_ID`] 17 and [`VERSION`] 2.0 name
 //! it in a program's `INTERFACES` note, apart from the system call surface. The crate's own
 //! [`VERSION`](crate::VERSION) does not cover this module, and a change here moves this module's
 //! [`VERSION`] and not the crate's.
@@ -27,12 +27,12 @@ use memory_address_kinds::VirtualCpuAddress;
 
 use crate::program_argument;
 
-/// This interface's version, 1.0: the breaking part in bits 31 to 16, the additions part in bits 15
+/// This interface's version, 2.0: the breaking part in bits 31 to 16, the additions part in bits 15
 /// to 0, held at zero, so any change a peer can see raises the breaking part. It covers every
 /// number a second party compiles in:
 ///
 /// - the capability slot numbers: [`DOMAIN_SLOT`], [`DIAGNOSTICS_SLOT`], [`ENTROPY_SLOT`],
-///   [`NETWORK_SLOT`], [`MACHINE_SLOT`], [`SHARE_SLOT`], [`REBOOT_SLOT`], [`SYNC_SLOT`],
+///   [`NETWORK_SLOT`], [`MACHINE_SLOT`], [`REBOOT_SLOT`], [`SYNC_SLOT`],
 ///   [`INSTALLER_SLOT`], [`INSTALLER_REPLY_SLOT`], [`CATALOG_SLOT`], [`INDEX_SOURCES_SLOT`],
 ///   [`SHELL_CONFIGURATION_SLOT`] and [`POWER_MANAGEMENT_CHIP_ROUTE_SLOT`];
 /// - [`SHELL_CONFIGURATION_VIRTUAL_ADDRESS`];
@@ -43,10 +43,14 @@ use crate::program_argument;
 /// - the rights [`WordGrant::rights`] and [`IndexStoreDeclaration::rights`] answer;
 /// - `rm`'s option bits in [`rm_options`], and its verdict slot and status words in [`rm_report`].
 ///
+/// Slot 12 and bit 6 of [`ManifestAuthorities`] are retired: they name nothing, no later version
+/// assigns them, no program finds a capability at slot 12, and a verb record carrying bit 6 is
+/// refused.
+///
 /// `VERSION` rides in no message, only in the pair a program declares. The types, such as
 /// [`Manifest`], are compiled in and travel in no layout this module fixes, so a new field or
 /// variant is a breaking release of the crate and not of this version.
-pub const VERSION: u32 = 1 << 16;
+pub const VERSION: u32 = 2 << 16;
 
 /// This interface's identity in a program's `INTERFACES` note: 17, naming the capability slot
 /// numbers the progenitor grants into and a program reads, and the rest [`VERSION`] covers. The
@@ -536,20 +540,16 @@ pub const CATALOG_SLOT: u64 = 17;
 pub const INDEX_SOURCES_SLOT: u64 = 18;
 
 /// **Where a program that declares [`Manifest::machine_statistics`] finds the machine statistics page's
-/// capability** (`free` sees the machine and your share). Eleven, one past [`NETWORK_SLOT`], for
+/// capability** (`free` sees the machine). Eleven, one past [`NETWORK_SLOT`], for
 /// that constant's reasons. The page itself is mapped at the address its contract fixes; the
 /// capability is here so a tool that lists what a program holds has a slot to print, and so the
 /// grant is visible in the table.
 pub const MACHINE_SLOT: u64 = 11;
 
-/// **Where a program that declares [`Manifest::job_budget`] finds its `ENUMERATE` view of this prompt's
-/// job budget**. Twelve, one past [`MACHINE_SLOT`].
-pub const SHARE_SLOT: u64 = 12;
-
-/// **Where a program that declares [`Manifest::reboot`] finds the reboot object**. Thirteen, one
-/// past [`SHARE_SLOT`], for [`ENTROPY_SLOT`]'s reasons: a named slot rather than the next free one,
-/// and far below the slots the kernel reserves. `WRITE` alone, so the holder can invoke it and
-/// cannot hand it on.
+/// **Where a program that declares [`Manifest::reboot`] finds the reboot object**. Thirteen, two
+/// past [`MACHINE_SLOT`] (slot 12 is unassigned), for [`ENTROPY_SLOT`]'s reasons: a named slot
+/// rather than the next free one, and far below the slots the kernel reserves. `WRITE` alone, so
+/// the holder can invoke it and cannot hand it on.
 pub const REBOOT_SLOT: u64 = 13;
 
 /// **Where a program that declares [`Manifest::sync`] finds its sync-only capability**.
@@ -725,7 +725,7 @@ impl Manifest {
     ///     output: OutputDeclaration::Bytes, input: InputDeclaration::Forbidden,
     ///     index_store: IndexStoreDeclaration::Forbidden, startup: StartupContract::Native,
     ///     reports: true, interruptible: false, clock: false, domain: false, configuration: false,
-    ///     entropy: false, network: false, machine_statistics: false, job_budget: false, reboot: false,
+    ///     entropy: false, network: false, machine_statistics: false, reboot: false,
     ///     sync: false, installer: false, catalog: false, activation_directory: false,
     ///     console_input: false,
     /// };
@@ -790,7 +790,7 @@ impl Manifest {
     ///     input: InputDeclaration::Forbidden, index_store: IndexStoreDeclaration::Forbidden,
     ///     startup: StartupContract::Native,
     ///     reports: true, interruptible: false, clock: false, domain: false, configuration: false,
-    ///     entropy: false, network: false, machine_statistics: false, job_budget: false, reboot: false,
+    ///     entropy: false, network: false, machine_statistics: false, reboot: false,
     ///     sync: false, installer: false, catalog: false, activation_directory: false,
     ///     console_input: false,
     /// };
@@ -891,10 +891,6 @@ pub struct Manifest {
     /// may withhold it: the shell holds the page and sends it with each spawn request, so a
     /// withheld session's programs say they cannot see the machine.
     pub machine_statistics: bool,
-    /// **Endowed a view of this prompt's job budget, narrowed to `ENUMERATE`**, at [`SHARE_SLOT`]: the region every job this shell runs is carved
-    /// from, which the holder can ask what was spent from and on what, and which the holder
-    /// cannot spend, split or destroy. `free`'s "yours" line and `slabtop`'s table.
-    pub job_budget: bool,
     /// **Endowed the reboot object** (restarting the machine is a kernel object the spawner
     /// hands out), at [`REBOOT_SLOT`], and
     /// the board's PMIC route at [`POWER_MANAGEMENT_CHIP_ROUTE_SLOT`] on a board that has one.
@@ -1052,8 +1048,6 @@ impl ManifestAuthorities {
     pub const DOMAIN: ManifestAuthorities = ManifestAuthorities(1 << 4);
     /// [`Manifest::machine_statistics`].
     pub const MACHINE: ManifestAuthorities = ManifestAuthorities(1 << 5);
-    /// [`Manifest::job_budget`].
-    pub const SHARE: ManifestAuthorities = ManifestAuthorities(1 << 6);
     /// [`Manifest::installer`], and with it [`Manifest::console_input`], which has no bit of its
     /// own: a verb that names this keeps both, and a verb that does not keeps neither.
     pub const INSTALLER: ManifestAuthorities = ManifestAuthorities(1 << 7);
@@ -1067,8 +1061,11 @@ impl ManifestAuthorities {
     /// [`Manifest::activation_directory`]: `activation/`, read only, in place of the index store
     /// (a package manager's list of available upgrades).
     pub const ACTIVATION: ManifestAuthorities = ManifestAuthorities(1 << 11);
-    /// Every bit above, and no other.
-    pub const ALL: ManifestAuthorities = ManifestAuthorities((1 << 12) - 1);
+    /// Every bit above, and no other: `0x0fbf`, bits 0 to 11 except bit 6. Bit 6 is retired: it
+    /// names no authority, no later version assigns it, and
+    /// [`from_bits`](ManifestAuthorities::from_bits) and `TryFrom<u16>` refuse it as they refuse a
+    /// bit above 11.
+    pub const ALL: ManifestAuthorities = ManifestAuthorities(0x0fbf);
 
     /// Every bit in either set.
     pub const fn union(self, other: ManifestAuthorities) -> ManifestAuthorities {
@@ -1143,8 +1140,8 @@ impl ManifestAuthorities {
     ///
     /// ```
     /// use moho_abi::grant::ManifestAuthorities;
-    /// assert_eq!(ManifestAuthorities::from_name("SHARE"), Some(ManifestAuthorities::SHARE));
-    /// assert_eq!(ManifestAuthorities::from_name("share"), None);
+    /// assert_eq!(ManifestAuthorities::from_name("MACHINE"), Some(ManifestAuthorities::MACHINE));
+    /// assert_eq!(ManifestAuthorities::from_name("machine"), None);
     /// ```
     pub fn from_name(name: &str) -> Option<ManifestAuthorities> {
         NAMED_AUTHORITIES
@@ -1155,14 +1152,13 @@ impl ManifestAuthorities {
 }
 
 /// Each single authority and its constant's name, lowest bit first.
-const NAMED_AUTHORITIES: [(&str, ManifestAuthorities); 12] = [
+const NAMED_AUTHORITIES: [(&str, ManifestAuthorities); 11] = [
     ("CLOCK", ManifestAuthorities::CLOCK),
     ("CONFIGURATION", ManifestAuthorities::CONFIGURATION),
     ("ENTROPY", ManifestAuthorities::ENTROPY),
     ("NETWORK", ManifestAuthorities::NETWORK),
     ("DOMAIN", ManifestAuthorities::DOMAIN),
     ("MACHINE", ManifestAuthorities::MACHINE),
-    ("SHARE", ManifestAuthorities::SHARE),
     ("INSTALLER", ManifestAuthorities::INSTALLER),
     ("CATALOG", ManifestAuthorities::CATALOG),
     ("INDEXES", ManifestAuthorities::INDEXES),
@@ -1355,7 +1351,7 @@ impl TryFrom<&[u8]> for Verb {
 ///     output: OutputDeclaration::Bytes, input: InputDeclaration::Forbidden,
 ///     index_store: IndexStoreDeclaration::Forbidden, startup: StartupContract::Native,
 ///     reports: true, interruptible: false, clock: false, domain: false, configuration: false,
-///     entropy: false, network: false, machine_statistics: false, job_budget: false, reboot: false,
+///     entropy: false, network: false, machine_statistics: false, reboot: false,
 ///     sync: false, installer: false, activation_directory: false, console_input: false,
 /// };
 /// assert_eq!(catalog.check(&[list]), Ok(()));
@@ -1390,7 +1386,6 @@ pub(crate) const fn declared_authorities(m: &Manifest) -> ManifestAuthorities {
         .union(bit(m.network, ManifestAuthorities::NETWORK))
         .union(bit(m.domain, ManifestAuthorities::DOMAIN))
         .union(bit(m.machine_statistics, ManifestAuthorities::MACHINE))
-        .union(bit(m.job_budget, ManifestAuthorities::SHARE))
         .union(bit(m.installer, ManifestAuthorities::INSTALLER))
         .union(bit(m.catalog, ManifestAuthorities::CATALOG))
         .union(bit(
@@ -1456,7 +1451,6 @@ pub fn narrow_by_verb(m: &Manifest, verbs: &[VerbGrant], verb: Option<&[u8]>) ->
         network: m.network && g.contains(ManifestAuthorities::NETWORK),
         domain: m.domain && g.contains(ManifestAuthorities::DOMAIN),
         machine_statistics: m.machine_statistics && g.contains(ManifestAuthorities::MACHINE),
-        job_budget: m.job_budget && g.contains(ManifestAuthorities::SHARE),
         installer: m.installer && g.contains(ManifestAuthorities::INSTALLER),
         catalog: m.catalog && g.contains(ManifestAuthorities::CATALOG),
         activation_directory: m.activation_directory && g.contains(ManifestAuthorities::ACTIVATION),

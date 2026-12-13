@@ -19,7 +19,6 @@ fn main() {
         entropy: false,
         network: true,
         machine_statistics: false,
-        job_budget: false,
         reboot: false,
         sync: false,
         installer: false,

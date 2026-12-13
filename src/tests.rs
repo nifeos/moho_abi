@@ -702,7 +702,6 @@ const CONTRACT_VALUES: &[&str] = &[
     "grant::ManifestAuthorities::MACHINE",
     "grant::ManifestAuthorities::NETWORK",
     "grant::ManifestAuthorities::NONE",
-    "grant::ManifestAuthorities::SHARE",
     "grant::NO_SHORT_OPTIONS",
     "program_argument::ArgumentPage::EMPTY",
 ];

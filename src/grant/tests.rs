@@ -14,13 +14,12 @@ pinned_contract! {
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
     crate::grant::INTERFACE_ID => 17,
-    crate::grant::VERSION => 0x0001_0000,
+    crate::grant::VERSION => 0x0002_0000,
     crate::grant::DOMAIN_SLOT => 7,
     crate::grant::DIAGNOSTICS_SLOT => 8,
     crate::grant::ENTROPY_SLOT => 9,
     crate::grant::NETWORK_SLOT => 10,
     crate::grant::MACHINE_SLOT => 11,
-    crate::grant::SHARE_SLOT => 12,
     crate::grant::REBOOT_SLOT => 13,
     crate::grant::SYNC_SLOT => 14,
     crate::grant::INSTALLER_SLOT => 15,
@@ -72,13 +71,12 @@ fn the_bits_and_the_rights_are_pinned() {
     assert_eq!(ManifestAuthorities::NETWORK.bits(), 0x008);
     assert_eq!(ManifestAuthorities::DOMAIN.bits(), 0x010);
     assert_eq!(ManifestAuthorities::MACHINE.bits(), 0x020);
-    assert_eq!(ManifestAuthorities::SHARE.bits(), 0x040);
     assert_eq!(ManifestAuthorities::INSTALLER.bits(), 0x080);
     assert_eq!(ManifestAuthorities::CATALOG.bits(), 0x100);
     assert_eq!(ManifestAuthorities::INDEXES.bits(), 0x200);
     assert_eq!(ManifestAuthorities::INDEXES_WRITE.bits(), 0x400);
     assert_eq!(ManifestAuthorities::ACTIVATION.bits(), 0x800);
-    assert_eq!(ManifestAuthorities::ALL.bits(), 0xfff);
+    assert_eq!(ManifestAuthorities::ALL.bits(), 0xfbf);
 
     assert_eq!(WordGrant::ReadOnly.rights(), 35);
     assert_eq!(WordGrant::ReadWrite.rights(), 39);
@@ -225,7 +223,6 @@ fn a_manifest_with(directory: DirectoryGrantDeclaration, options: &[u8]) -> Mani
         entropy: false,
         network: false,
         machine_statistics: false,
-        job_budget: false,
         reboot: false,
         sync: false,
         installer: false,
@@ -450,7 +447,6 @@ const NOTHING: Manifest = Manifest {
     entropy: false,
     network: false,
     machine_statistics: false,
-    job_budget: false,
     reboot: false,
     sync: false,
     installer: false,
@@ -490,7 +486,7 @@ fn a_page_verb_is_bounded_and_never_empty() {
     assert_eq!(read(&[b"packages", b"", b"-u"]), None);
 }
 
-/// **Each authority a verb can choose is narrowed on its own.** A manifest declaring all twelve,
+/// **Each authority a verb can choose is narrowed on its own.** A manifest declaring every one,
 /// and a table with one verb per authority: each verb keeps its one, and only that one.
 #[test]
 fn each_field_is_narrowed_by_its_own_bit() {
@@ -501,7 +497,6 @@ fn each_field_is_narrowed_by_its_own_bit() {
         network: true,
         domain: true,
         machine_statistics: true,
-        job_budget: true,
         installer: true,
         catalog: true,
         index_store: IndexStoreDeclaration::ReadWrite,
@@ -520,7 +515,6 @@ fn each_field_is_narrowed_by_its_own_bit() {
         one(b"d", ManifestAuthorities::NETWORK),
         one(b"e", ManifestAuthorities::DOMAIN),
         one(b"f", ManifestAuthorities::MACHINE),
-        one(b"g", ManifestAuthorities::SHARE),
         one(b"h", ManifestAuthorities::INSTALLER),
         one(b"i", ManifestAuthorities::CATALOG),
         one(b"j", ManifestAuthorities::INDEXES),
@@ -533,24 +527,28 @@ fn each_field_is_narrowed_by_its_own_bit() {
     for v in &table {
         let n = narrow_by_verb(&all, &table, Some(v.verb.as_bytes()));
         let held = [
-            n.clock,
-            n.configuration,
-            n.entropy,
-            n.network,
-            n.domain,
-            n.machine_statistics,
-            n.job_budget,
-            n.installer,
-            n.catalog,
-            n.index_store != IndexStoreDeclaration::Forbidden,
-            n.index_store == IndexStoreDeclaration::ReadWrite,
-            n.activation_directory,
+            (n.clock, ManifestAuthorities::CLOCK),
+            (n.configuration, ManifestAuthorities::CONFIGURATION),
+            (n.entropy, ManifestAuthorities::ENTROPY),
+            (n.network, ManifestAuthorities::NETWORK),
+            (n.domain, ManifestAuthorities::DOMAIN),
+            (n.machine_statistics, ManifestAuthorities::MACHINE),
+            (n.installer, ManifestAuthorities::INSTALLER),
+            (n.catalog, ManifestAuthorities::CATALOG),
+            (
+                n.index_store != IndexStoreDeclaration::Forbidden,
+                ManifestAuthorities::INDEXES,
+            ),
+            (
+                n.index_store == IndexStoreDeclaration::ReadWrite,
+                ManifestAuthorities::INDEXES_WRITE,
+            ),
+            (n.activation_directory, ManifestAuthorities::ACTIVATION),
         ];
         let bits = held
             .iter()
-            .enumerate()
-            .filter(|(_, h)| **h)
-            .fold(0u16, |b, (i, _)| b | 1 << i);
+            .filter(|(h, _)| *h)
+            .fold(0u16, |b, (_, a)| b | a.bits());
         assert_eq!(bits, v.authorities.bits(), "verb {:?}", v.verb);
         assert_eq!(
             n.console_input, n.installer,
@@ -559,21 +557,22 @@ fn each_field_is_narrowed_by_its_own_bit() {
     }
 }
 
-/// The set of every authority is the twelve bits and no thirteenth, and a union keeps a bit both
+/// The set of every authority is bits 0 to 11 except bit 6, and no other, and a union keeps a bit both
 /// sides hold.
 #[test]
-fn all_is_twelve_bits_and_a_union_keeps_shared_bits() {
-    assert_eq!(ManifestAuthorities::ALL.bits(), 0xfff);
+fn all_is_every_authority_bit_and_a_union_keeps_shared_bits() {
+    assert_eq!(ManifestAuthorities::ALL.bits(), 0xfbf);
     assert_eq!(ManifestAuthorities::from_bits(1 << 12), None);
+    assert_eq!(ManifestAuthorities::from_bits(1 << 6), None);
     assert_eq!(
         ManifestAuthorities::CLOCK.union(ManifestAuthorities::CLOCK),
         ManifestAuthorities::CLOCK
     );
     assert_eq!(
         ManifestAuthorities::CLOCK
-            .union(ManifestAuthorities::CLOCK.union(ManifestAuthorities::SHARE))
+            .union(ManifestAuthorities::CLOCK.union(ManifestAuthorities::MACHINE))
             .bits(),
-        ManifestAuthorities::CLOCK.bits() | ManifestAuthorities::SHARE.bits()
+        ManifestAuthorities::CLOCK.bits() | ManifestAuthorities::MACHINE.bits()
     );
 }
 
@@ -614,11 +613,11 @@ fn verb_key_drops_an_option_that_does_not_fit() {
     assert_eq!(verb_key(&verb, Some(b"-aaaaa"), &mut out), Some(&verb[..]));
 }
 
-/// **A bit set reads back only when every bit names an authority.** Every one of the twelve
-/// does, alone and all together; a bit above them, alone or beside a known one, is refused.
+/// **A bit set reads back only when every bit names an authority.** Every one of the eleven
+/// does, alone and all together; bit 6 or a bit above them, alone or beside a known one, is refused.
 #[test]
 fn from_bits_refuses_a_bit_that_names_no_authority() {
-    for bit in 0..12 {
+    for bit in (0..12).filter(|&bit| bit != 6) {
         let one = ManifestAuthorities::from_bits(1 << bit);
         assert_eq!(one.map(ManifestAuthorities::bits), Some(1 << bit));
     }
@@ -632,13 +631,30 @@ fn from_bits_refuses_a_bit_that_names_no_authority() {
     );
     assert_eq!(ManifestAuthorities::from_bits(1 << 12), None);
     assert_eq!(ManifestAuthorities::from_bits(1 << 12 | 1), None);
+    assert_eq!(ManifestAuthorities::from_bits(1 << 6), None);
+    assert_eq!(ManifestAuthorities::from_bits(1 << 6 | 1), None);
+    assert_eq!(
+        ManifestAuthorities::try_from(1u16 << 6 | 1),
+        Err(UnknownAuthorityBitsError { unknown: 1 << 6 })
+    );
     assert_eq!(ManifestAuthorities::from_bits(u16::MAX), None);
 }
 
 /// **`TryFrom<u16>` answers what `from_bits` answers, and names the bits it refused.**
 #[test]
 fn try_from_names_the_bits_that_name_no_authority() {
-    for bits in [0, 1, 0x0fff, 0x1000, 0x1001, 0x8000, u16::MAX] {
+    for bits in [
+        0,
+        1,
+        0x0040,
+        0x0041,
+        0x0fbf,
+        0x0fff,
+        0x1000,
+        0x1001,
+        0x8000,
+        u16::MAX,
+    ] {
         let tried = ManifestAuthorities::try_from(bits);
         assert_eq!(
             tried.ok(),
@@ -646,7 +662,7 @@ fn try_from_names_the_bits_that_name_no_authority() {
             "bits {bits:#x}"
         );
         if let Err(refused) = tried {
-            assert_eq!(refused.unknown_bits(), bits & 0xf000);
+            assert_eq!(refused.unknown_bits(), bits & 0xf040);
         }
     }
 }
@@ -655,7 +671,7 @@ fn try_from_names_the_bits_that_name_no_authority() {
 /// operators are the methods.
 #[test]
 fn the_set_operations_are_the_bit_operations() {
-    let sets = [0u16, 1, 0x0003, 0x0a50, 0x0fff, 0x0800];
+    let sets = [0u16, 1, 0x0003, 0x0a50, 0x0fbf, 0x0800];
     for a in sets {
         for b in sets {
             let (x, y) = (ManifestAuthorities(a), ManifestAuthorities(b));
@@ -669,17 +685,16 @@ fn the_set_operations_are_the_bit_operations() {
     assert_eq!(ManifestAuthorities::default(), ManifestAuthorities::NONE);
 }
 
-/// **Each of the twelve authorities has its constant's name, in bit order**, a name reads
+/// **Each authority has its constant's name, in bit order**, a name reads
 /// back as its one authority, and the set names of `NONE` and `ALL` read as nothing.
 #[test]
 fn each_authority_reads_back_by_its_name() {
-    let mut bit = 0;
-    for (name, one) in ManifestAuthorities::ALL.iter_names() {
+    const BITS: [u32; 11] = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11];
+    assert_eq!(ManifestAuthorities::ALL.iter_names().count(), BITS.len());
+    for ((name, one), bit) in ManifestAuthorities::ALL.iter_names().zip(BITS) {
         assert_eq!(one.bits(), 1 << bit, "{name}");
         assert_eq!(ManifestAuthorities::from_name(name), Some(one));
-        bit += 1;
     }
-    assert_eq!(bit, 12);
     assert_eq!(ManifestAuthorities::NONE.iter_names().count(), 0);
     let some = ManifestAuthorities::CLOCK | ManifestAuthorities::ACTIVATION;
     assert!(
