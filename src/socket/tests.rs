@@ -9,7 +9,7 @@ pinned_contract! {
     /// any of them is a new version of the interface, so it fails here first.
     /// `every_public_number_is_pinned` reads this module's public constants against the `PINS`
     /// this list makes, so one added to this module without its pin fails there.
-    crate::socket::VERSION => 0x0002_0000,
+    crate::socket::VERSION => 0x0002_0001,
     crate::socket::Operation::VERSION_QUERY => Operation::from(0u8),
     crate::socket::INTERFACE_ID => 19,
     crate::OPERATION_SHIFT => 56,
@@ -138,7 +138,8 @@ fn a_reserved_request_bit_is_refused() {
 }
 
 /// The argument word: a length for the sends, which the stack bounds; a 16-bit port for
-/// `LISTEN` and `BIND_UDP`, with the bits above reserved; and reserved whole for the rest.
+/// `LISTEN` and `BIND_UDP`, with the bits above reserved; a 32-bit wait bound for `RECEIVE`,
+/// `CONNECT` and `ACCEPT`, with the bits above reserved; and reserved whole for the rest.
 #[test]
 fn a_reserved_argument_bit_is_refused() {
     let refused = Err(DecodeError::ReservedBitsSet { word: 1 });
@@ -156,17 +157,32 @@ fn a_reserved_argument_bit_is_refused() {
         assert_eq!(Operation::decode(request(operation), 65535), Ok(operation));
         assert_eq!(Operation::decode(request(operation), 1 << 16), refused);
     }
-    for operation in [
-        Operation::OPEN_UDP,
-        Operation::OPEN_TCP,
-        Operation::RECEIVE,
-        Operation::CONNECT,
-        Operation::CLOSE,
-        Operation::ACCEPT,
-    ] {
+    for operation in [Operation::OPEN_UDP, Operation::OPEN_TCP, Operation::CLOSE] {
         assert_eq!(Operation::decode(request(operation), 1), refused);
         assert_eq!(Operation::decode(request(operation), 1 << 63), refused);
     }
+    for operation in [Operation::RECEIVE, Operation::CONNECT, Operation::ACCEPT] {
+        assert_eq!(
+            Operation::decode(request(operation), u32::MAX as u64),
+            Ok(operation)
+        );
+        assert_eq!(Operation::decode(request(operation), 1 << 32), refused);
+        assert_eq!(Operation::decode(request(operation), 1 << 63), refused);
+    }
+}
+
+/// **A wait bound reads back as the milliseconds it was made from, and zero is the stack's own
+/// bound**
+#[test]
+fn a_wait_bound_reads_back_and_zero_is_the_stacks_own() {
+    assert_eq!(wait_bound(0), 0);
+    assert_eq!(wait_bound(1_000), 1_000);
+    assert_eq!(wait_bound(u32::MAX), 0xffff_ffff);
+    assert_eq!(wait_bound_milliseconds(0), None);
+    assert_eq!(
+        wait_bound_milliseconds(wait_bound(1_000)).map(core::num::NonZeroU32::get),
+        Some(1_000)
+    );
 }
 
 /// Opcodes are distinct. Two sharing a number is one operation silently performing another.

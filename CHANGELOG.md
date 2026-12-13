@@ -5,6 +5,13 @@ sentence beside it.
 
 ## Unreleased
 
+- Add a per-call wait bound to the socket protocol (2.1): `RECEIVE`, `CONNECT` and `ACCEPT` read
+  bits 31:0 of their argument word as milliseconds, and the stack waits until the smaller of that
+  and its own bound. 0 keeps the stack's own bound, so a client that passes 0 is unchanged. Bits
+  63:32 stay reserved. `wait_bound` and `wait_bound_milliseconds` pack and read the word. A wait
+  the bound ends answers as one the stack's own bound ends. A client can then ask for a short wait
+  where it expects silence, such as a probe of an address nobody answers, without waiting the
+  stack's full bound (nifeos/nife#4820, ruled 2026-12-13 UTC).
 - Say what a full capability table does at the rendezvous. A sender whose delivery needs a slot
   stays queued and untouched. Sends that need no slot overtake it. `RECEIVE_CAPABILITY` answers
   `TableFull` only when every waiting sender needs a slot. The 2026-12-12 ruling exists because a

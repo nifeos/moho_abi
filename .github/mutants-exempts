@@ -41,3 +41,4 @@ src/file_system/verb.rs: replace | with ^ (4 mutants) # the bits or'd are disjoi
 src/file_system/extended_attribute.rs: replace += with *= in is_valid_name # `i *= 1` from zero never advances, so the zero-byte scan inside the function never ends; no test can bound a loop in the code under test
 src/file_system/extended_attribute.rs: replace += with *= in store::file_name # `i *= 1` from zero never advances, so the nibble loop inside the function never ends; no test can bound a loop in the code under test
 src/file_system/extended_attribute.rs: replace += with *= in store::<impl Iterator for Records<'a>>::next # `at *= n` from zero never advances, and `count`, `get` and `set` loop over the walk inside the library, so no test can bound it
+src/socket.rs: replace | with ^ # the breaking part fills bits 31 to 16 and the additions part bits 15 to 0, so `|` and `^` build the same VERSION

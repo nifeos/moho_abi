@@ -144,7 +144,10 @@ The socket protocol is machine-checked by Kani harnesses in `src/socket/verifica
 - a UDP bind grant does the same for its own range and grants no listen port;
 - the word two grants make with `|` answers each question exactly as its own half alone does;
 - for any four octets and any port, `Peer::decode` of `peer_word` gives them back, and refuses a
-  word with a bit above 47 set.
+  word with a bit above 47 set;
+- for any milliseconds, `RECEIVE`, `CONNECT` and `ACCEPT` accept `wait_bound` of it and
+  `wait_bound_milliseconds` reads it back, `None` only for 0, and `Operation::decode` refuses any
+  argument word with a bit above 31.
 
 ## `grant`
 
@@ -176,7 +179,7 @@ The block protocol is machine-checked by Kani harnesses in `src/block/verificati
 - `request` refuses exactly a count outside that range, for every operation;
 - `Request::decode` refuses exactly the bits an operation leaves undefined, for every pair of
   words with a known operation: bits 55:8, and the count field and second word of an operation
-  that moves no blocks. A request with none of those set is refused only for its count.
+  that moves no blocks. `Request::decode` refuses a request with none of those set only for its count.
 
 ## `file_system`
 
