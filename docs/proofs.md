@@ -146,8 +146,8 @@ The socket protocol is machine-checked by Kani harnesses in `src/socket/verifica
 - for any four octets and any port, `Peer::decode` of `peer_word` gives them back, and refuses a
   word with a bit above 47 set;
 - for any milliseconds, `RECEIVE`, `CONNECT` and `ACCEPT` accept `wait_bound` of it and
-  `wait_bound_milliseconds` reads it back, `None` only for 0, and any argument word with a bit
-  above 31 is refused.
+  `wait_bound_milliseconds` reads it back, `None` only for 0, and `Operation::decode` refuses any
+  argument word with a bit above 31.
 
 ## `grant`
 
@@ -179,7 +179,7 @@ The block protocol is machine-checked by Kani harnesses in `src/block/verificati
 - `request` refuses exactly a count outside that range, for every operation;
 - `Request::decode` refuses exactly the bits an operation leaves undefined, for every pair of
   words with a known operation: bits 55:8, and the count field and second word of an operation
-  that moves no blocks. A request with none of those set is refused only for its count.
+  that moves no blocks. `Request::decode` refuses a request with none of those set only for its count.
 
 ## `file_system`
 
