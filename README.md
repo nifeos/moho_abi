@@ -285,7 +285,6 @@ only a crate with no `unsafe` code opts in, which this one is not.
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
-- `rendezvous::RECEIVE_CAPABILITY`: a death read here loses the faulting `pc`.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
 - `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.
 - `memory_region::USAGE`: a subtree record walks the whole region table under the region lock.

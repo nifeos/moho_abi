@@ -182,14 +182,19 @@ number = 0x0103
 rights = ["READ"]
 refusals = ["Gone", "TableFull"]
 arguments = []
-answers = ["word_0", "capability_slot", "word_1", "badge", "tag"]
+answers = ["word_0", "capability_slot", "word_1", "badge", "tag", "word_2"]
 doc = '''
 `invoke(capability, RECEIVE_CAPABILITY, _, _, _)` -> w0, with the received capability's slot in x1 (or
 [`NO_CAPABILITY`]), a second data word in x2 and the sender's [`BADGE`] in x3 (0 unbadged). **Blocks
 until a message arrives.** The kernel chooses a free slot; for a [`CALL`] it holds a one-shot
 [`crate::reply`] naming the caller. Only the kernel writes `x4`: [`REPLY_DELIVERED`] for a
 `CALL`'s Reply, `notification::BOUND` when a bound notification ended the receive, else `0`.
-`x1` is `NO_CAPABILITY` unless a capability was installed for this delivery. Needs `READ`.
+`x1` is `NO_CAPABILITY` unless a capability was installed for this delivery, or the notification's
+word when `x4` is `notification::BOUND`. `x5` is the sender's word 2 when the message carried no
+capability and `x4` is `0`: word 2 of a [`SEND`], or the program counter of a death message (see
+[`crate::fault`]). It is `0` when a capability was installed, when `x4` is `notification::BOUND`,
+after an interrupt signal, and on a refusal. A sender chooses it, so it proves nothing about who
+sent the message. Needs `READ`.
 When this table is full, a sender whose delivery needs a slot (a [`CALL`]'s Reply, or a
 delegated capability) stays queued and untouched, and sends that need no slot overtake it: this
 receive takes the next of them. It answers `TableFull` only when every waiting sender needs a
@@ -198,7 +203,6 @@ to answer the caller another way. Order between different senders is not promise
 blocks until it is delivered, so one thread's own sends keep their order.
 
 # BUGS
-- **A death read here loses the faulting `pc`**: supervisors receive deaths with `RECEIVE`.
 - A delegation passes the `NO_CAPABILITY` guard.
 '''
 

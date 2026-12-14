@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0xe5f0e6276367e9e8
-reason: Recorded at 2.0 as the crate stands after memory_region gained DESTROY_SUBTREE (0x0706), which reclaims a region and every region split from it. 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
+digest: 0x6dc73335a2427b49
+reason: Recorded at 2.0 as the crate stands after rendezvous::RECEIVE_CAPABILITY gained a sixth answer word, word 2 in x5 when the message carried no capability and x4 is 0 (nifeos/nife#4889, ruled 2026-12-14 UTC). 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -100,7 +100,7 @@ call rendezvous::REAP rights = ["READ"]
 call rendezvous::REAP word 0 = bits u64::MAX
 call rendezvous::RECEIVE answer words = 5
 call rendezvous::RECEIVE rights = ["READ"]
-call rendezvous::RECEIVE_CAPABILITY answer words = 5
+call rendezvous::RECEIVE_CAPABILITY answer words = 6
 call rendezvous::RECEIVE_CAPABILITY rights = ["READ"]
 call rendezvous::SEND answer words = 0
 call rendezvous::SEND rights = ["WRITE"]

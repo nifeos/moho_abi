@@ -5,6 +5,12 @@ sentence beside it.
 
 ## Unreleased
 
+- `rendezvous::RECEIVE_CAPABILITY` answers a sixth word: `x5` is the sender's word 2 when the
+  message carried no capability and `x4` is 0, and 0 in every other case. A plain `SEND` received
+  this way kept only two of its three data words, and a death message lost its program counter; both
+  now arrive whole (nifeos/nife#4889, ruled 2026-12-14 UTC). `x5` was never written for this method
+  before, and a caller passes 0 there, so `x0` to `x4` read as they did. The typed call answers
+  `[u64; 6]`. The version stays 2.0 because 2.0 has not shipped.
 - Remove `grant::Manifest::job_budget`, `grant::SHARE_SLOT` and `grant::ManifestAuthorities::SHARE`,
   so the grant interface's `VERSION` is 2.0 (`2 << 16`). A program saw what its session had spent
   through an `ENUMERATE` view of the shell's job budget at slot 12. Since nifeos/nife#4838 the
