@@ -181,7 +181,7 @@ pub mod rendezvous {
 
     /// The call [`RECEIVE_CAPABILITY`](crate::rendezvous::RECEIVE_CAPABILITY) makes, and how its answer reads.
     ///
-    /// It answers `word_0` (word 0), `capability_slot` (word 1), `word_1` (word 2), `badge` (word 3), `tag` (word 4).
+    /// It answers `word_0` (word 0), `capability_slot` (word 1), `word_1` (word 2), `badge` (word 3), `tag` (word 4), `word_2` (word 5).
     ///
     /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
     ///
@@ -189,11 +189,11 @@ pub mod rendezvous {
     ///
     /// Its own refusals: [`Gone`](crate::Error::Gone), [`TableFull`](crate::Error::TableFull).
     #[inline]
-    pub fn receive_capability(capability: u64) -> super::Call<Result<[u64; 5], i64>> {
+    pub fn receive_capability(capability: u64) -> super::Call<Result<[u64; 6], i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
             words: [capability, super::super::rendezvous::RECEIVE_CAPABILITY, 0, 0, 0, 0],
-            answer: |words| super::refusal(words).map(|words| [words[0], words[1], words[2], words[3], words[4]]),
+            answer: |words| super::refusal(words).map(|words| [words[0], words[1], words[2], words[3], words[4], words[5]]),
         }
     }
 

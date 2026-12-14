@@ -85,7 +85,7 @@ fn rendezvous_receive_capability() {
     let call = system_call::rendezvous::receive_capability(100);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::rendezvous::RECEIVE_CAPABILITY, 0, 0, 0, 0]);
-    assert_eq!(call.answer(ANSWER), Ok([201, 202, 203, 204, 205]));
+    assert_eq!(call.answer(ANSWER), Ok([201, 202, 203, 204, 205, 206]));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 
