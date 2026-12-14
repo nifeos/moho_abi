@@ -31,11 +31,11 @@ const _: () = assert!(FAULT_RENDEZVOUS_SLOT + 1 == super::CAPABILITY_TABLE_SLOTS
 /// 0, and `x5` the program counter.
 ///
 /// **These words do not prove that the kernel sent them.** Any holder of
-/// [`WRITE`](crate::rights::WRITE) on the rendezvous can [`SEND`](crate::rendezvous::SEND) a
-/// `w0`, `w1` and `w2` of its choice; `w3` is then the badge on its capability and `w4` is 0. No
-/// send writes `r5` for a plain `RECEIVE`, so an `r5` other than 0 there means the kernel sent
-/// the message; an `r5` of 0 does not tell. After a `RECEIVE_CAPABILITY`, `r5` is the sender's
-/// word 2 and proves nothing. [`REAP`](crate::rendezvous::REAP) answers 0, or
+/// [`WRITE`](crate::rights::WRITE) on the rendezvous can [`SEND`](crate::rendezvous::SEND) a `w0`,
+/// `w1` and `w2` of its choice; `w3` is then the badge on its capability and `w4` is 0. No send
+/// writes `r5` for a plain `RECEIVE`, so an `r5` other than 0 there means the kernel sent the
+/// message; an `r5` of 0 does not tell. After a `RECEIVE_CAPABILITY`, `x5` is the sender's word 2
+/// and proves nothing. [`REAP`](crate::rendezvous::REAP) answers 0, or
 /// [`WrongState`](crate::Error::WrongState), only for a dead thread this rendezvous supervises.
 /// That proves the thread is dead, and not the event, program counter or address in the message.
 pub const EVENT_FAULT: u64 = 1;
