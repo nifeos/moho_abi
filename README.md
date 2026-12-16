@@ -240,63 +240,7 @@ only a crate with no `unsafe` code opts in, which this one is not.
 
 ## BUGS
 
-- `layout`: the layout never moves, so there is no address-space layout randomization.
-- `layout`: the compiler checks a pair page against its band, not against other pair pages; a
-  program with several holds them apart with `assert_disjoint` itself.
-- `program_argument`: a secret on a command line is plain bytes on the page.
-- `program_argument`: damage to `count` and `total` together can read as a shorter argv, since the
-  page carries no checksum.
-- `file_system`: `GET_VOLUME_STATISTICS` answers about the whole image, and its free count is a
-  forecast. `SYNC` syncs the whole device and does not fence. `directory::explain` renders
-  `Unsupported` as the attribute sentence, though the block protocol answers it when a device
-  cannot flush.
-- A contract module's pinned numbers are not tied to its own `VERSION`: a number changed
-  together with its pinned line passes the tests although the module's `VERSION` stayed. Only
-  review catches it, until each contract has a record of its own like `pinned-at-version-<N>.txt`.
-- `program_argument`: the round-trip proof fixes the argument lengths at three and two bytes and
-  leaves the bytes symbolic, since with symbolic lengths over the whole 4,096-byte page the solver
-  ran out of memory. The tests cover other lengths, the empty argument included.
-- `block_roster`: `write` is machine-checked on pages of up to three entries (40 bytes) only. Its
-  indexing on a longer page rests on `entry_capacity`, which the proofs cover at every length, and
-  on the tests.
-- `block_roster`: the 4,096-byte `read` harness holds the entries at zero, since no entry's
-  contents decide an index. The 40-byte harness covers arbitrary entry contents.
-- `environment`: the lists are short on purpose, not the Internet Assigned Numbers Authority
-  (IANA), glibc or terminfo databases, which would be a dependency decision. A zone, locale or
-  terminal type missing from them enters through a pull request that names the real entry, and
-  raises the breaking part of the module's `VERSION` and the magic's digit.
-- `environment`: a lookup is exact, so a loose spelling such as `utc` or `en_US.utf8` is refused.
-  `KNOWN_LOCALES` spells the codeset `UTF-8`, as glibc's `LANG` does, while `locale -a` prints
-  `utf8`; nobody has verified whether `setlocale` treats the two alike.
-- `byte_sink`: a one-way contract is exempt from the version query (ruled 2026-12-09), so a
-  program declares `INTERFACE_ID` and `VERSION` where its parent starts it, and whoever wires it
-  compares them.
-- `clock`: a writer stopped while it holds the claim blocks every later `publish` until something
-  clears the claim; `try_publish` gives up instead. Readers keep reading the last publish. Nothing
-  here clears a claim it did not take, except `initialize`, which a restarted sole writer calls.
-- `entropy`: an all-zero first draw, or one of eight or more equal bytes, is read as a dead device.
-  Both are wrong only with a negligible probability, and the safe way round. A shorter draw is not
-  judged for repeats.
-- `entropy`: no test of the source runs after bring-up; a continuous health test is undecided.
-- `entropy`: a client of another version is refused only if it asks first.
-- `jh7110_clock_and_reset`: a refusal is a `Status`, not a `service_error` code, until a mapping
-  is decided.
-- `counter_frequency`: the page carries one number for the life of a process, so it cannot express
-  a counter whose rate changes, and a later, better number cannot reach a process that has read it.
-- `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
-- `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
-- `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
-- `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.
-- `memory_region::USAGE`: a subtree record walks the whole region table under the region lock.
-- `usage`: notification and timer objects have no record, so the object rows under-count.
-- `grant`: the slot numbers are one layout, fixed in this module. A system that places
-  capabilities elsewhere needs its own copy, and its programs cannot share a binary with this
-  one's.
-- `grant`: `WordGrant::rights` and `IndexStoreDeclaration::rights` spell the filesystem rights as
-  numbers (enumerate 1, read 2, write 4, create 8, descend 32), because this crate holds no
-  filesystem contract. A consumer that links both pins the two together in its own tests.
-- `grant`: a `Manifest` has no default, so every declaration spells out every field. That is
-  deliberate: a new field is a compile error at each program, never a silent grant.
+The known bugs are listed in [docs/bugs.md](docs/bugs.md).
 
 ## Minimum Rust version
 
