@@ -6,6 +6,8 @@ holding `UTX` answers `UTC`, a member the page does not carry.
 Expected to fail: the harness's `assert!(field_holds(...))`, since the answer's bytes differ from
 the field's.
 
+Region: 1 src/environment.rs holds_exactly sha256:0a28bab63e2381601b846cbce0a3719734ab6b76a23168daa8c38ef33db9fba5
+
 diff --git a/src/environment.rs b/src/environment.rs
 --- a/src/environment.rs
 +++ b/src/environment.rs

@@ -4,6 +4,8 @@ The defect: `verb::of` accepts one opcode past `LAST`.
 
 Expected to fail: the table's index-out-of-bounds check at `LAST + 1`.
 
+Region: 1 src/file_system/verb.rs of sha256:8a43720e7d3940c24f8b8f45178747e507d2b6e3024275196ff5142d28e3be68
+
 diff --git a/src/file_system/verb.rs b/src/file_system/verb.rs
 --- a/src/file_system/verb.rs
 +++ b/src/file_system/verb.rs

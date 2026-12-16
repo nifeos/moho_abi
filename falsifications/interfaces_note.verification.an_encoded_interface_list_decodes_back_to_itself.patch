@@ -7,10 +7,12 @@ palindrome) hides it from any fixed example.
 Expected to fail: the harness's comparison of each decoded record with the list that was
 encoded, on a symbolic version whose bytes are not a palindrome.
 
+Region: 1 src/interfaces_note.rs write_descriptor sha256:517b3fb20ee205a015d18e2026160d9f0973bfd77498da56ebbab98101f32e6d
+
 diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
 --- a/src/interfaces_note.rs
 +++ b/src/interfaces_note.rs
-@@ -341,7 +341,7 @@
+@@ -366,7 +366,7 @@
          let id = list[i].id.to_le_bytes();
          put4(out, at, [id[0], id[1], id[2], id[3]]);
          put4(out, at + 4, [id[4], id[5], id[6], id[7]]);

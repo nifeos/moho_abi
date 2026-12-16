@@ -10,6 +10,8 @@ being red under a real defect, which `attenuate_never_widens`'s own patch alread
 Expected to fail: `assert_eq!(grandchild.bits() & !root.bits(), 0, "a grandchild carries a bit the
 root did not")`, whenever `a` or `b` holds a right the root does not.
 
+Region: 1 src/file_system/directory.rs Rights::attenuate sha256:037bce4635800924a31ecc4c9c524bc486f2b900a8d53b9277eff02181042d64
+
 diff --git a/src/file_system/directory.rs b/src/file_system/directory.rs
 --- a/src/file_system/directory.rs
 +++ b/src/file_system/directory.rs

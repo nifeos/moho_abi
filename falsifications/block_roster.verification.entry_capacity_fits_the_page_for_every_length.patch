@@ -8,10 +8,12 @@ writer that trusts the figure lays its last entries past the page's end.
 Expected to fail: `assert!(HEADER_BYTES + capacity * ENTRY_BYTES <= len)`, on
 any length that holds the header.
 
+Region: 1 src/block_roster.rs entry_capacity sha256:d78097591414edda106ed8a1cd07bc662aa8678757b7d67d2aeb054cd7faf623
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -251,7 +251,7 @@ pub const fn entry_capacity(page_size_bytes: usize) -> usize {
+@@ -251,7 +251,7 @@
      if page_size_bytes < HEADER_BYTES {
          0
      } else {

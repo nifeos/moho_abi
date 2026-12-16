@@ -5,6 +5,8 @@ The defect: the new `decode` arm masks `!(u16::MAX as u64)`, as `LISTEN` does, s
 
 Expected to fail: the harness's first `assert_eq!` on `Operation::decode`.
 
+Region: 1 src/socket.rs Operation::decode sha256:e51321c9ebca931a2180d36858cbaf03dde0fdf5c247ae21bd3928958a2b37fa
+
 diff --git a/src/socket.rs b/src/socket.rs
 --- a/src/socket.rs
 +++ b/src/socket.rs

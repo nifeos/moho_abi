@@ -5,11 +5,13 @@ newer host server as if the byte meant nothing.
 
 Expected to fail: the harness's `assert!(valid)`, on an entry with byte 3 set.
 
+Region: 1 src/universal_serial_bus_transfer.rs Completion sha256:87fcde5353ce17d902de1383f9f16ae7416677981d3f2d720fa60a6b02278603
+
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
 index 1bbd13c..7cef3da 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
-@@ -769,7 +769,7 @@ impl Completion {
+@@ -710,7 +710,7 @@
      /// [`EntryError::UnknownStatus`] when byte 1 is not a [`Status`], and
      /// [`EntryError::SlotOutOfRange`] when the slot index is not below [`MAXIMUM_SLOTS`].
      pub const fn decode(bytes: [u8; ENTRY_BYTES]) -> Result<Self, EntryError> {

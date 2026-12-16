@@ -7,6 +7,8 @@ sends.
 Expected to fail: the harness's `assert!` that the decoder accepts exactly the layout, with bit 32
 set.
 
+Region: 1 src/jh7110_clock_and_reset.rs SUMMARY_BITS sha256:91532d8ccabb500693ec3c716e95501bcfefcf26e40d2f0737a0bb22e7fadfe2
+
 diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
 --- a/src/jh7110_clock_and_reset.rs
 +++ b/src/jh7110_clock_and_reset.rs

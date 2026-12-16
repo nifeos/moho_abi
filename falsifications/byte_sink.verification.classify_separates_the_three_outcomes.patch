@@ -6,6 +6,8 @@ reported as written into the void.
 Expected to fail: the harness's claim that `Ok` is exactly a non-negative return; Kani reports it
 failing at a return of 0.
 
+Region: 1 src/byte_sink.rs classify sha256:7db8e0d38cc01b9ed33d4bad14f6f82e0201e10a0c01aa7cb37ade31acc016ed
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

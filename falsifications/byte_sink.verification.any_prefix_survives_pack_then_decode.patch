@@ -6,6 +6,8 @@ a message longer than eight bytes carries its first half twice.
 Expected to fail: the harness's claim that `decode` takes the packed message and gives back the
 source bytes; Kani reports it failing at `n = 9`.
 
+Region: 1 src/byte_sink.rs pack sha256:fda9f43d2b910a2f137842176f97f2c802c79ff91d1cf88d113e1fce8a3dee1c
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

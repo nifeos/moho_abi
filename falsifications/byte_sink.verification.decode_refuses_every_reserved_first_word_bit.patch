@@ -6,6 +6,8 @@ and every sink takes the message, which leaves those bits unable to carry a mean
 Expected to fail: the harness's `assert_eq!` that the refusal is `ReservedBitsSet`, for any first
 word with one of those bits set.
 
+Region: 1 src/byte_sink.rs Message sha256:12d2cfd07489a6494b6ddbd870ad8364f83c06801bfaf239cbd461a7b3fb310b
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

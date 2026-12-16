@@ -6,10 +6,12 @@ finds the pair of equal words that the rule must serve.
 
 Expected to fail: the assertion that the verdict equals the rule, on any two equal words.
 
+Region: 1 src/interfaces_note.rs InterfaceVersion::is_served_by sha256:cb170596ddeddb1ce2d7ef0c0712ba50fd52fbf853cf9a64913abd38d47c861e
+
 diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
 --- a/src/interfaces_note.rs
 +++ b/src/interfaces_note.rs
-@@ -215,7 +215,7 @@
+@@ -189,7 +189,7 @@
      /// **Whether a provider at `provider` can serve a program built against this version.** The
      /// breaking parts must be equal, and this additions part must be at most the provider's.
      pub const fn is_served_by(self, provider: Self) -> bool {

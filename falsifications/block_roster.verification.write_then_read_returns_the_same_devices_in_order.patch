@@ -9,10 +9,12 @@ sit on the wrong bus.
 Expected to fail: `assert_eq!(roster.get(i), Some(devices[i]))`, on any list whose
 ordinal differs from its transport.
 
+Region: 1 src/block_roster.rs write sha256:6a23e9e400d5b047b78d5e8a991e18422214d7b526f0ea64f4b03cd3560d7646
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -320,7 +320,7 @@ pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError
+@@ -320,7 +320,7 @@
      while index < devices.len() {
          let at = HEADER_BYTES + index * ENTRY_BYTES;
          store(page, at, &devices[index].ordinal.to_le_bytes());

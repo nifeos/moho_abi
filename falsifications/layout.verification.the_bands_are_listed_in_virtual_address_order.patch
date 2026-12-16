@@ -5,6 +5,9 @@ The defect: `BANDS` lists the service-window band before the heap. The `const` t
 
 Expected to fail: the harness's `assert!(band_index(low) <= band_index(high))`, for `low` in the heap and `high` in the service-window band.
 
+Region: 1 src/layout.rs - sha256:8c79b15d63d86113a4bfa5e7d85a165f0c6882f6a5eccc28eba31d60c358978c
+Region: 2 src/layout.rs _ sha256:dc013ba78f98d2e86ce7d5013efb94f57f9108cd476e99d5879b190511595115
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

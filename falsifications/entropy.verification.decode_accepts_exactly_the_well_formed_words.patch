@@ -7,10 +7,12 @@ service.
 Expected to fail: the harness's `assert_eq!` that an accepted word sets no reserved bit, with bit
 8 set.
 
+Region: 1 src/entropy.rs RESERVED_REQUEST_BITS sha256:3a38e3aa400b115c503c064800e49b702dbfebb01c9f593e3cd5a0aa4b428297
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -179,7 +179,7 @@
+@@ -182,7 +182,7 @@
  }
  
  /// Bits 55:8 of a request word: reserved, sent as zero.

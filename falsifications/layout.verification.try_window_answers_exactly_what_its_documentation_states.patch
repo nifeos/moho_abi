@@ -4,6 +4,8 @@ The defect: `Band::try_window` checks only the start against the page size, so a
 
 Expected to fail: the harness's `assert_eq!(answer, expected_window(band, start, bytes))`, for a page-aligned start and an unaligned length.
 
+Region: 1 src/layout.rs Band::try_window sha256:c13b1aa6b8f386b924221d93396b55b38661101a873760c6585b5b31bc62e59a
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

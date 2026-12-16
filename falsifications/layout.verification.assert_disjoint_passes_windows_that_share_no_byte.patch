@@ -4,6 +4,8 @@ The defect: `assert_disjoint` stops on two windows that only touch, which share 
 
 Expected to fail: the panic inside `assert_disjoint`, for two windows of which one ends where the other starts.
 
+Region: 1 src/layout.rs assert_disjoint sha256:b0eef2e2537f2b55df4bbe0169fa68586cf61ef5c7e355920e771714969bed17
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

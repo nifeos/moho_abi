@@ -9,10 +9,12 @@ Expected to fail: `assert_eq!(roster.len(), count as usize, ...)`, on any page t
 header accepts with room past its count, or a `split_at` past the entries inside
 `read` when the accepted page has exactly `count` entries of room.
 
+Region: 1 src/block_roster.rs Roster::read sha256:fc6cd95f695dede0d237d7bf9c2209dab5db998718878be5b6fbafdb02c630f9
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -536,7 +536,7 @@ impl<'a> Roster<'a> {
+@@ -536,7 +536,7 @@
          let (_, body) = page.split_at(HEADER_BYTES);
          let (entries, _) = body.as_chunks::<ENTRY_BYTES>();
          // Both words fit `room`, a `usize`, so the conversions keep every bit.

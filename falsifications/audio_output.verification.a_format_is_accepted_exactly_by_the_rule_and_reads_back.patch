@@ -4,11 +4,13 @@ The defect: `audio_output::Format::from_bits` reads encoding byte 2, which names
 
 Expected to fail: the `read.is_ok() == format_is_valid(word)` assertion, for a word whose encoding byte is 2.
 
+Region: 1 src/audio_output.rs Format::from_bits sha256:19b44114648d02ba9e0c5bbadc1c8151b5512fae8143a9f279c96407643a5bfc
+
 diff --git a/src/audio_output.rs b/src/audio_output.rs
 index 9f05bb3..dcab31a 100644
 --- a/src/audio_output.rs
 +++ b/src/audio_output.rs
-@@ -289,7 +289,7 @@ impl Format {
+@@ -294,7 +294,7 @@
      /// refusals of [`Format::new`].
      pub const fn from_bits(word: u64) -> Result<Self, FormatError> {
          let encoding = match (word >> 40) as u8 {

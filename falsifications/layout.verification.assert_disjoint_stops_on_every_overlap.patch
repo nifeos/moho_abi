@@ -4,6 +4,8 @@ The defect: `assert_disjoint` compares each window only with those two or more p
 
 Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reached, an unwinding failure, for an overlap between neighbors in the list.
 
+Region: 1 src/layout.rs assert_disjoint sha256:3877aa6011eaf1a23c6b58be0a27fa6d0e3ce8f0d8ab699657a651db8b09cac6
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

@@ -10,10 +10,12 @@ Expected to fail: an index-out-of-bounds check inside `record_at`, reached from
 the ascending-id walk in `Interfaces::decode`, on a slice with a count of two and
 fewer than two records.
 
+Region: 1 src/interfaces_note.rs Interfaces::decode sha256:45b7c674b5f67136a71025b146581fce52cdbf57499af6ae744fb9a99350a761
+
 diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
 --- a/src/interfaces_note.rs
 +++ b/src/interfaces_note.rs
-@@ -553,9 +553,6 @@
+@@ -578,9 +578,6 @@
          if count > MAXIMUM_INTERFACES {
              return Err(Error::TooManyInterfaces { offset: 4 });
          }

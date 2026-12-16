@@ -4,6 +4,8 @@ The defect: `check_image` no longer refuses a bound off a page, so an image endi
 
 Expected to fail: the harness's `assert_eq!(check_image(start, end), expected)`, for bounds off a page inside the image band.
 
+Region: 1 src/layout.rs check_image sha256:86574fd5ac5bbb0b7dda8e26a9aae5a0bc39fbc950f0a12794596405f7bccfd0
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

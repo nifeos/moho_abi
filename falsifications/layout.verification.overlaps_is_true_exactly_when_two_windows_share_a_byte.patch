@@ -4,6 +4,8 @@ The defect: `Window::overlaps` counts two windows that only touch, one ending wh
 
 Expected to fail: the harness's `assert_eq!(a.overlaps(b), is_any_byte_in_both(a, b))`, for two windows that touch.
 
+Region: 1 src/layout.rs Window::overlaps sha256:c60f76a8fa6df329237c21f1bc1b5a9ff3eb7ebe46de1de68c1401375fe33097
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

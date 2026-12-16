@@ -4,11 +4,13 @@ The defect: `audio_output::Opened::new` accepts a ring of one block, so the devi
 
 Expected to fail: the `opened.is_ok() == accepted` assertion, for a ring the same size as its block.
 
+Region: 1 src/audio_output.rs Opened::new sha256:07cd815003fcba3c955096a64695ab3276a426e357a1c3cc9dd6273f3df12064
+
 diff --git a/src/audio_output.rs b/src/audio_output.rs
 index 9f05bb3..0a9d45b 100644
 --- a/src/audio_output.rs
 +++ b/src/audio_output.rs
-@@ -606,7 +606,7 @@ impl Opened {
+@@ -611,7 +611,7 @@
          if block * 1_000 < format.rate_hertz as u64 * MINIMUM_BLOCK_MILLISECONDS as u64 {
              return Err(RingError::BlockTooShort { block_frames });
          }

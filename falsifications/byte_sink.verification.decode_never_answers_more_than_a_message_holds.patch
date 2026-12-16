@@ -6,6 +6,8 @@ seventeen bytes decodes as seventeen.
 Expected to fail: the harness's claim that `n <= MAXIMUM_INLINE_BYTES`; Kani reports it failing at a
 count of 17.
 
+Region: 1 src/byte_sink.rs Message sha256:46d1dc621fa514671b1d05b3e2c5edd277ab6dff5d9f9950d1858938d84ef87b
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

@@ -4,10 +4,12 @@ The defect: the fit test forgets the space between the verb and its option, so a
 
 Expected to fail: the bounds check on `out[len + 1..len + 1 + option.len()]` in `verb_key`.
 
+Region: 1 src/grant.rs - sha256:6d8114c315c7f94446caf0814dbdaafc33c84137a121489ec6cf2df722adf63e
+
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -1557,7 +1557,7 @@
+@@ -1503,7 +1503,7 @@
      out[..verb.len()].copy_from_slice(verb);
      let mut len = verb.len();
      if let Some(option) =

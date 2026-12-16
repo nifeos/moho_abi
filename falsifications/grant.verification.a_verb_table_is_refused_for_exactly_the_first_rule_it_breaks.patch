@@ -4,10 +4,12 @@ The defect: the repeat scan stops one entry short, so a verb repeated right afte
 
 Expected to fail: the harness's `assert_eq!(checked, expected)`.
 
+Region: 1 src/grant.rs Manifest::check sha256:e984f7409495037b001148f17b88f4100f9ae5d7ac0c43b0e80ccc44634a5885
+
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -753,7 +753,7 @@
+@@ -754,7 +754,7 @@
          while let [first, tail @ ..] = rest {
              let entry = *first;
              let index = verbs.len() - rest.len();

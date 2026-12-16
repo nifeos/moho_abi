@@ -7,10 +7,12 @@ come from the wrong end, so a short reply copies bytes the service never filled.
 Expected to fail: the harness's `assert_eq!` on `buffer[index]`, for a copy of one byte or more
 whose word reads differently from each end.
 
+Region: 1 src/entropy.rs copy_delivered_bytes sha256:0e134df0d1e54c7b2897b964295f3958d1e900e4ec7ff5bb6883cadfca1629ad
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -621,7 +621,7 @@
+@@ -637,7 +637,7 @@
  #[must_use]
  pub fn copy_delivered_bytes(byte_count: usize, reply_word: u64, out: &mut [u8]) -> usize {
      let copied = byte_count.min(MAXIMUM_BYTES).min(out.len());

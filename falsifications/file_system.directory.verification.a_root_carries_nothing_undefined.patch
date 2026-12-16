@@ -8,6 +8,8 @@ undefined bit smuggled in today acquires a meaning the day somebody defines that
 Expected to fail: `assert!(Rights::root(mask).bits() & !rights::ALL == 0)`, on any mask with an
 undefined bit set.
 
+Region: 1 src/file_system/directory.rs Rights::root sha256:2f726f0f2692d82310187077c04fa3bc3ae3b0fc48c3ea358f1dba6a07f13881
+
 diff --git a/src/file_system/directory.rs b/src/file_system/directory.rs
 --- a/src/file_system/directory.rs
 +++ b/src/file_system/directory.rs

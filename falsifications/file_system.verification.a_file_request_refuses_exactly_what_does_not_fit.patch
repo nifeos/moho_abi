@@ -4,10 +4,12 @@ The defect: `file_system::request` accepts a handle one past `u32::MAX`, so the 
 
 Expected to fail: `assert!(file_system::request(operation, handle, length).is_ok() == fits)` at a handle of `u32::MAX + 1`.
 
+Region: 1 src/file_system.rs pack_handle_and_length sha256:705e53db445c9033fe9a9c0200e449a902575c8e1d9cf75a0de0d532d01da216
+
 diff --git a/src/file_system.rs b/src/file_system.rs
 --- a/src/file_system.rs
 +++ b/src/file_system.rs
-@@ -666,7 +666,7 @@
+@@ -664,7 +664,7 @@
  /// The handle and length fields of a request's first word or a rename destination, or the
  /// refusal of the first that does not fit.
  const fn pack_handle_and_length(handle: u64, length_bytes: u64) -> Result<u64, RequestError> {

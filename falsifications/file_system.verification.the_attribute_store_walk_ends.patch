@@ -4,10 +4,12 @@ The defect: `extended_attribute::store::iter` advances by the name and value alo
 
 Expected to fail: `assert!(consumed <= length)`, and the unwinding assertion of the walk's loop.
 
+Region: 1 src/file_system/extended_attribute.rs store::Records::next sha256:a0b2a7b1d4b92001132d99bf1db25fd83e95d9e2b98805c40bf542d6bebc3bd7
+
 diff --git a/src/file_system/extended_attribute.rs b/src/file_system/extended_attribute.rs
 --- a/src/file_system/extended_attribute.rs
 +++ b/src/file_system/extended_attribute.rs
-@@ -552,7 +552,7 @@
+@@ -554,7 +554,7 @@
                  self.damage = Some(self.at);
                  return None;
              };

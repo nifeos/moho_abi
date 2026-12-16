@@ -6,11 +6,13 @@ bit 63, where the word reads as a refusal.
 
 Expected to fail: the harness's bit-31 assertion, on a word whose current breaking part is `0x8000`.
 
+Region: 1 src/served_versions.rs ServedVersions::new sha256:83ea45783f243e729569ed1a8e59dc7c79eec69a15668080516474d9c5bba868
+
 diff --git a/src/served_versions.rs b/src/served_versions.rs
 index 8c0553d..0b4b1f5 100644
 --- a/src/served_versions.rs
 +++ b/src/served_versions.rs
-@@ -155,7 +155,7 @@ impl ServedVersions {
+@@ -157,7 +157,7 @@
              return Err(DecodeError::NoCurrentVersion);
          }
          let current_pair = InterfaceVersion::from_word(current);

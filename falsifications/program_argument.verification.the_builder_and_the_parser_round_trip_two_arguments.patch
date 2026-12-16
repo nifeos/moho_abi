@@ -6,10 +6,12 @@ the page parses with the right count and lengths but the wrong bytes.
 Expected to fail: the harness's `assert_eq!(read.next(), Some(&first[..]))`, on any first
 argument that is not all zeros.
 
+Region: 1 src/program_argument.rs PageBuilder::push sha256:9fe954055525475f7140ee445a8f818f5106bc133db09af0a1b0fcc741e50a79
+
 diff --git a/src/program_argument.rs b/src/program_argument.rs
 --- a/src/program_argument.rs
 +++ b/src/program_argument.rs
-@@ -329,7 +329,7 @@ impl<'p> PageBuilder<'p> {
+@@ -329,7 +329,7 @@
          let length = argument.len() as u32;
          let at = HEADER_BYTES + self.used;
          self.page[at..at + LENGTH_PREFIX_BYTES].copy_from_slice(&length.to_le_bytes());

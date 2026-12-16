@@ -7,10 +7,12 @@ byte-palindrome reads back as another number.
 Expected to fail: the harness's `assert_eq!(page.hertz().map(NonZeroU64::get), Ok(hertz))`, on
 any plausible `hertz` whose bytes differ from their reversal.
 
+Region: 1 src/counter_frequency.rs - sha256:7e3652b022331c075566086414e424b75ad2ea8202e5c43596fca710d986e67f
+
 diff --git a/src/counter_frequency.rs b/src/counter_frequency.rs
 --- a/src/counter_frequency.rs
 +++ b/src/counter_frequency.rs
-@@ -165,7 +165,7 @@ pub const fn build_page(hertz: u64) -> Result<[u8; PAGE_CONTENT_BYTES], BuildPag
+@@ -168,7 +168,7 @@
      let mut page = [0u8; PAGE_CONTENT_BYTES];
      let (magic, rate) = page.split_at_mut(HERTZ_OFFSET_BYTES);
      magic.copy_from_slice(&MAGIC);

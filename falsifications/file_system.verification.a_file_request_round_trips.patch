@@ -4,10 +4,12 @@ The defect: `file_system::request` shifts the handle one bit too far, so the han
 
 Expected to fail: `assert!(file_system::request_handle(first_word) == handle)`, for any non-zero handle.
 
+Region: 1 src/file_system.rs pack_handle_and_length sha256:ee3dd17e5cb92f2f706e4236bad3aba1c5755cccadc83b6787bc615177e173c4
+
 diff --git a/src/file_system.rs b/src/file_system.rs
 --- a/src/file_system.rs
 +++ b/src/file_system.rs
-@@ -672,7 +672,7 @@
+@@ -670,7 +670,7 @@
      if length_bytes > MAXIMUM_LENGTH_BYTES {
          return Err(RequestError::LengthPastMaximum { length_bytes });
      }

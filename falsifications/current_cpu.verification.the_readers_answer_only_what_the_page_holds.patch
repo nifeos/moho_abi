@@ -5,10 +5,12 @@ and indexes one past the end of a per-core array.
 
 Expected to fail: the harness's `assert!(page.cpu().is_err())`, on a word equal to `CPU_ID_BOUND`.
 
+Region: 1 src/current_cpu.rs CurrentCpuPage::cpu sha256:1251a62395237e1f8ca04c1ec78b6fa07a65b92262ca8b23b76075e197bbe178
+
 diff --git a/src/current_cpu.rs b/src/current_cpu.rs
 --- a/src/current_cpu.rs
 +++ b/src/current_cpu.rs
-@@ -323,7 +323,7 @@
+@@ -324,7 +324,7 @@
      pub fn cpu(&self) -> Result<usize, ReadError> {
          match self.word(CPU_WORD_INDEX)? {
              UNSCHEDULED => Err(ReadError::Unset),

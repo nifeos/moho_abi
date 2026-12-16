@@ -4,6 +4,8 @@ The defect: `directory_entry::iter` advances by the name alone and skips the two
 
 Expected to fail: the unwinding assertion of the walk's loop, and `assert!(consumed <= length)`.
 
+Region: 1 src/file_system/directory_entry.rs Entries::next sha256:1b836a54dd7576319ad4df59077d690f47cae6317d831ba10ac11de082642dda
+
 diff --git a/src/file_system/directory_entry.rs b/src/file_system/directory_entry.rs
 --- a/src/file_system/directory_entry.rs
 +++ b/src/file_system/directory_entry.rs

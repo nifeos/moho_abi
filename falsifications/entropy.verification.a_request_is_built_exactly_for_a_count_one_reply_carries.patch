@@ -7,10 +7,12 @@ source.
 Expected to fail: the harness's `assert!` that a built word carries a count from 1 to
 `MAXIMUM_BYTES`, with a count of zero.
 
+Region: 1 src/entropy.rs request sha256:b0d0121aa97a7ac4470df26cdf93a4fc917704b4ee1924470a04ada8e6d6e95c
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -135,9 +135,6 @@
+@@ -138,9 +138,6 @@
  /// assert!(request(Operation::GET, MAXIMUM_BYTES + 1).is_err());
  /// ```
  pub const fn request(operation: Operation, byte_count: usize) -> Result<u64, RequestError> {

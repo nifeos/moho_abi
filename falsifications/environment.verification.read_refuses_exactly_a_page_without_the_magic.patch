@@ -6,6 +6,8 @@ starts `ENVCONX1` reads as a configuration page.
 Expected to fail: the harness's `assert_eq!(head, MAGIC)` for an accepted page whose seventh byte
 differs from the magic's.
 
+Region: 1 src/environment.rs ConfigurationView sha256:eaf6cda3ba15f4c3d6d6272bf3ccf8b7928fd3df838653331386f14173633b54
+
 diff --git a/src/environment.rs b/src/environment.rs
 --- a/src/environment.rs
 +++ b/src/environment.rs

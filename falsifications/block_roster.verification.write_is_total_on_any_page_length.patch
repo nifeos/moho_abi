@@ -8,10 +8,12 @@ the header stores then split a page shorter than 16 bytes past its end.
 Expected to fail: a `split_at_mut` past the page's end in `write`'s header
 stores, on any page of 0 to 15 bytes with no devices.
 
+Region: 1 src/block_roster.rs write sha256:f9bcb849a746e55d591dda658e5d20e4302626675297c0e1136ce5f53b5883bc
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -295,9 +295,6 @@ pub const fn entry_capacity(page_size_bytes: usize) -> usize {
+@@ -295,9 +295,6 @@
  /// # }
  /// ```
  pub const fn write(page: &mut [u8], devices: &[Device]) -> Result<(), WriteError> {

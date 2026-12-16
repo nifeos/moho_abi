@@ -4,10 +4,12 @@ The defect: an option set answers that it holds every letter, so a directory gra
 
 Expected to fail: the harness's `assert_eq!(m.check(&[]), expected)`.
 
+Region: 1 src/grant.rs ShortOptions::holds sha256:0fc22fc6c4844e4528994cdf9ea68734892ca0184dc116ae60cb750fc2ed3bbc
+
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -444,7 +444,7 @@
+@@ -448,7 +448,7 @@
              }
              rest = tail;
          }
