@@ -6,11 +6,13 @@ forgets the additions part, so a client that needs 2.5 is told a server at 2.4 s
 Expected to fail: the harness's `fits` assertion, on a minimum whose additions part is past the
 previous version's.
 
+Region: 1 src/served_versions.rs ServedVersions::serving sha256:babd3ed5b1e2f0f3b633be68db4cccc15b6850f4817efcb9d07c095b0edf73a8
+
 diff --git a/src/served_versions.rs b/src/served_versions.rs
 index 75a06fc..3937ebf 100644
 --- a/src/served_versions.rs
 +++ b/src/served_versions.rs
-@@ -260,7 +260,7 @@ impl ServedVersions {
+@@ -264,7 +264,7 @@
              return Ok(self.current);
          }
          if let Some(previous) = self.previous

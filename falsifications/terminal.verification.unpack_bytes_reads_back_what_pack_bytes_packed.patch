@@ -7,10 +7,12 @@ trusts the answer's zeros as padding takes that stray byte as input.
 Expected to fail: the harness's `assert_eq!` on the last unpacked byte, on a count of seven and a
 word whose top byte is not zero.
 
+Region: 1 src/terminal.rs - sha256:b69d7e8940094cf7667eb59f4e4edcdf3b9d3eb16fd89c5d7b8cc9220cdd14d5
+
 diff --git a/src/terminal.rs b/src/terminal.rs
 --- a/src/terminal.rs
 +++ b/src/terminal.rs
-@@ -768,7 +768,7 @@
+@@ -840,7 +840,7 @@
      if count > MAXIMUM_REGISTER_BYTES {
          return None;
      }

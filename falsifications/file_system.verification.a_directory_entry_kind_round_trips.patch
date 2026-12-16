@@ -4,6 +4,8 @@ The defect: a kind byte no kind defines is read as `Kind::Other` instead of bein
 
 Expected to fail: `assert!(record[0] <= 3)`.
 
+Region: 1 src/file_system/directory_entry.rs Kind::from_byte sha256:fba4e5e770bc7f5c4460465dda4ff22c5a2b779a2baf25f2c5e44b4f2cb790cd
+
 diff --git a/src/file_system/directory_entry.rs b/src/file_system/directory_entry.rs
 --- a/src/file_system/directory_entry.rs
 +++ b/src/file_system/directory_entry.rs

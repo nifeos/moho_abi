@@ -4,10 +4,12 @@ The defect: `block::request` stores the count rather than the count minus one.
 
 Expected to fail: `assert!(block::request_block_count(first_word) == Some(blocks))` for every count.
 
+Region: 1 src/block.rs request sha256:88868aca05298ec1de47bacc296ccb24bf4d8c76acd1f519b1ccf1ed356a80fc
+
 diff --git a/src/block.rs b/src/block.rs
 --- a/src/block.rs
 +++ b/src/block.rs
-@@ -176,7 +176,7 @@
+@@ -180,7 +180,7 @@
      if blocks < 1 || blocks > TRANSFER_BLOCKS {
          return Err(RequestError::BlockCountOutOfRange { blocks });
      }

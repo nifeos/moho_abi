@@ -4,10 +4,12 @@ The defect: `block::Request::decode` leaves bit 8 of the first word out of the r
 
 Expected to fail: the `ReservedBitsSet` assertion, for a known operation with bit 8 of the first word set.
 
+Region: 1 src/block.rs RESERVED_REQUEST_BITS sha256:04b8a43c43a671ab2dee6c806207b1b1533baa93e210993aa1ba9fbfea76bfba
+
 diff --git a/src/block.rs b/src/block.rs
 --- a/src/block.rs
 +++ b/src/block.rs
-@@ -144,7 +144,7 @@
+@@ -148,7 +148,7 @@
  const COUNT_BITS: u64 = 0xff;
  /// The bits of a block request's first word that carry nothing: bits 55:8, between the count and
  /// the operation.

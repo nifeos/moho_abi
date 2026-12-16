@@ -6,10 +6,12 @@ states, so bytes after the records count as records whenever they happen to pars
 Expected to fail: the harness's `assert_eq!(sum, total)`, on a page whose trailing bytes form
 whole records beyond `total`.
 
+Region: 1 src/program_argument.rs ArgumentPage::check sha256:313ecc9b97ada41c0c0fa2acf306f4d3fbdf7c5aeaf4f7579f5dcbc4fd6050e5
+
 diff --git a/src/program_argument.rs b/src/program_argument.rs
 --- a/src/program_argument.rs
 +++ b/src/program_argument.rs
-@@ -545,7 +545,7 @@ impl<'a> ArgumentPage<'a> {
+@@ -545,7 +545,7 @@
          }
          let count = u32::from_le_bytes([header[8], header[9], header[10], header[11]]);
          let total = u32::from_le_bytes([header[12], header[13], header[14], header[15]]);

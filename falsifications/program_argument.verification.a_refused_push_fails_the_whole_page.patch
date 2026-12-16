@@ -5,10 +5,12 @@ later argument is written and `finish` writes a header over a line with a hole i
 
 Expected to fail: the harness's `assert_eq!(builder.push(&third), Err(refusal))`.
 
+Region: 1 src/program_argument.rs PageBuilder::push sha256:90efd5ea0ff7bd5be54eb74ed894c82c553d0bb98c3839557229ed1479f4ca37
+
 diff --git a/src/program_argument.rs b/src/program_argument.rs
 --- a/src/program_argument.rs
 +++ b/src/program_argument.rs
-@@ -321,7 +321,6 @@ impl<'p> PageBuilder<'p> {
+@@ -321,7 +321,6 @@
                  record_size_bytes: need,
                  remaining_bytes: self.remaining_bytes(),
              };

@@ -5,6 +5,8 @@ reads back as unset and every other level reads back as the one above it.
 
 Expected to fail: the harness's claim that the level reads back unchanged, for any level.
 
+Region: 1 src/byte_sink.rs with_severity sha256:44649e9730251f7354cf48886a3a206f82e2a2203b6c543685c400f5ee6c75cc
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

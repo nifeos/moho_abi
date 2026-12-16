@@ -14,6 +14,8 @@ rather than hiding: the depth-2 harness has no falsification that the depth-1 ha
 does not also catch, because `attenuate` is a single `&` and the only claim the second
 harness adds is that AND is associative.
 
+Region: 1 src/file_system/directory.rs Rights::attenuate sha256:037bce4635800924a31ecc4c9c524bc486f2b900a8d53b9277eff02181042d64
+
 diff --git a/src/file_system/directory.rs b/src/file_system/directory.rs
 --- a/src/file_system/directory.rs
 +++ b/src/file_system/directory.rs

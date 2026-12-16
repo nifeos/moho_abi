@@ -4,6 +4,8 @@ The defect: `Band::contains_range` lets a range end one page past the band, so `
 
 Expected to fail: the harness's `assert!(allowed)`, for `start` equal to the band's end.
 
+Region: 1 src/layout.rs Band::contains_range sha256:fff4b08a12cc6e1b5d7ae44707122f4e460f45fb59eb51b6730d5e9d2a131436
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

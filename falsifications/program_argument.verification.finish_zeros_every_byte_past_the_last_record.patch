@@ -6,10 +6,12 @@ a page reused for a shorter line still holds the longer line's bytes after its r
 Expected to fail: the harness's `assert_eq!(page[at], 0)`, on the stale `0xa5` bytes past the
 one record.
 
+Region: 1 src/program_argument.rs PageBuilder::finish sha256:21b5f4ca81b8652693e2508bb5313e0a0c9e26e0136156a41097d10d00acdeaa
+
 diff --git a/src/program_argument.rs b/src/program_argument.rs
 --- a/src/program_argument.rs
 +++ b/src/program_argument.rs
-@@ -372,8 +372,6 @@ impl<'p> PageBuilder<'p> {
+@@ -372,8 +372,6 @@
          // `used` never passes `MAXIMUM_RECORDS_BYTES`, which the assertion above keeps inside a `u32`.
          #[allow(clippy::cast_possible_truncation)]
          let total = self.used as u32;

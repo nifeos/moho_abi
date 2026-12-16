@@ -5,10 +5,12 @@ that sets bit 55 reads as a request.
 
 Expected to fail: the harness's `assert!(known && reserved_bits == 0 && !reserved_second && decoded == carried)`.
 
+Region: 1 src/clock.rs Operation::decode sha256:6a09c70ceca42a05147e73f89bd58704125aea5ba979daa2c7410bfc40102672
+
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -757,7 +757,7 @@
+@@ -758,7 +758,7 @@
          if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
              return Err(DecodeError::UnknownOperation { operation });
          }

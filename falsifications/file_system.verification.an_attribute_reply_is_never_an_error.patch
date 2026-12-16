@@ -4,10 +4,12 @@ The defect: `extended_attribute::reply` shifts the kind one bit too far, so a la
 
 Expected to fail: `assert!(r0 >= 0)` for a kind with bit 30 set, and the kind round trip.
 
+Region: 1 src/file_system/extended_attribute.rs reply sha256:c6d691dc0a65513d5aa0e93c496e9122f537dfceced6a0220f63795eb0939930
+
 diff --git a/src/file_system/extended_attribute.rs b/src/file_system/extended_attribute.rs
 --- a/src/file_system/extended_attribute.rs
 +++ b/src/file_system/extended_attribute.rs
-@@ -86,7 +86,7 @@
+@@ -88,7 +88,7 @@
  /// what the store read, never reaches the panic.
  pub const fn reply(kind: u32, value_len: usize) -> i64 {
      assert!(kind <= MAXIMUM_KIND && value_len <= u32::MAX as usize);

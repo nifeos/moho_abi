@@ -4,11 +4,13 @@ The defect: the readers of `audio_output` take a negative `r0` as a refusal what
 
 Expected to fail: the `acknowledged != Err(refused)` assertion, for a negative `r0` beside a nonzero `r1`.
 
+Region: 1 src/audio_output.rs refused sha256:847ee66c622f949aef0b365c492a9459148d4d5a2514e058051f1a94c82494b5
+
 diff --git a/src/audio_output.rs b/src/audio_output.rs
 index 9f05bb3..6b11ae8 100644
 --- a/src/audio_output.rs
 +++ b/src/audio_output.rs
-@@ -850,12 +850,6 @@ const fn refused(reply_0: u64, reply_1: u64) -> Result<(), ReplyError> {
+@@ -855,12 +855,6 @@
      if reply_0 & SIGN_BIT == 0 {
          return Ok(());
      }

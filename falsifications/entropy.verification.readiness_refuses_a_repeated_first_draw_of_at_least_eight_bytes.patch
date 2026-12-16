@@ -7,10 +7,12 @@ although every byte is the same.
 Expected to fail: the harness's `assert_eq!` on `STEP_FIRST_ALL_SAME`, with a draw of exactly
 eight equal nonzero bytes.
 
+Region: 1 src/entropy.rs readiness sha256:70ca8cd87d61c00a3e6f5755f9d9403f7c1a445ba35be6c33a98c7b1517ac2c1
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -526,7 +526,7 @@
+@@ -542,7 +542,7 @@
          bring_up_failure(STEP_NO_FIRST_BYTES)
      } else if !any_nonzero {
          bring_up_failure(STEP_FIRST_ALL_ZERO)

@@ -6,10 +6,12 @@ so a stack granted one TCP port may listen on others.
 
 Expected to fail: the harness's `assert_eq!` on `listen_grant_allows`, for a composed word.
 
+Region: 1 src/socket.rs udp_bind_grant sha256:1953ea67ad8610d4d08cca29a1325cc923deef276ef190379098c650d077d4f4
+
 diff --git a/src/socket.rs b/src/socket.rs
 --- a/src/socket.rs
 +++ b/src/socket.rs
-@@ -486,7 +486,7 @@
+@@ -530,7 +530,7 @@
      if start == 0 || end < start {
          return NO_PORT_GRANT;
      }

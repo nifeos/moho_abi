@@ -10,10 +10,12 @@ Expected to fail: the `interface ids strictly ascend, each once` assertion insid
 `encode_interfaces`, reached from the harness's last line, on any two-entry list
 with equal ids.
 
+Region: 1 src/interfaces_note.rs Interfaces::decode sha256:87ae79400d4205f87181a0b6f7549ce5031a568099cc9f572fe32c59b531c61c
+
 diff --git a/src/interfaces_note.rs b/src/interfaces_note.rs
 --- a/src/interfaces_note.rs
 +++ b/src/interfaces_note.rs
-@@ -558,7 +558,7 @@
+@@ -583,7 +583,7 @@
          }
          let mut i = 1;
          while i < count {

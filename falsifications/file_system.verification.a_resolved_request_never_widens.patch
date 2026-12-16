@@ -4,6 +4,8 @@ The defect: `Rights::substitute_parent_rights` answers every right for the senti
 
 Expected to fail: `assert!(parent.substitute_parent_rights(directory::rights::PARENT_RIGHTS) == parent.bits())`, since the sentinel answers every right and not the parent's own. The first assertion cannot see this defect, because `attenuate` masks the answer.
 
+Region: 1 src/file_system/directory.rs Rights::substitute_parent_rights sha256:f0cb4c28115df39ea20faa8bd014567ef47213b235602cea3eee57545f7063a1
+
 diff --git a/src/file_system/directory.rs b/src/file_system/directory.rs
 --- a/src/file_system/directory.rs
 +++ b/src/file_system/directory.rs

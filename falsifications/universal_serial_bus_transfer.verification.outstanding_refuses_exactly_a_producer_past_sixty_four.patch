@@ -5,11 +5,13 @@ one request entry the class driver is still writing, the ring's position 0 read 
 
 Expected to fail: the harness's `assert!(distance <= 64)`, at a distance of 65.
 
+Region: 1 src/universal_serial_bus_transfer.rs outstanding sha256:bd9e6e40b76011eebb9e76a5964ff13bebd5a72aa1c8b5bbb04b20f81f2a4d7f
+
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
 index 1bbd13c..3f23370 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
-@@ -230,7 +230,7 @@ const _: () = {
+@@ -154,7 +154,7 @@
  /// ```
  pub const fn outstanding(producer: u32, consumer: u32) -> Result<u32, RingError> {
      let waiting = producer.wrapping_sub(consumer);

@@ -4,10 +4,12 @@ The defect: `block::request` accepts a count one past `TRANSFER_BLOCKS`.
 
 Expected to fail: `assert!(block::request(operation, blocks).is_ok() == fits)` at a count of `TRANSFER_BLOCKS + 1`.
 
+Region: 1 src/block.rs request sha256:43ba6abbbad39f7c98902a57dcf995508ebf7047174ac18f4f16f825100ccf88
+
 diff --git a/src/block.rs b/src/block.rs
 --- a/src/block.rs
 +++ b/src/block.rs
-@@ -173,7 +173,7 @@
+@@ -177,7 +177,7 @@
  /// # Ok::<(), RequestError>(())
  /// ```
  pub const fn request(operation: Operation, blocks: usize) -> Result<u64, RequestError> {

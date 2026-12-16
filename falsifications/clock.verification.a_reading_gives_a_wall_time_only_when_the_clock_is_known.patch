@@ -5,6 +5,8 @@ offset plus uptime.
 
 Expected to fail: the harness's `assert!(reading.state != State::UNKNOWN)`.
 
+Region: 1 src/clock.rs Reading::wall_nanoseconds sha256:013bbf1cc7b318bce522844d5b20385a8cf6c32f3b1091bc26806a563c617eec
+
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs

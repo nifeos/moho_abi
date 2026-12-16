@@ -8,10 +8,12 @@ whose capacity word and count agree, however far past the page they run, and
 Expected to fail: a `split_at` past the entries in `read`, on a page whose
 header names a capacity and a count of more than 510 entries.
 
+Region: 1 src/block_roster.rs Roster::read sha256:d13bd28043de48d07b21b7ff31c7b7a71beba9e1f34af9a19b086aa4c1fe73d9
+
 diff --git a/src/block_roster.rs b/src/block_roster.rs
 --- a/src/block_roster.rs
 +++ b/src/block_roster.rs
-@@ -521,7 +521,7 @@ impl<'a> Roster<'a> {
+@@ -521,7 +521,7 @@
                  ReadError::NotARoster
              });
          }

@@ -7,10 +7,12 @@ failure of the step in its low byte.
 Expected to fail: the harness's assertion that a failure it reads is exactly `bring_up_failure` of
 that step, for a word with bit 8 set.
 
+Region: 1 src/entropy.rs reported_readiness sha256:b18c4d477883087caa7e159800848d46fddb6c51d76c92fbb1f43041488ae93b
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -463,7 +463,7 @@
+@@ -478,7 +478,7 @@
  pub const fn reported_readiness(report_word: u64) -> Option<Readiness> {
      if report_word == READY {
          Some(Readiness::Ready)

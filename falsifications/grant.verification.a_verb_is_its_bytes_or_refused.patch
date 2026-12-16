@@ -4,10 +4,12 @@ The defect: the constructor forgets the last byte, so a verb that ends in a spac
 
 Expected to fail: the harness's `assert_eq!(verb.map(|_| ()), expected)`.
 
+Region: 1 src/grant.rs Verb::try_new sha256:1092ba934a19b7f773b9f130cde22b50f037252fed418377c6c4b06e6e26c010
+
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -1266,7 +1266,7 @@
+@@ -1263,7 +1263,7 @@
              let i = verb.len() - rest.len();
              if *byte == b' ' {
                  spaces += 1;

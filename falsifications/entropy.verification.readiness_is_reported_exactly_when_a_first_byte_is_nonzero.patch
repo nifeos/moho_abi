@@ -7,10 +7,12 @@ dead.
 Expected to fail: the harness's `assert_eq!` on `READY`, with a draw whose first byte is zero
 and a later one is not.
 
+Region: 1 src/entropy.rs readiness sha256:9306319afe9ab83072e1a94169c17489121bb0ce7be955846540a2d1c1e90e54
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -513,7 +513,7 @@
+@@ -529,7 +529,7 @@
      let mut count = 0usize;
      let mut all_same = true;
      let mut any_nonzero = false;

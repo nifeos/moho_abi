@@ -4,10 +4,12 @@ The defect: the table forgets the first letter, so a letter repeated right after
 
 Expected to fail: the harness's `assert!(lawful)` on an accepted set.
 
+Region: 1 src/grant.rs ShortOptions::try_new sha256:53936861d05187db651dffe1db39bdcc9d1337f2cc31506853d44a7d8c84b2bd
+
 diff --git a/src/grant.rs b/src/grant.rs
 --- a/src/grant.rs
 +++ b/src/grant.rs
-@@ -399,7 +399,7 @@
+@@ -404,7 +404,7 @@
              if seen[l as usize] {
                  return Err(ShortOptionsError::RepeatedLetter { offset: i });
              }

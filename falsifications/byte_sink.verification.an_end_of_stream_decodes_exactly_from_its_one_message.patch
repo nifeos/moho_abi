@@ -7,6 +7,8 @@ every sink takes it as an ordinary end.
 Expected to fail: the harness's `assert_eq!`, on any end-of-stream first word paired with a
 non-zero second or third word.
 
+Region: 1 src/byte_sink.rs Message sha256:0ba5a87290380751e7d94f7099b2a1389a4db872874f297a05e49bac6ead458c
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

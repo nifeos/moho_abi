@@ -7,10 +7,12 @@ when it is a frame of another kind.
 Expected to fail: the harness's `assert_eq!(answer, Err(ReadError::Unknown))`, on a frame whose
 seventh byte differs from the magic's.
 
+Region: 1 src/counter_frequency.rs CounterFrequencyPage sha256:0e8fd613e00c6145fa53ab569f03a2662747669e24709398334bceaf95f702d1
+
 diff --git a/src/counter_frequency.rs b/src/counter_frequency.rs
 --- a/src/counter_frequency.rs
 +++ b/src/counter_frequency.rs
-@@ -401,7 +401,7 @@ impl CounterFrequencyPage {
+@@ -404,7 +404,7 @@
          let expected = u64::from_le_bytes(MAGIC);
          if magic != expected {
              // The first seven bytes name this page; only the version digit differs.

@@ -6,10 +6,12 @@ as a different step, so the word's low byte is not the step that failed.
 Expected to fail: the harness's `assert_eq!` that the low byte of the word is the step, for a step
 of 0x80 or more.
 
+Region: 1 src/entropy.rs bring_up_failure sha256:727cf03b84236f401fd1f29df3b6f3442f3e7b99f71a7b48c4b19f471d7ab3de
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -418,7 +418,7 @@
+@@ -433,7 +433,7 @@
  /// assert_eq!(bring_up_failure(Step::from(0xff)), BRING_UP_FAILED | 0xff);
  /// ```
  pub const fn bring_up_failure(step: Step) -> u64 {

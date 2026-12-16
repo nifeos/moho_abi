@@ -5,11 +5,13 @@ with nothing a request can name, and refuse every later setup that would correct
 
 Expected to fail: the harness's `assert!(valid)`, on the setup word with count 0.
 
+Region: 1 src/universal_serial_bus_transfer.rs Request::decode sha256:e0cf1d9304bc6e894a22c29748e2d19defdb5b81aa76f894ee83d448f57a8d9d
+
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
 index 1bbd13c..84270fa 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
-@@ -990,7 +990,7 @@ impl Request {
+@@ -939,7 +939,7 @@
          let low = first_word & defined_low;
          Ok(match operation.0 {
              1 => {

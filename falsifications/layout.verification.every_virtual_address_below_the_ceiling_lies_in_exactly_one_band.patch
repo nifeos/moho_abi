@@ -6,6 +6,9 @@ well: what this shows is that the harness catches an overlap on its own.
 
 Expected to fail: the harness's `assert_eq!(bands_containing(virtual_address), 1)`, at `virtual_address = 0x4FFF_F000..0x5000_0000`.
 
+Region: 1 src/layout.rs SERVICE_WINDOWS sha256:a0984901254650bb08a3a81476c9c6c3c6ba5df544023d72e83ebc81d7188fed
+Region: 2 src/layout.rs _ sha256:dc013ba78f98d2e86ce7d5013efb94f57f9108cd476e99d5879b190511595115
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

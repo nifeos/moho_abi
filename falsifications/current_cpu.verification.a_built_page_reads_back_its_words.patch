@@ -7,10 +7,12 @@ byte-palindrome reads back as another number.
 Expected to fail: the harness's `assert_eq!(page.tick_hertz().ok(), tick)`, on any tick whose bytes
 differ from their reversal.
 
+Region: 1 src/current_cpu.rs - sha256:18ef2bf9ddb8e42d66fa668e7e727b4cabd0b39da10f879b26d6ed230e2d0daa
+
 diff --git a/src/current_cpu.rs b/src/current_cpu.rs
 --- a/src/current_cpu.rs
 +++ b/src/current_cpu.rs
-@@ -190,7 +190,7 @@
+@@ -191,7 +191,7 @@
      page[ALLOWANCE_OFFSET_BYTES..ALLOWANCE_OFFSET_BYTES + 8]
          .copy_from_slice(&allowance.map_or(0, NonZeroU64::get).to_le_bytes());
      page[TICK_HERTZ_OFFSET_BYTES..TICK_HERTZ_OFFSET_BYTES + 8]

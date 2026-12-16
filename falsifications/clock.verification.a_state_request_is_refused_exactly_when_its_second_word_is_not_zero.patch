@@ -5,10 +5,12 @@ that sets a reserved bit there reads as a well-formed `STATE`.
 
 Expected to fail: the harness's `assert!(state == Err(DecodeError::ReservedBitsSet { word: 1 }))`.
 
+Region: 1 src/clock.rs Operation::decode sha256:f9af6d0574444239828c991938aaf1d0151efc36bceac54a8eeaa8529079c684
+
 diff --git a/src/clock.rs b/src/clock.rs
 --- a/src/clock.rs
 +++ b/src/clock.rs
-@@ -760,9 +760,6 @@
+@@ -761,9 +761,6 @@
          if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
              return Err(DecodeError::ReservedBitsSet { word: 0 });
          }

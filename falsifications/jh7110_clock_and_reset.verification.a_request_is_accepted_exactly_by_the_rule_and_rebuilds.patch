@@ -7,6 +7,8 @@ with a stray index is then accepted, and a later version can no longer give thos
 Expected to fail: the harness's `assert!` that the decoder accepts exactly the documented words,
 with an index on an operation that reads none.
 
+Region: 1 src/jh7110_clock_and_reset.rs Request::decode sha256:430a4091699e60edb6a751ade5633956df28fc597bbdbd5a872f9aaf3717b326
+
 diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
 --- a/src/jh7110_clock_and_reset.rs
 +++ b/src/jh7110_clock_and_reset.rs

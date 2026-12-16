@@ -6,10 +6,12 @@ would panic the terminal instead of being served.
 
 Expected to fail: the subtraction's overflow check, on any word whose low 32 bits are zero.
 
+Region: 1 src/terminal.rs len sha256:05b12c0ff76a514b148848c4a2869adc479f4bf6c89504a0e2ca4c3017b0e56b
+
 diff --git a/src/terminal.rs b/src/terminal.rs
 --- a/src/terminal.rs
 +++ b/src/terminal.rs
-@@ -498,7 +498,7 @@ pub const fn operation(word: u64) -> Operation {
+@@ -539,7 +539,7 @@
  /// The length or count of a request word, read from bits 31:0 whatever the rest holds.
  #[must_use]
  pub const fn len(word: u64) -> usize {

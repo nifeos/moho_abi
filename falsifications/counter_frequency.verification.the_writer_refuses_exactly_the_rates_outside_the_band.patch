@@ -6,10 +6,12 @@ rate of 1 hertz, or of `u64::MAX`, then becomes a page that every reader refuses
 Expected to fail: the harness's `assert!(is_plausible(hertz))`, on any nonzero rate outside the
 band.
 
+Region: 1 src/counter_frequency.rs - sha256:bd022e923b4f5069bac7d47a38a8a7e3e46124f48211ba378b709400f2072709
+
 diff --git a/src/counter_frequency.rs b/src/counter_frequency.rs
 --- a/src/counter_frequency.rs
 +++ b/src/counter_frequency.rs
-@@ -159,7 +159,7 @@ pub const PAGE_VIRTUAL_ADDRESS: u64 = if cfg!(target_arch = "x86_64") {
+@@ -162,7 +162,7 @@
  /// assert!(matches!(build_page(1), Err(BuildPageError::OutsideBand { hertz: 1, .. })));
  /// ```
  pub const fn build_page(hertz: u64) -> Result<[u8; PAGE_CONTENT_BYTES], BuildPageError> {

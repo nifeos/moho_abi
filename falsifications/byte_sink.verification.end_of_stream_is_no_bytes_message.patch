@@ -6,6 +6,8 @@ an empty bytes message and a sink cannot tell the writer is finished.
 Expected to fail: the harness's claim that `end_of_stream()` differs from
 `first_word(Operation::BYTES, n)`; Kani reports it failing at a count of 0.
 
+Region: 1 src/byte_sink.rs end_of_stream sha256:84a597f424b1d6839ab4f717349c530dec947430b3b98a24005a2923b0a6451d
+
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
 +++ b/src/byte_sink.rs

@@ -4,6 +4,8 @@ The defect: `Band::window` builds a window off a page instead of stopping on it.
 
 Expected to fail: the harness's `refused_inputs_never_reach_here` loop is reached, an unwinding failure, for a window off a page.
 
+Region: 1 src/layout.rs Band::window sha256:24b172f287c33d8617a6c9705a44fd4b1ff0ac6b51138ac8dc909014a10379a6
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

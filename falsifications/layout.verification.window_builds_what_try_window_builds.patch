@@ -4,6 +4,8 @@ The defect: `Band::window` returns the window it checked widened by one page.
 
 Expected to fail: the harness's `assert_eq!(band.window(start, bytes), built)`, for every window a band holds.
 
+Region: 1 src/layout.rs Band::window sha256:13413dfeaa555e682aaa86de94fbabb22fbb3947c5b44496028b1db8cf83147d
+
 diff --git a/src/layout.rs b/src/layout.rs
 --- a/src/layout.rs
 +++ b/src/layout.rs

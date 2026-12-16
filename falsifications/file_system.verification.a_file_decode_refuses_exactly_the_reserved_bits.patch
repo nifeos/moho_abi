@@ -4,6 +4,8 @@ The defect: `Request::decode` reserves only the low 16 bits of the length field 
 
 Expected to fail: the `ReservedBitsSet` assertion, for a verb with no length and only bit 16 of the first word set.
 
+Region: 1 src/file_system.rs RESERVED_WITHOUT_LENGTH_BITS sha256:063578c4f820d3d8202775ea553ff7b6189e06d7eb3af88c4f24611d5a0aac1a
+
 diff --git a/src/file_system.rs b/src/file_system.rs
 --- a/src/file_system.rs
 +++ b/src/file_system.rs

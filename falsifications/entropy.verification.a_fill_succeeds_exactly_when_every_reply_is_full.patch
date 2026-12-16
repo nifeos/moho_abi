@@ -8,10 +8,12 @@ Expected to fail: the harness's match on the result, which meets `Ok` where one 
 and the closure's check of each asked count against what remains, which the accepted short reply
 leaves behind.
 
+Region: 1 src/entropy.rs fill_with sha256:682b7d3130d66d76096a3d357937190dc46e3a065918f2e18353aca5ee2ce3fb
+
 diff --git a/src/entropy.rs b/src/entropy.rs
 --- a/src/entropy.rs
 +++ b/src/entropy.rs
-@@ -746,7 +746,7 @@
+@@ -762,7 +762,7 @@
                  code: first_reply_word,
              });
          };

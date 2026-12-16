@@ -7,11 +7,13 @@ the whole word, so a driver of interface 2 could address what the device puts be
 Expected to fail: the harness's `assert!(listed && fits)`, on a class request whose `wIndex` has a
 high byte set.
 
+Region: 1 src/universal_serial_bus_transfer.rs ControlTransfer::admit sha256:e815bf472dc8b911b17bd590bee39c349a5d0da5c71b0bfce645969dfedc2572
+
 diff --git a/src/universal_serial_bus_transfer.rs b/src/universal_serial_bus_transfer.rs
 index 1bbd13c..d8533a6 100644
 --- a/src/universal_serial_bus_transfer.rs
 +++ b/src/universal_serial_bus_transfer.rs
-@@ -1245,7 +1245,7 @@ impl ControlTransfer {
+@@ -1201,7 +1201,7 @@
          };
          let recipient = request_type & 0x1f;
          let index = setup.index;
