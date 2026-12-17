@@ -5,8 +5,6 @@
 
 use super::*;
 
-use super::*;
-
 /// A page of any 64 words.
 fn any_words() -> [u64; PAGE_WORDS] {
     kani::any()
