@@ -46,6 +46,15 @@ The [README](../README.md#bugs) links to this list.
 - `counter_frequency`: the page carries one number for the life of a process, so it cannot express
   a counter whose rate changes, and a later, better number cannot reach a process that has read it.
 - `counter_frequency`: a process with no mapping at the fixed address faults when it reads the page.
+- `machine_statistics`: the words are not consistent with each other, and no sequence counter lets
+  a reader detect a torn read.
+- `machine_statistics`: busy time is not split into user and system time.
+- `machine_statistics`: a sample's age is bounded by the writer's tick and not by the page: a
+  counter the writer publishes once per tick is up to one tick old, and a parked cpu keeps its last
+  sample.
+- `machine_statistics`: the line count is fixed at `PROCESSOR_LINES`; a machine with more cpus does
+  not fit.
+- `machine_statistics`: there is no swap, page-cache or block I/O counter.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
 - `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.

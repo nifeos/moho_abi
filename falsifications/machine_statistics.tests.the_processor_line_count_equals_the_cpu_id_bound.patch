@@ -1,0 +1,26 @@
+Falsifies `moho_abi::machine_statistics::tests::the_processor_line_count_equals_the_cpu_id_bound`.
+
+The defect: the processor-line count moves to nine while `crate::current_cpu::CPU_ID_BOUND`
+stays at eight, and the compile-time assertion that ties them is gone. With the assertion in
+place the same change to the constant fails the build, which a test sweep cannot replay (it
+counts a build failure as no result), so the patch removes the assertion to let the test itself
+run. The page then has a line count its writer and readers could disagree on.
+
+Expected to fail: the test's `assert_eq!(PROCESSOR_LINES, crate::current_cpu::CPU_ID_BOUND)`.
+
+--- a/src/machine_statistics.rs
++++ b/src/machine_statistics.rs
+@@ -56,12 +56,7 @@
+ /// [`MAGIC`] digit and [`VERSION`] move in the same change, and only then does this constant
+ /// follow. A kernel and a reader that agree on the identity values therefore cannot disagree on the
+ /// layout, because the bound moves only together with the version a reader checks.
+-pub const PROCESSOR_LINES: usize = 8;
+-
+-const _: () = assert!(
+-    PROCESSOR_LINES == crate::current_cpu::CPU_ID_BOUND,
+-    "the processor-line count moved with the CPU id bound: bump VERSION and re-mint MAGIC first"
+-);
++pub const PROCESSOR_LINES: usize = 9;
+ 
+ /// The page's first word: what tells a prepared page from a frame nobody has written.
+ pub const MAGIC: [u8; 8] = *b"MACHSTA1";

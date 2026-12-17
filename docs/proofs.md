@@ -298,3 +298,17 @@ from the crate's code:
 No proof covers what a driver does with a request in its state, such as answering `Busy` to a
 second holder or `BadState` to a write a stopped ring cannot hold: the driver that holds the state
 does that.
+
+## `machine_statistics`
+
+The machine statistics page is machine-checked by Kani harnesses in
+`src/machine_statistics/verification.rs`:
+
+- over every page of 72 words, `Snapshot::from_words` refuses exactly when the magic word differs,
+  as `OtherVersion` exactly when only its version digit does, and otherwise copies every header
+  field and every cpu field from its word;
+- every accessor of an admitted page returns without panicking, and the byte totals saturate;
+- a header from `build_header` followed by zeroes reads back as an empty page.
+
+No proof covers the caller's promise that the pointer names a mapped page, or that the page at
+`PAGE_VIRTUAL_ADDRESS` is mapped, which Kani cannot see.

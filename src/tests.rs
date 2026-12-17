@@ -262,6 +262,8 @@ const CONTRACT_MODULES: &[&str] = &[
     "grant",
     "interfaces_note",
     "jh7110_clock_and_reset",
+    #[cfg(target_has_atomic = "64")]
+    "machine_statistics",
     "program_argument",
     "program_start",
     "socket",
@@ -272,16 +274,19 @@ const CONTRACT_MODULES: &[&str] = &[
 /// The submodules of a contract module that live in files of their own, `src/<module>/<name>.rs`,
 /// each declared in the module's file as `pub mod <name>;`. The scan reads each as a module of the
 /// contract, `<module>::<name>`, and its pins sit in the contract's own `tests.rs`.
-const CONTRACT_SUBMODULES: &[(&str, &[&str])] = &[(
-    "file_system",
-    &[
-        "directory",
-        "directory_entry",
-        "extended_attribute",
-        "verb",
-        "volume_statistics",
-    ],
-)];
+const CONTRACT_SUBMODULES: &[(&str, &[&str])] = &[
+    (
+        "file_system",
+        &[
+            "directory",
+            "directory_entry",
+            "extended_attribute",
+            "verb",
+            "volume_statistics",
+        ],
+    ),
+    ("machine_statistics", &["word"]),
+];
 
 /// Every interface this crate holds, by module, with its id: the system call surface first, then
 /// each contract module.
@@ -305,6 +310,11 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     (
         "jh7110_clock_and_reset",
         crate::jh7110_clock_and_reset::INTERFACE_ID,
+    ),
+    #[cfg(target_has_atomic = "64")]
+    (
+        "machine_statistics",
+        crate::machine_statistics::INTERFACE_ID,
     ),
     ("program_argument", crate::program_argument::INTERFACE_ID),
     ("program_start", crate::program_start::INTERFACE_ID),
@@ -608,6 +618,8 @@ const MODULES: &[&str] = &[
     "interrupt",
     "jh7110_clock_and_reset",
     "layout",
+    #[cfg(target_has_atomic = "64")]
+    "machine_statistics",
     "memory_region",
     "notification",
     "object_type",
@@ -636,7 +648,7 @@ const MODULES: &[&str] = &[
 ];
 
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
-/// declares `clock` and `current_cpu` with.
+/// declares `clock`, `current_cpu` and `machine_statistics` with.
 #[test]
 #[cfg_attr(
     miri,
@@ -658,16 +670,25 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
             .contains("#[cfg(target_has_atomic = \"64\")]\npub mod current_cpu;"),
         "lib.rs declares current_cpu under another condition than these lists"
     );
+    assert!(
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+            .unwrap()
+            .contains("#[cfg(target_has_atomic = \"64\")]\npub mod machine_statistics;"),
+        "lib.rs declares machine_statistics under another condition than these lists"
+    );
 }
 
 /// The modules whose source is in `src/` but which this target does not build, each under the
-/// same condition its declaration in `lib.rs` carries: `clock` and `current_cpu` need 64-bit atomics. They are left
-/// out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
+/// same condition its declaration in `lib.rs` carries: `clock`, `current_cpu` and
+/// `machine_statistics` need 64-bit atomics. They are left out of [`MODULES`] here, and
+/// [`every_source_file_is_counted`] accepts their files instead.
 const UNBUILT_MODULES: &[&str] = &[
     #[cfg(not(target_has_atomic = "64"))]
     "clock",
     #[cfg(not(target_has_atomic = "64"))]
     "current_cpu",
+    #[cfg(not(target_has_atomic = "64"))]
+    "machine_statistics",
 ];
 
 /// A contract module's public constants that hold no number of the page: a value built from the
@@ -727,6 +748,8 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "grant" => crate::grant::tests::PINS,
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "jh7110_clock_and_reset" => crate::jh7110_clock_and_reset::tests::PINS,
+        #[cfg(target_has_atomic = "64")]
+        "machine_statistics" => crate::machine_statistics::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         "program_start" => crate::program_start::tests::PINS,
         "socket" => crate::socket::tests::PINS,
@@ -856,10 +879,10 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    // The clock's 24 numbers and the current-CPU page's 5 are read only where those modules are
-    // built.
+    // The clock's 24 numbers, the current-CPU page's 5 and the machine statistics page's 19 are
+    // read only where those modules are built.
     let floor = if cfg!(target_has_atomic = "64") {
-        260
+        279
     } else {
         231
     };
