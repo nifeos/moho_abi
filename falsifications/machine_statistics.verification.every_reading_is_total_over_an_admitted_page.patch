@@ -10,7 +10,7 @@ total frames and frame size overflow when multiplied.
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -310,7 +310,7 @@
+@@ -301,7 +301,7 @@
      /// Bytes the allocator tracks.
      #[must_use]
      pub fn total_bytes(&self) -> u64 {

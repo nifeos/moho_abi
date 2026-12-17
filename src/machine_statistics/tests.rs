@@ -122,7 +122,7 @@ fn the_growth_slots_are_ignored() {
 /// **Every accessor sums only the online cpus, and each answers its own word.** Two online
 /// cpus carry distinct values in every counter and a third, offline, carries values that would
 /// show if it were counted. Distinct non-0, non-1 values separate an accessor from a constant
-/// and from its neighbours. Found by mutation testing.
+/// and from its neighbors. Found by mutation testing.
 #[test]
 fn each_total_is_its_own_counter_summed_over_online_cpus_only() {
     let mut w = prepared();

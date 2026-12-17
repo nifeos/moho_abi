@@ -11,7 +11,7 @@ Expected to fail: the test's `assert_eq!(PROCESSOR_LINES, crate::current_cpu::CP
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -56,12 +56,7 @@
+@@ -47,12 +47,7 @@
  /// [`MAGIC`] digit and [`VERSION`] move in the same change, and only then does this constant
  /// follow. A kernel and a reader that agree on the identity values therefore cannot disagree on the
  /// layout, because the bound moves only together with the version a reader checks.

@@ -10,7 +10,7 @@ whose magic differs only in bytes 4 to 6.
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -236,7 +236,7 @@
+@@ -227,7 +227,7 @@
          // The magic check before any counter word is trusted: a page written by another generation
          // reads as no page at all rather than as words in the wrong places.
          let magic = words[word::header::MAGIC].to_le_bytes();
