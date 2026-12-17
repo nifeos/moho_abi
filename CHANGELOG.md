@@ -5,6 +5,10 @@ sentence beside it.
 
 ## Unreleased
 
+- Add the `machine_statistics` module, the read-only page in which a kernel keeps its machine-wide
+  counters, folded from its own crate so the kernel and every reader share this crate. It keeps its
+  interface id 4, its magic `MACHSTA1` and its version 1.0, which the crate's `VERSION` does not
+  cover. Like `clock` and `current_cpu`, it exists only where the target has 64-bit atomics.
 - `rendezvous::RECEIVE_CAPABILITY` answers a sixth word: `x5` is the sender's word 2 when the
   message carried no capability and `x4` is 0, and 0 in every other case. A plain `SEND` received
   this way kept only two of its three data words, and a death message lost its program counter; both

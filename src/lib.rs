@@ -79,7 +79,8 @@ macro_rules! pinned_value {
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
 /// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
-/// [`program_start`], [`jh7110_clock_and_reset`], or `clock` or `current_cpu` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
+/// [`program_start`], [`jh7110_clock_and_reset`], or `clock`, `current_cpu` or `machine_statistics`
+/// (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and
 /// this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -461,6 +462,9 @@ pub mod clock;
 
 #[cfg(target_has_atomic = "64")]
 pub mod current_cpu;
+
+#[cfg(target_has_atomic = "64")]
+pub mod machine_statistics;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its
 /// argument words. A call is a [`Call`](system_call::Call): the number and six words to trap with,

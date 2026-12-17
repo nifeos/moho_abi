@@ -1,0 +1,20 @@
+Falsifies `moho_abi::machine_statistics::verification::a_built_header_reads_back_as_an_empty_page`.
+
+The defect: `build_header` writes the frame size into the tick-rate word, so a reader prints
+times at the wrong rate. A host test that builds a header with the frame size equal to the tick
+rate would not see it; the harness takes both as arbitrary values.
+
+Expected to fail: the harness's `assert_eq!(s.tick_hertz, tick_hertz)`.
+
+diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
+--- a/src/machine_statistics.rs
++++ b/src/machine_statistics.rs
+@@ -111,7 +111,7 @@
+     let mut line = [0u64; word::LINE_WORDS];
+     line[word::header::MAGIC] = u64::from_le_bytes(MAGIC);
+     line[word::header::FRAME_BYTES] = frame_size_bytes;
+-    line[word::header::TICK_HERTZ] = tick_hertz;
++    line[word::header::TICK_HERTZ] = frame_size_bytes;
+     line
+ }
+ 
