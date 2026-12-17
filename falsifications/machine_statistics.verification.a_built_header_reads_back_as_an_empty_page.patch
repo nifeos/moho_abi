@@ -6,6 +6,7 @@ rate would not see it; the harness takes both as arbitrary values.
 
 Expected to fail: the harness's `assert_eq!(s.tick_hertz, tick_hertz)`.
 
+diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
 @@ -120,7 +120,7 @@

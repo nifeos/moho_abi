@@ -1,6 +1,6 @@
 //! **Word indices into the page.** The header line and each cpu line have their own namespaces: the
-//! header's indices are absolute and live in [`header`], and a cpu line's offsets are relative to
-//! the line's first word and live in [`line`]. A cpu word is `cpu(id) + line::OFFSET`. The two
+//! header's indices are absolute and live in `header`, and a cpu line's offsets are relative to
+//! the line's first word and live in `line`. A cpu word is `cpu(id) + line::OFFSET`. The two
 //! submodules keep an absolute index and a relative offset from sharing a type-compatible
 //! spelling, so `words[line::ONLINE]` is a visible mistake.
 
@@ -30,7 +30,7 @@ pub mod header {
     pub const FREE_FRAMES: usize = 4;
 }
 
-/// **Offsets into one cpu's line**, added to [`cpu`](super::cpu)`(id)`.
+/// **Offsets into one cpu's line**, added to [`cpu`]`(id)`.
 pub mod line {
     /// 1 once the cpu has taken a tick. A cpu never seen stays 0.
     pub const ONLINE: usize = 0;

@@ -8,6 +8,7 @@ run. The page then has a line count its writer and readers could disagree on.
 
 Expected to fail: the test's `assert_eq!(PROCESSOR_LINES, crate::current_cpu::CPU_ID_BOUND)`.
 
+diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
 @@ -56,12 +56,7 @@

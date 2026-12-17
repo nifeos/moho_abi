@@ -7,6 +7,7 @@ release build). Real pages carry small numbers, so no host test with honest valu
 Expected to fail: the multiplication overflow check in `total_bytes`, on any admitted page whose
 total frames and frame size overflow when multiplied.
 
+diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
 @@ -310,7 +310,7 @@
