@@ -53,6 +53,19 @@ The [README](../README.md#bugs) links to this list.
   publishes once per tick is up to one tick old, and a parked cpu keeps its last sample.
 - `machine_statistics`: a machine with more cpus than `PROCESSOR_LINES` does not fit.
 - `machine_statistics`: there is no swap, page-cache or block I/O counter.
+- `domain_name_resolution`: a grant lasts until the spawner sends `OPERATION_FORGET`, and at most
+  `MAXIMUM_GRANTS` (8) are in force at once. Each badge keeps its window while it holds a grant.
+- `domain_name_resolution`: one zone per badge. Two unrelated domains need two badges, or their
+  common parent.
+- `domain_name_resolution`: a grant message carries eight bytes of zone text, so a 253-byte zone
+  crosses in 32 messages, once per client.
+- `domain_name_resolution`: the grant applies to the name asked, not to the alias chain its answer
+  follows.
+- `domain_name_resolution`: contract-layout rulings 03c (typed operation words), 03d (a
+  `service_error` `Code` in a refusal) and 03e (a fallible reader) are follow-up work here: the
+  operations and statuses stay plain words, a refusal stays a status with a `refusal` detail, and
+  no reader fails. The architect waived ruling 03b's wait for this fold with nifeos/nife#5017 on
+  2026-12-18.
 - `rendezvous::RECEIVE`: `x0` is the sender's own word, so a negative word equal to an `Error` code reads as that error.
 - `rendezvous::RECEIVE_CAPABILITY`: a delegation passes the `NO_CAPABILITY` guard.
 - `rendezvous::REAP`: `NotPermitted` has a second, unmeasured cause.

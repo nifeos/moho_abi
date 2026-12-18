@@ -17,3 +17,8 @@ jobs:
   # whose models need a preemption bound passes `loom-max-preemptions: <n>` under `with:`.
   proofs:
     uses: partsfoundry/crate-workflows/.github/workflows/proofs.yml@13e25d7cebf4815b1820d3419ab2f412b979ee58 # v30
+    with:
+      # The two domain_name_resolution harnesses each take close to a job's budget, so
+      # `.github/kani-harness-apart` proves them one to a shard and the ordinary batch takes the
+      # other half of the harnesses.
+      kani-shards: 2

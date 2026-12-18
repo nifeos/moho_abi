@@ -10,10 +10,12 @@ system call numbers, the method number of every operation on every kind of capab
 codes, the rights bits, the shapes of the replies and the user address-space layout. It also holds
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
-the wall-clock page, the entropy service, the counter frequency page, the machine statistics page,
-the grant declarations, the interfaces note and the terminal.
-The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk, and the block and file protocols. The
-crate is `no_std` with no runtime dependencies, and carries constants, a handful of `const fn`
+the wall-clock page, the entropy service, the counter frequency page, the machine statistics page.
+The name resolution contract, the grant declarations, the interfaces note and the terminal follow.
+The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk and
+the block and file protocols. The crate is `no_std`: its core has no runtime dependencies, and the
+default `domain_name_resolution` module depends on `domain_name_stub_resolver`. It carries
+constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
 
@@ -132,6 +134,16 @@ definition, so a number cannot mean two things on the two sides of the system ca
   It keeps its own `INTERFACE_ID` (4) and `VERSION` (1.0), which cover the layout and the fixed
   address and which the crate's `VERSION` does not cover. It exists only where the target has
   64-bit atomics.
+- `domain_name_resolution` is the contract between a confined name resolver, the program that
+  spawns it and the clients that ask it for Internet Protocol version 4 (IPv4) addresses. The
+  spawner grants each client a zone, a client attaches one page and writes a host name into it, and
+  the resolver answers only for names inside that zone. `Grants` holds the zones, `grant_messages`
+  builds the grant words, `Outcome` decodes a reply, and `is_canonical_zone` checks the strict
+  spelling a declaration may use. It keeps its own `INTERFACE_ID` (11) and `VERSION` (1.0), which
+  the crate's `VERSION` does not cover. The module is on by default through the
+  `domain_name_resolution` feature, and its one dependency is `domain_name_stub_resolver`, whose
+  `Name` a zone is. [docs/domain-name-resolution.md](docs/domain-name-resolution.md) has the
+  sequence, the page and the reply.
 - `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
   the slot numbers say where the program finds each capability its spawner endows it with. A
   spawner endows from a manifest, a command-line planner checks a line against one, and the
@@ -186,6 +198,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `socket` | the socket protocol's words, port grants and shared frame |
 | `program_start` | how a program starts |
 | `machine_statistics` | with 64-bit atomics only, the machine statistics page: its layout and address, `build_header`, `Snapshot`, `Cpu`, `atomic_word`, `word` and their errors |
+| `domain_name_resolution` | the name resolution contract: `Grants`, `grant_messages`, the resolve and control words, `Outcome`, the page layout and the resolver's start words |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -210,11 +223,13 @@ every module with a `verification.rs`, and loom models check the orderings of `c
 covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All 105 harnesses finish in about twenty minutes on a shared 80-core host.
+`cargo kani`. All 108 harnesses finish in about twenty minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
-six minutes each, and the second sets the peak memory of about 6.3 gigabytes. One harness runs alone with
+six minutes each, and the second sets the peak memory of about 6.3 gigabytes. The name resolution
+contract's two harnesses in `.github/kani-harness-apart` prove one to a shard, so two proof jobs run
+them apart from the rest. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 105 successfully verified harnesses, 0 failures, 105 total.` as its last line.
+A passing run prints `Complete - 108 successfully verified harnesses, 0 failures, 108 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -238,7 +253,9 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 
 The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
 walkers over a directory listing, an attribute listing and an attribute store, and the store's
-edits. It is a workspace of its own that `cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
+edits. So do the interfaces note's decoder, the USB transfer words, the audio output words, and the
+resolver's grant table over arbitrary control messages. It is a workspace of its own that
+`cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
 they start from:
 
 ```sh

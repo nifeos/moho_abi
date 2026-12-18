@@ -312,3 +312,24 @@ The machine statistics page is machine-checked by Kani harnesses in
 
 No proof covers the caller's promise that the pointer names a mapped page, or that the page at
 `PAGE_VIRTUAL_ADDRESS` is mapped, which Kani cannot see.
+
+## `domain_name_resolution`
+
+Kani harnesses in `src/domain_name_resolution/verification.rs` check the name resolution
+contract's grant table:
+
+- `the_grant_table_grants_only_what_it_said` takes the table from empty through any run of two
+  control messages of free words, with the text validation and the zone parse stubbed, and proves
+  that no run panics, that a badge holds a grant only after a message said `Granted`, that a
+  re-grant withdraws the old zone at its first piece, that a badge's window never moves while it
+  holds a grant, and that a message leaves every other badge as it was;
+- `the_one_message_zone_parses_or_is_refused` takes one message that carries a whole zone of up to
+  eight bytes, its parse stubbed the same way, and proves that it is a grant or a refusal and that
+  `check` answers `NoGrant` for every badge with no grant.
+
+No proof covers the network or what the resolver does with an answer: the harnesses stop at the
+grant table. `domain_name_stub_resolver` proves the real name parse
+(`the_dotted_parse_accepts_exactly_names`): on any text of up to five bytes it accepts exactly the
+names and spells them as written. Each harness has a falsification patch in `falsifications/`: the
+first removes the withdrawal, the second leaves a granted zone incomplete, and each must make its
+harness fail.

@@ -256,6 +256,8 @@ const CONTRACT_MODULES: &[&str] = &[
     "counter_frequency",
     #[cfg(target_has_atomic = "64")]
     "current_cpu",
+    #[cfg(feature = "domain_name_resolution")]
+    "domain_name_resolution",
     "entropy",
     "environment",
     "file_system",
@@ -302,6 +304,11 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
     ("current_cpu", crate::current_cpu::INTERFACE_ID),
+    #[cfg(feature = "domain_name_resolution")]
+    (
+        "domain_name_resolution",
+        crate::domain_name_resolution::INTERFACE_ID,
+    ),
     ("entropy", crate::entropy::INTERFACE_ID),
     ("environment", crate::environment::INTERFACE_ID),
     ("file_system", crate::file_system::INTERFACE_ID),
@@ -609,6 +616,8 @@ const MODULES: &[&str] = &[
     #[cfg(target_has_atomic = "64")]
     "current_cpu",
     "cycle_counter",
+    #[cfg(feature = "domain_name_resolution")]
+    "domain_name_resolution",
     "entropy",
     "environment",
     "fault",
@@ -648,7 +657,8 @@ const MODULES: &[&str] = &[
 ];
 
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
-/// declares `clock`, `current_cpu` and `machine_statistics` with.
+/// declares `clock`, `current_cpu` and `machine_statistics` with (64-bit atomics), and
+/// `domain_name_resolution` with (its feature).
 #[test]
 #[cfg_attr(
     miri,
@@ -676,17 +686,28 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
             .contains("#[cfg(target_has_atomic = \"64\")]\npub mod machine_statistics;"),
         "lib.rs declares machine_statistics under another condition than these lists"
     );
+    assert!(
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+            .unwrap()
+            .contains(
+                "#[cfg(feature = \"domain_name_resolution\")]\npub mod domain_name_resolution;"
+            ),
+        "lib.rs declares domain_name_resolution under another condition than these lists"
+    );
 }
 
 /// The modules whose source is in `src/` but which this target does not build, each under the
 /// same condition its declaration in `lib.rs` carries: `clock`, `current_cpu` and
-/// `machine_statistics` need 64-bit atomics. They are left out of [`MODULES`] here, and
-/// [`every_source_file_is_counted`] accepts their files instead.
+/// `machine_statistics` need 64-bit atomics, and `domain_name_resolution` needs its feature. They
+/// are left out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files
+/// instead.
 const UNBUILT_MODULES: &[&str] = &[
     #[cfg(not(target_has_atomic = "64"))]
     "clock",
     #[cfg(not(target_has_atomic = "64"))]
     "current_cpu",
+    #[cfg(not(feature = "domain_name_resolution"))]
+    "domain_name_resolution",
     #[cfg(not(target_has_atomic = "64"))]
     "machine_statistics",
 ];
@@ -742,6 +763,8 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "counter_frequency" => crate::counter_frequency::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "current_cpu" => crate::current_cpu::tests::PINS,
+        #[cfg(feature = "domain_name_resolution")]
+        "domain_name_resolution" => crate::domain_name_resolution::tests::PINS,
         "entropy" => crate::entropy::tests::PINS,
         "environment" => crate::environment::tests::PINS,
         "file_system" => crate::file_system::tests::PINS,
@@ -879,9 +902,15 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    // The clock's 24 numbers, the current-CPU page's 5 and the machine statistics page's 19 are
-    // read only where those modules are built.
-    let floor = if cfg!(target_has_atomic = "64") {
+    // The clock's 24 numbers, the current-CPU page's 5, the machine statistics page's 19 and the
+    // name resolution contract's 40 are read only where those modules are built.
+    let floor = if cfg!(feature = "domain_name_resolution") {
+        if cfg!(target_has_atomic = "64") {
+            319
+        } else {
+            271
+        }
+    } else if cfg!(target_has_atomic = "64") {
         279
     } else {
         231
