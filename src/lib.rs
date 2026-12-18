@@ -439,6 +439,7 @@ macro_rules! carry_interfaces {
     };
 }
 
+#[cfg(feature = "domain_name_resolution")]
 /// Carry this manifest in the program's own bytes: one line at module scope, any constant
 /// `moho_abi::grant::Manifest`, and optionally its resolver zones, sorted, `""` for the root
 /// ([`crate::capability_manifest_note::ZonedNote`]). It places one [`crate::capability_manifest_note::Note`] in the program's note section, which the program's
@@ -538,6 +539,7 @@ macro_rules! carry {
     };
 }
 
+#[cfg(feature = "domain_name_resolution")]
 /// **Declare that this file server enforces subtree grants through `scope`.** One line at module
 /// scope in the server's root, beside nothing else: a server carries no [`crate::grant::Manifest`]. It places one
 /// [`crate::capability_manifest_note::SubtreeGrantsNote`] in the same note section and `PT_NOTE` a manifest uses.
@@ -566,6 +568,7 @@ macro_rules! carry_subtree_grants {
     };
 }
 
+#[cfg(feature = "domain_name_resolution")]
 /// **Declare the owner-granted fields this program asks for**, beside its manifest note. One line
 /// at module scope, for a manifest with at least one of `reboot`, `sync`, `installer`, `catalog`,
 /// `index_store`, `activation_directory` or `console_input` set. A program that asks for none

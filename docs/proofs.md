@@ -342,8 +342,9 @@ encoders and decoders:
 - `a_decoded_manifest_encodes_back_to_its_bytes` takes any 56-byte descriptor and proves that, when
   `decode` accepts it, `encode` of the manifest gives those bytes back. Its 57-step unwind covers
   the byte-by-byte comparison.
-- `an_encoded_manifest_decodes_to_itself` builds any manifest the type allows, field by field, and
-  proves that `decode` of its encoding returns the same manifest.
+- `an_encoded_manifest_decodes_to_itself` builds any manifest a version 1 descriptor can spell (with
+  the owner-granted fields unset), field by field, and proves that `decode` of its encoding returns
+  the same manifest. The owner-granted fields travel in the separate `OWNER_GRANTS` note.
 - `an_inverted_memory_grant_does_not_encode` proves that `encode` panics on a required memory grant
   whose minimum exceeds its maximum, so a program cannot build a note its reader refuses.
 - `decode_never_panics` proves that `decode` returns for every input of up to 57 bytes, one past

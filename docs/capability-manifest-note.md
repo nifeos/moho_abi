@@ -168,8 +168,9 @@ type `OWNER_GRANTS` to `decode_owner_grants`, whose fields merge into the manife
 Kani, a model checker for Rust, proves these over every input in its bound:
 
 - Whatever `decode` accepts as a version 1 descriptor, `encode` spells back byte for byte.
-- Whatever `encode` builds from any manifest the type allows, `decode` reads back as the same
-  manifest.
+- Whatever `encode` builds from any manifest a version 1 descriptor can spell (with the
+  owner-granted fields unset), `decode` reads back as the same manifest. The owner-granted fields
+  travel in the separate `OWNER_GRANTS` note.
 - `encode` refuses a memory grant whose minimum is above its maximum.
 - `decode` never panics on any input up to one byte past version 1's length, nor `decode`, `zones`
   and `asks_service` through a version 2 or 3 descriptor of six zone layouts, at every length up to

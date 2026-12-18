@@ -18,7 +18,7 @@ jobs:
   proofs:
     uses: partsfoundry/crate-workflows/.github/workflows/proofs.yml@13e25d7cebf4815b1820d3419ab2f412b979ee58 # v30
     with:
-      # The three slowest harnesses each take minutes, so `.github/kani-harness-apart` proves them one
-      # to a shard and `.github/kani-harness-seconds` balances the rest of the harnesses over three
-      # shards.
+      # The three harnesses named in `.github/kani-harness-apart` each take minutes, so that file
+      # proves them one to a shard and `.github/kani-harness-seconds` balances the rest of the
+      # harnesses over three shards.
       kani-shards: 3
