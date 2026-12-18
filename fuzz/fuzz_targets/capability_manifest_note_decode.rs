@@ -11,7 +11,7 @@
 //! What this adds over the proofs. Kani proves `decode` total and proves `a_decoded_manifest_
 //! encodes_back_to_its_bytes`, but only up to 57 bytes, which ends at the zone count byte. The
 //! version 2 and 3 walk (`check_zones`, `check_serviced`, then `zones` and `asks_service`) is past
-//! that bound. `decode_subtree_grants_never_panics` stops at 8 bytes, and
+//! that bound. `decode_subtree_grants_never_panics` stops at one past its 8 bytes, and
 //! `a_decoded_verb_table_finds_each_verb` checks one- and two-byte verbs, so the fuzzer covers
 //! longer zone walks, `decode_verbs` totality, and longer verbs. The committed seeds are encoded
 //! valid manifests of every version, and the mutator below builds more, so the fuzzer starts inside

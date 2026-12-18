@@ -47,3 +47,5 @@ src/domain_name_resolution.rs: replace | with ^ in control_word (3 mutants) # th
 src/domain_name_resolution.rs: replace | with ^ in endowment::port_and_transport # the port fills bits 15:0 and the transport bits 31:16, so `|` and `^` build the same word
 src/capability_manifest_note.rs: replace Scope::word -> u32 with 1 # Scope has one variant and its arm is already 1, so the mutant is the original function
 src/capability_manifest_note.rs: replace < with <= in is_before # three mutants share this key; the two in the while condition are killed by a_shorter_prefix_sorts_first, and the third, return a[i] < b[i], runs only when a[i] != b[i], where < and <= agree
+src/capability_manifest_note.rs: replace += with *= in put8 # i *= 1 from zero never advances, so the loop never ends; no test can bound a loop in the code under test
+src/capability_manifest_note.rs: replace += with *= in encode (2 mutants) # both i += 1 loops start at zero and never advance under the mutation; no test can bound a loop in the code under test

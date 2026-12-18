@@ -77,9 +77,9 @@
 //! [`MAXIMUM_ZONE_BYTES`]; 0 is the root zone |
 //!
 //! The descriptor ends with the last zone, so `descsz` need not be a multiple of four; [`ZonedNote`]
-//! pads after it. **One request is still one encoding**: a manifest that asks for no zone is
-//! version 1, so a version 2 count of 0 is refused, and the zones are canonical ([`zones`] says
-//! how). Zones are what the program asks for; the owner grants them at install, one zone to each
+//! pads after it. **Within version 2, one request has one spelling**: a manifest that asks for no
+//! zone is refused, because version 1 (and version 3 with service byte 0) spells it, and the zones
+//! are canonical ([`zones`] says how). Zones are what the program asks for; the owner grants them at install, one zone to each
 //! badge the resolver hands out, and nothing here grants anything.
 //!
 //! # The descriptor, version 3: the service ask

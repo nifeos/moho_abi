@@ -534,9 +534,9 @@ fn put4_writes_four_bytes_forward_and_nothing_else() {
 
 /// **A version 2 descriptor has one reading**: it
 /// decodes to the manifest its first 56 bytes spell, its zones come back in order, and each way
-/// a second spelling of the same ask could arise is refused: no zones (that is version 1),
-/// unsorted or repeated zones, uppercase, an end or doubled dot, more than eight, or a byte past
-/// the last zone.
+/// a second spelling of the same ask could arise is refused: no zones (version 1, and version 3
+/// with service byte 0, spell it), unsorted or repeated zones, uppercase, an end or doubled dot,
+/// more than eight, or a byte past the last zone.
 #[test]
 fn a_zoned_descriptor_has_one_encoding() {
     use std::vec::Vec;

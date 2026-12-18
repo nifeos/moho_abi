@@ -51,9 +51,9 @@ Version 2 (`ZONED_VERSION`) is version 1's 56 bytes with `2` in the version word
 zones the program asks for: a count from 1 to `MAXIMUM_ZONES` (8), then each zone as a length byte
 and that many bytes of dotted lowercase American Standard Code for Information Interchange (ASCII)
 text, at most `MAXIMUM_ZONE_BYTES` (253). A length of 0 is the root zone. The caller passes the
-zones sorted, each once; the encoder asserts that order and refuses any other, so one request has
-one spelling, and a manifest that asks for no zone is version 1, never a version 2 with a count of
-0.
+zones sorted, each once; the encoder asserts that order and refuses any other. Within version 2,
+one request has one spelling: a manifest that asks for no zone is refused, because version 1 (and
+version 3 with service byte 0) spells it.
 
 Version 3 (`SERVICED_VERSION`) is version 2's layout with the count allowed to be 0 and one more
 byte after the zones: `1` when the program asks to run as a service, else `0`. It exists beside
