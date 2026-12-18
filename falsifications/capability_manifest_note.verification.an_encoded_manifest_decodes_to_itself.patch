@@ -1,0 +1,21 @@
+Falsifies `moho_abi::capability_manifest_note::verification::an_encoded_manifest_decodes_to_itself`.
+
+The defect: `encode` forgets the byte that says whether a program writes while it reads its
+input. The descriptor still decodes, to a manifest that differs from the one the program declared,
+so the reader would grant something other than what was asked.
+
+Expected to fail: the assertion that `decode` of the encoded manifest is the manifest again.
+
+Region: 1 src/capability_manifest_note.rs - sha256:49100cfd1dba2b0c654673aa11e4b0890408ef99dbdd41ca4d3ce16d2433eb89
+
+diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
+--- a/src/capability_manifest_note.rs
++++ b/src/capability_manifest_note.rs
+@@ -348,7 +348,6 @@
+     } = m.input
+     {
+         out[INPUT] = 1;
+-        out[WRITES_WHILE_READING] = writes_while_reading as u8;
+     }
+     out[REPORTS] = m.reports as u8;
+     out[INTERRUPTIBLE] = m.interruptible as u8;

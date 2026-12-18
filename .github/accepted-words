@@ -4,3 +4,5 @@
 #
 # lba  the specifications and every reader say LBA
 unix  the Unix epoch is the name the POSIX and C standards and every reader use
+reboot  the authority a manifest declares to restart the machine, spelled as the manifest field and the owner-grants bit spell it
+installer  the endpoint the owner's console holds, spelled as the manifest field and the owner-grants bit spell it

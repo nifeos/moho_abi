@@ -87,4 +87,11 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "capability_manifest_note_decode"
+path = "fuzz_targets/capability_manifest_note_decode.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]

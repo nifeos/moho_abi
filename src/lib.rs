@@ -79,8 +79,8 @@ macro_rules! pinned_value {
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
 /// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
-/// [`program_start`], [`jh7110_clock_and_reset`], `domain_name_resolution` (present only with its
-/// feature), or `clock`, `current_cpu` or `machine_statistics` (present only on a target with
+/// [`program_start`], [`jh7110_clock_and_reset`], `capability_manifest_note` and
+/// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`, `current_cpu` or `machine_statistics` (present only on a target with
 /// 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
@@ -439,6 +439,90 @@ macro_rules! carry_interfaces {
     };
 }
 
+/// Carry this manifest in the program's own bytes: one line at module scope, any constant
+/// `moho_abi::grant::Manifest`, and optionally its resolver zones, sorted, `""` for the root
+/// ([`crate::capability_manifest_note::ZonedNote`]). It places one [`crate::capability_manifest_note::Note`] in the program's note section, which the program's
+/// linker script must keep in a `PT_NOTE`; used twice it is a duplicate symbol, and a reader should
+/// refuse a file with two manifest notes.
+///
+/// ```ignore
+/// moho_abi::carry!(MANIFEST, zones = &["example.net"]);
+/// ```
+///
+/// Name: provisional. The static it emits is `MANIFEST_NOTE`, the note's own name with no
+/// project word, so the crate can leave nife.
+#[macro_export]
+macro_rules! carry {
+    ($manifest:expr) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static MANIFEST_NOTE: $crate::capability_manifest_note::Note =
+            $crate::capability_manifest_note::Note::of(&$manifest);
+    };
+    ($manifest:expr, zones = $zones:expr) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static MANIFEST_NOTE: $crate::capability_manifest_note::ZonedNote<
+            { $crate::capability_manifest_note::zoned_note_size_bytes($zones) },
+        > = $crate::capability_manifest_note::ZonedNote::of::<
+            { $crate::capability_manifest_note::zoned_descriptor_size_bytes($zones) },
+        >(&$manifest, $zones);
+    };
+    ($manifest:expr, service = true) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static MANIFEST_NOTE: $crate::capability_manifest_note::ServicedNote<
+            { $crate::capability_manifest_note::serviced_note_size_bytes(&[]) },
+        > = $crate::capability_manifest_note::ServicedNote::of::<
+            { $crate::capability_manifest_note::serviced_descriptor_size_bytes(&[]) },
+        >(&$manifest, &[], true);
+    };
+    ($manifest:expr, zones = $zones:expr, service = true) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static MANIFEST_NOTE: $crate::capability_manifest_note::ServicedNote<
+            { $crate::capability_manifest_note::serviced_note_size_bytes($zones) },
+        > = $crate::capability_manifest_note::ServicedNote::of::<
+            { $crate::capability_manifest_note::serviced_descriptor_size_bytes($zones) },
+        >(&$manifest, $zones, true);
+    };
+}
+
+/// **Declare that this file server enforces subtree grants through `scope`.** One line at module
+/// scope in the server's root, beside nothing else: a server carries no [`crate::grant::Manifest`]. It places one
+/// [`crate::capability_manifest_note::SubtreeGrantsNote`] in the same note section and `PT_NOTE` a manifest uses.
+///
+/// Carrying it is a claim the loader acts on, so a build should hold it to account: the crate
+/// must depend on `subtree_scope`, and its package declaration must say so too.
+///
+/// Name: provisional. The static it emits is `SUBTREE_GRANTS_NOTE`, the note's own name with no
+/// project word, so the crate can leave nife.
+#[macro_export]
+macro_rules! carry_subtree_grants {
+    ($scope:expr) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static SUBTREE_GRANTS_NOTE: $crate::capability_manifest_note::SubtreeGrantsNote =
+            $crate::capability_manifest_note::SubtreeGrantsNote::of($scope);
+    };
+}
+
+/// **Declare the owner-granted fields this program asks for**, beside its manifest note. One line
+/// at module scope, for a manifest with at least one of `reboot`, `sync`, `installer`, `catalog`,
+/// `index_store`, `activation_directory` or `console_input` set. A program that asks for none
+/// carries no such note.
+///
+/// Name: provisional, minted 2026-12-17 (UTC) by lane/4830-vouched-asks.
+#[macro_export]
+macro_rules! carry_owner_grants {
+    ($manifest:expr) => {
+        #[used]
+        #[unsafe(link_section = ".note.nife.manifest")] // wire literal
+        static OWNER_GRANTS_NOTE: $crate::capability_manifest_note::OwnerGrantsNote =
+            $crate::capability_manifest_note::OwnerGrantsNote::of(&$manifest);
+    };
+}
+
 pub mod grant;
 
 pub mod blank_disk;
@@ -462,6 +546,9 @@ pub mod clock;
 
 #[cfg(target_has_atomic = "64")]
 pub mod current_cpu;
+
+#[cfg(feature = "domain_name_resolution")]
+pub mod capability_manifest_note;
 
 #[cfg(feature = "domain_name_resolution")]
 pub mod domain_name_resolution;

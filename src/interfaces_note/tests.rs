@@ -378,18 +378,21 @@ fn an_absent_entry_passes_under_both_versions() {
     }
 }
 
-/// **The section constant is the literal the macro writes.** An attribute takes only a literal,
-/// so the macro spells the section out, and this test reads the macro's source to tie the two.
+/// **The section constant is the literal the macros write.** An attribute takes only a literal,
+/// so each macro spells the section out, and this test reads their source to tie the two. Every
+/// `link_section` in the crate root carries `NOTE_SECTION`, so no macro can place a note where no
+/// reader looks, and the interfaces note's own macro is there.
 #[test]
-fn the_macro_places_the_note_in_the_section_constant() {
+fn the_macros_place_their_notes_in_the_section_constant() {
     let source = include_str!("../lib.rs");
-    let attribute = std::format!("#[unsafe(link_section = \"{NOTE_SECTION}\")]");
-    assert_eq!(source.matches(attribute.as_str()).count(), 1);
+    let attribute = std::format!("link_section = \"{NOTE_SECTION}\"");
+    assert!(source.matches(attribute.as_str()).count() >= 1);
     assert_eq!(
         source.matches("link_section = \"").count(),
-        1,
-        "the macro writes one section"
+        source.matches(attribute.as_str()).count(),
+        "every macro writes the interfaces note's section"
     );
+    assert!(source.contains("macro_rules! carry_interfaces"));
 }
 
 /// **The iterator is named, knows its length and walks from either end**, and a list walks

@@ -45,3 +45,5 @@ src/socket.rs: replace | with ^ # the breaking part fills bits 31 to 16 and the 
 src/domain_name_resolution.rs: replace | with ^ in Outcome::word (2 mutants) # the status fills bits 7:0, the detail bits 15:8 and the count bits 23:16, so `|` and `^` build the same word
 src/domain_name_resolution.rs: replace | with ^ in control_word (3 mutants) # the operation sits in bits 63:56, the offset in 55:48, the total in 47:40 and the badge in 31:0, so `|` and `^` build the same word
 src/domain_name_resolution.rs: replace | with ^ in endowment::port_and_transport # the port fills bits 15:0 and the transport bits 31:16, so `|` and `^` build the same word
+src/capability_manifest_note.rs: replace Scope::word -> u32 with 1 # Scope has one variant and its arm is already 1, so the mutant is the original function
+src/capability_manifest_note.rs: replace < with <= in is_before # three mutants share this key; the two in the while condition are killed by a_shorter_prefix_sorts_first, and the third, return a[i] < b[i], runs only when a[i] != b[i], where < and <= agree

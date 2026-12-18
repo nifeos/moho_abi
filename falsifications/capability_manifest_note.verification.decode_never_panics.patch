@@ -1,0 +1,31 @@
+Falsifies `moho_abi::capability_manifest_note::verification::decode_never_panics`.
+
+The defect: `decode` reads the version and then trusts the length. A note's descriptor size is a
+word in the file, so a hostile program can carry a four-byte descriptor that says version 1, and
+every later field read then indexes past it. `decode` checks a version 1 length in its own arm and
+slices the fixed fields after; the patch removes both.
+
+Expected to fail: an index out of bounds in `decode`.
+
+Region: 1 src/capability_manifest_note.rs decode sha256:80acfad059c05af5e792d9e9a1b792e53a7b8af5e28f2e101800b542777d1da3
+Region: 2 src/capability_manifest_note.rs decode sha256:8eea2777bb1a236e9e821ff853fc51105bc97063d162cf92ccbe483347ffff61
+
+diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
+--- a/src/capability_manifest_note.rs
++++ b/src/capability_manifest_note.rs
+@@ -443,7 +443,6 @@
+         return Err(Error::NoVersion);
+     }
+     match u32::from_le_bytes([d[0], d[1], d[2], d[3]]) {
+-        BARE_VERSION if d.len() != DESCRIPTOR_BYTES => return Err(Error::WrongLength),
+         BARE_VERSION => {}
+         ZONED_VERSION => {
+             check_zones(d)?;
+@@ -453,7 +452,6 @@
+         }
+         _ => return Err(Error::UnknownVersion),
+     }
+-    let d = d.get(..DESCRIPTOR_BYTES).ok_or(Error::WrongLength)?;
+     let program_argument = decode_program_argument(d)?;
+     let memory_grant = decode_memory_grant(d)?;
+     let file = decode_file(d)?;
