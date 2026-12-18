@@ -54,7 +54,9 @@ unstable = { stubbing = true }
 
 [dev-dependencies]
 # The tests build with every part of the interface, so the unstable parts are tested by default.
-moho_abi = { path = ".", features = ["unstable"] }
+# The self dependency drops the package's default features, so `cargo test --no-default-features`
+# tests the feature-off build rather than re-enabling `domain_name_resolution` through unification.
+moho_abi = { path = ".", default-features = false, features = ["unstable"] }
 
 # The clock page's loom models, which run only under `RUSTFLAGS="--cfg loom" cargo test`. A
 # development dependency, so no build of the crate for a user links it, with or without the flag.

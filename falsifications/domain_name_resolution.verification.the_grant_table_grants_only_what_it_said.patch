@@ -11,7 +11,7 @@ Region: 1 src/domain_name_resolution.rs Grants::control sha256:523e491e680405e0c
 diff --git a/src/domain_name_resolution.rs b/src/domain_name_resolution.rs
 --- a/src/domain_name_resolution.rs
 +++ b/src/domain_name_resolution.rs
-@@ -566,7 +566,6 @@
+@@ -567,7 +567,6 @@
              // A fresh grant, or a re-grant: the old zone stops applying now, not when the new one
              // completes, so there is never a moment where a half-sent zone is in force.
              e.badge = badge;

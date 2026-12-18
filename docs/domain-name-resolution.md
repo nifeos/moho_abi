@@ -112,9 +112,10 @@ review package marked provisional stay provisional until a names round: `MAXIMUM
 `Refusal::code`, `Refusal::from_code`, the `refusal` numbers, `network_step`, `is_known_transport`
 and `OWN_SPACE_SLOT`.
 
-The architect's 2026-11-14, 19 and 20 rulings ratified the crate name, `INTERFACE_ID`, `VERSION`,
-`NAME_OFFSET_BYTES`, `OPERATION_ATTACH_SHARED_PAGE` and `network_step::UNKNOWN_TRANSPORT`, and the
-parameter and field renames.
+The architect's 2026-11-14, 19 and 20 rulings ratified the name of the folded crate
+`domain_name_resolution_contract`, `INTERFACE_ID`, `VERSION`, `NAME_OFFSET_BYTES`,
+`OPERATION_ATTACH_SHARED_PAGE` and `network_step::UNKNOWN_TRANSPORT`, and the parameter and field
+renames.
 
 ## What the proofs cover
 

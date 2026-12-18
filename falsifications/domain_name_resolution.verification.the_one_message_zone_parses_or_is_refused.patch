@@ -11,7 +11,7 @@ Region: 1 src/domain_name_resolution.rs Grants::control sha256:ea6879911b6421941
 diff --git a/src/domain_name_resolution.rs b/src/domain_name_resolution.rs
 --- a/src/domain_name_resolution.rs
 +++ b/src/domain_name_resolution.rs
-@@ -596,7 +596,6 @@
+@@ -597,7 +597,6 @@
          match zone {
              Some(zone) => {
                  e.zone = zone;

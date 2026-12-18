@@ -27,9 +27,9 @@
 //! [`VERSION`](crate::VERSION) does not cover this module. The names the crate's review package
 //! marked provisional stay provisional until a names round, and [the
 //! contract](../docs/domain-name-resolution.md) lists them; the architect's 2026-11-14, 19 and 20
-//! rulings ratified `INTERFACE_ID`, `VERSION`, `NAME_OFFSET_BYTES`,
-//! `OPERATION_ATTACH_SHARED_PAGE` and `network_step::UNKNOWN_TRANSPORT`, and the parameter and
-//! field renames.
+//! rulings ratified the folded crate name `domain_name_resolution_contract`, `INTERFACE_ID`,
+//! `VERSION`, `NAME_OFFSET_BYTES`, `OPERATION_ATTACH_SHARED_PAGE` and
+//! `network_step::UNKNOWN_TRANSPORT`, and the parameter and field renames.
 
 //! # BUGS
 //!
@@ -94,7 +94,8 @@ const _: () = assert!(IPV4_ADDRESSES_OFFSET_BYTES + 4 * MAXIMUM_IPV4_ADDRESSES <
 /// `moho_abi::served_versions::ServedVersions::word` of the versions the resolver serves. The
 /// first word cannot carry that word: version 1's would read as `status::DENIED`. A resolver that
 /// predates the query refuses it as `BAD_REQUEST`, so a client tells the two apart by the status.
-/// The contract's rule makes an addition free, so [`VERSION`] stays 1.0.
+/// The query is part of version 1.0; under ruling 03a any change a peer can see raises the
+/// breaking part.
 pub const OPERATION_VERSION_QUERY: u64 = 0;
 /// **A client delegates its page.** A `SEND_CAPABILITY` of a writable page frame with this request
 /// word. The resolver maps it in the window its badge's grant names; a page from a badge with no

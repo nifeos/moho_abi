@@ -12,10 +12,10 @@ the contracts between programs that ride beside that boundary, each a module wit
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
 the wall-clock page, the entropy service, the counter frequency page, the machine statistics page.
 The name resolution contract, the grant declarations, the interfaces note and the terminal follow.
-The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk, the
-block and file protocols, and the name resolution contract. The
-crate is `no_std`: its core has no runtime dependencies, and the default `domain_name_resolution`
-module depends on `domain_name_stub_resolver`. It carries constants, a handful of `const fn`
+The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk and
+the block and file protocols. The crate is `no_std`: its core has no runtime dependencies, and the
+default `domain_name_resolution` module depends on `domain_name_stub_resolver`. It carries
+constants, a handful of `const fn`
 helpers, the writer and reader of each page and message, and tests. A kernel and the programs that run on it share this one
 definition, so a number cannot mean two things on the two sides of the system call boundary.
 
@@ -223,13 +223,13 @@ every module with a `verification.rs`, and loom models check the orderings of `c
 covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All 107 harnesses finish in about twenty minutes on a shared 80-core host.
+`cargo kani`. All 108 harnesses finish in about twenty minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
 six minutes each, and the second sets the peak memory of about 6.3 gigabytes. The name resolution
 contract's two harnesses in `.github/kani-harness-apart` prove one to a shard, so two proof jobs run
 them apart from the rest. One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 107 successfully verified harnesses, 0 failures, 107 total.` as its last line.
+A passing run prints `Complete - 108 successfully verified harnesses, 0 failures, 108 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
