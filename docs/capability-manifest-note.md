@@ -13,10 +13,12 @@ states its needs as a constant `moho_abi::grant::Manifest`. The `moho_abi::carry
 compiler encode that constant into the note, and a loader or a shell decodes the note before it
 grants anything. Nothing in a note grants authority: it is a request, and the reader decides.
 
-The module makes one claim, in both directions: **one manifest has exactly one encoding.** What the
-compiler accepts into a program's bytes, the reader accepts, and what the reader refuses, the
-compiler refuses. So two readers cannot disagree about what a note meant, and a program cannot ship
-a note its own readers will refuse.
+The module makes one claim, within one descriptor version: **one manifest has one encoding.** What
+the encoder of that version accepts into a program's bytes, the reader accepts, and what the reader
+refuses, the compiler refuses. A version 3 descriptor with a service byte of 0 also spells an
+unserviced manifest that version 1 or 2 spells, so uniqueness does not hold across versions; BUGS
+records that. Two readers cannot disagree about what a note of one version meant, and a program
+cannot ship a note its own readers will refuse.
 
 ## What it does
 
@@ -57,7 +59,8 @@ Version 3 (`SERVICED_VERSION`) is version 2's layout with the count allowed to b
 byte after the zones: `1` when the program asks to run as a service, else `0`. It exists beside
 version 2, not in place of it, so the notes of programs already built keep their bytes: a manifest
 that asks for zones and no service is still version 2, and its digest does not change. The service
-ask is the one thing only version 3 can say.
+ask is the one thing only version 3 can say. A version 3 descriptor with a service byte of 0 is
+accepted too, a second spelling of an unserviced manifest; BUGS records it.
 
 ### The owner-grants note
 
@@ -146,10 +149,12 @@ Carry the note in a program, with one line at module scope:
 ```rust,ignore
 moho_abi::carry!(ASKS);
 moho_abi::carry!(ASKS, zones = &["", "example.net"]);
+moho_abi::carry!(ASKS, service = true);
 moho_abi::carry!(ASKS, zones = &["example.net"], service = true);
 ```
 
-Use one of the three forms, once: a second use is a duplicate symbol. The macro places a `Note`,
+Use one form. Two calls in one module fail to compile because the static item name repeats; two
+calls in separate modules are not yet refused, and BUGS records that. The macro places a `Note`,
 `ZonedNote` or `ServicedNote` in a named section of the program's data. A program that asks for an
 owner-granted field adds `moho_abi::carry_owner_grants!(ASKS)` beside it, which places an
 `OwnerGrantsNote`. Rust emits them as ordinary data sections, so the program's linker script must
@@ -231,6 +236,10 @@ defect and the check it expects to fail.
   the cost of keeping the request inside the hashed bytes.
 - Kani's bound stops short of the longest zoned descriptor. Unit tests and fuzzing cover the zone
   walk past one zone, not a proof.
+- Version 3 with a service byte of 0 is a second accepted spelling of an unserviced manifest that
+  version 1 or 2 also spells. One encoding holds within a descriptor version, not across versions.
+- Two calls of a carry macro in one module fail to compile because the static item name repeats.
+  Two calls in separate modules both compile and emit two notes, which no reader here refuses.
 - Ruling 03a (the version becomes `1 << 16`, with every other contract) and ruling 03e (fallible
   readers as associated functions or `TryFrom`, which take up the `OwnerGrants` fields under the
   decoded-input accessor rule and move them behind accessors) are follow-up work here.

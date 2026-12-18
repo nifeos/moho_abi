@@ -443,7 +443,8 @@ macro_rules! carry_interfaces {
 /// Carry this manifest in the program's own bytes: one line at module scope, any constant
 /// `moho_abi::grant::Manifest`, and optionally its resolver zones, sorted, `""` for the root
 /// ([`crate::capability_manifest_note::ZonedNote`]). It places one [`crate::capability_manifest_note::Note`] in the program's note section, which the program's
-/// linker script must keep in a `PT_NOTE`; used twice it is a duplicate symbol, and a reader should
+/// linker script must keep in a `PT_NOTE`. Two calls in one module fail to compile because the
+/// static item name repeats; two calls in separate modules are not yet refused, and a reader should
 /// refuse a file with two manifest notes.
 //
 /// ```
@@ -482,6 +483,8 @@ macro_rules! carry_interfaces {
 /// # }
 /// ```
 //
+/// Two calls in one module fail to compile because the static item name repeats:
+///
 /// ```compile_fail
 /// # use moho_abi::grant::*;
 /// # const M: Manifest = Manifest {
@@ -547,6 +550,9 @@ macro_rules! carry {
 /// Carrying it is a claim the loader acts on, so a build should hold it to account: the crate
 /// must depend on `subtree_scope`, and its package declaration must say so too.
 ///
+/// Two calls in one module fail to compile because the static item name repeats; two calls in
+/// separate modules are not yet refused.
+///
 /// ```
 /// # // A Mach-O host refuses the section, so `cargo test` on macOS builds the example only where
 /// # // the note can exist.
@@ -573,6 +579,9 @@ macro_rules! carry_subtree_grants {
 /// at module scope, for a manifest with at least one of `reboot`, `sync`, `installer`, `catalog`,
 /// `index_store`, `activation_directory` or `console_input` set. A program that asks for none
 /// carries no such note.
+///
+/// Two calls in one module fail to compile because the static item name repeats; two calls in
+/// separate modules are not yet refused.
 //
 /// ```
 /// # use moho_abi::grant::*;

@@ -10,17 +10,19 @@
 //!
 //! What this adds over the proofs. Kani proves `decode` total and proves `a_decoded_manifest_
 //! encodes_back_to_its_bytes`, but only up to 57 bytes, which ends at the zone count byte. The
-//! version 2 and 3 walk (`check_zones`, `check_serviced`, then `zones` and `asks_service`) is past that
-//! bound, and `decode_subtree_grants` and `decode_verbs` have no harness. The committed seeds are
-//! encoded valid manifests of every version, and the mutator below builds more, so the fuzzer
-//! starts inside the zone walk rather than hoping to guess a version word and 56 canonical bytes.
+//! version 2 and 3 walk (`check_zones`, `check_serviced`, then `zones` and `asks_service`) is past
+//! that bound. `decode_subtree_grants_never_panics` stops at 8 bytes, and
+//! `a_decoded_verb_table_finds_each_verb` checks one- and two-byte verbs, so the fuzzer covers
+//! longer zone walks, `decode_verbs` totality, and longer verbs. The committed seeds are encoded
+//! valid manifests of every version, and the mutator below builds more, so the fuzzer starts inside
+//! the zone walk rather than hoping to guess a version word and 56 canonical bytes.
 
 //! # What is asserted, beyond "it returned"
 //!
-//! 1. **One manifest has exactly one encoding.** When `decode` accepts, `encode` of the manifest
-//!    (and, for version 2 and 3, the zones and the service byte the accessors report) written back
-//!    gives the input byte for byte, and decoding that gives the same manifest. The same for a
-//!    scope and a verb table.
+//! 1. **Within the version it names, an accepted descriptor has one encoding.** When `decode`
+//!    accepts, `encode` of the manifest (and, for version 2 and 3, the zones and the service byte
+//!    the accessors report) written back gives the input byte for byte, and decoding that gives the
+//!    same manifest. The same for a scope and a verb table.
 //! 2. **A refusal is whole.** When `decode` refuses, `zones` and `asks_service` refuse too.
 //! 3. **Nothing rides on a note that the owner has not granted.** An accepted manifest never holds
 //!    `reboot`, `sync`, `installer`, `catalog`, `index_store`, `activation_directory` or
@@ -124,7 +126,7 @@ fn manifest(d: &[u8]) {
         }
         other => panic!("decode accepted version {other}"),
     }
-    assert_eq!(again, d, "one manifest, one encoding");
+    assert_eq!(again, d, "one manifest, one encoding within its version");
     assert_eq!(decode(&again), Ok(m));
 
     // Property 5: a descriptor is its exact length, whatever the version.

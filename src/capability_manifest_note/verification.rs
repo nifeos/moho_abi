@@ -1,8 +1,8 @@
 //! **Machine-checked proofs (Kani) of `moho_abi::capability_manifest_note`'s manifest
-//! descriptor**: whatever `decode` accepts,
-//! `encode` spells back byte for byte; whatever `encode` builds, `decode` reads back as the same
-//! manifest; `decode` and `decode_subtree_grants` never panic; and `grants_for` finds each verb
-//! `decode_verbs` accepts. Behind
+//! descriptor**: whatever `decode` accepts as a version 1 descriptor, `encode` spells back byte for
+//! byte; whatever `encode` builds, `decode` reads back as the same manifest; `decode` and
+//! `decode_subtree_grants` never panic; and `grants_for` finds each verb `decode_verbs` accepts.
+//! Behind
 //! `#[cfg(kani)]`, so only `cargo kani` compiles them.
 //!
 //! Name: provisional, minted 2026-11-01 (UTC) by lane lane/956-interface-ids-for-the-owed-formats,
@@ -10,10 +10,10 @@
 
 use super::*;
 
-/// **Whatever `decode` accepts, `encode` spells back byte for byte**, over every descriptor the
-/// solver can choose. This is the "one manifest, one encoding" claim: no two byte strings
-/// decode to one manifest, so no two readers can disagree about which bytes meant what. The
-/// unwind bound is the 56-byte comparison, plus one.
+/// **Whatever `decode` accepts as a version 1 descriptor, `encode` spells back byte for byte**,
+/// over every descriptor the solver can choose. Within version 1, this is the "one manifest, one
+/// encoding" claim: no two 56-byte strings decode to one manifest, so no two readers can disagree
+/// about which bytes meant what. The unwind bound is the 56-byte comparison, plus one.
 ///
 /// Falsification: replayable `falsifications/capability_manifest_note.verification.a_decoded_manifest_encodes_back_to_its_bytes.patch`
 #[kani::proof]
@@ -255,9 +255,9 @@ fn any_manifest() -> Manifest {
 }
 
 /// **Whatever `encode` builds, `decode` reads back as the same manifest**, over every manifest a
-/// descriptor can spell. The other direction of the harness above: together they are the claim
-/// that one manifest has exactly one encoding, so a note the compiler put in a program is a note
-/// the reader accepts.
+/// version 1 descriptor can spell (with the owner-granted fields unset). The other direction of the
+/// harness above: together they are the claim that one version 1 manifest has one encoding, so a
+/// note the compiler put in a program is a note the reader accepts.
 ///
 /// Falsification: replayable `falsifications/capability_manifest_note.verification.an_encoded_manifest_decodes_to_itself.patch`
 #[kani::proof]

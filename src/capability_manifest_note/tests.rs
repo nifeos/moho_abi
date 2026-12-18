@@ -1111,3 +1111,21 @@ mod verb_tests {
         let _: [u8; verbs_descriptor_size_bytes(2)] = encode_verbs(&unsorted);
     }
 }
+
+/// **Two modules can each carry a manifest note**, because the macro emits a private static named
+/// `MANIFEST_NOTE` in each module: two calls in separate modules both compile and emit two notes.
+/// This pins the current behavior that the module's BUGS section records; only two calls in one
+/// module fail, because the item name repeats.
+#[test]
+#[cfg(not(target_vendor = "apple"))]
+#[cfg_attr(miri, ignore = "the note's linker section is not Miri's to model")]
+fn two_modules_can_each_carry_a_manifest_note() {
+    mod first {
+        use super::OUTPUT_ONLY;
+        crate::carry!(OUTPUT_ONLY);
+    }
+    mod second {
+        use super::OUTPUT_ONLY;
+        crate::carry!(OUTPUT_ONLY);
+    }
+}

@@ -149,9 +149,10 @@ definition, so a number cannot mean two things on the two sides of the system ca
   ask for authority: memory, a file, a directory, the clock, the network and resolver
   zones. `moho_abi::carry!`, `moho_abi::carry_subtree_grants!` and
   `moho_abi::carry_owner_grants!` place the note, and `decode` and its siblings read it strictly:
-  one manifest has exactly one encoding. It keeps interface id 7 and `NOTE_SET_VERSION` 1, covers
-  the four note types `MANIFEST` 1, `SUBTREE_GRANTS` 2, `VERBS` 3 and `OWNER_GRANTS` 5 (each with
-  its own version constant, `OWNER_GRANTS_VERSION` 1 among them), behind the
+  within one version, one manifest has one encoding, and version 3 with service byte 0 repeats
+  an earlier spelling. It keeps interface id 7 and `NOTE_SET_VERSION` 1, covers four note
+  types `MANIFEST` 1, `SUBTREE_GRANTS` 2, `VERBS` 3 and `OWNER_GRANTS` 5 with `OWNER_GRANTS_VERSION`
+  1, behind the
   `domain_name_resolution` feature.
   [docs/capability-manifest-note.md](docs/capability-manifest-note.md) has the layouts and the
   proofs.

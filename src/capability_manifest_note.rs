@@ -3,10 +3,12 @@
 //! what a program asks for changes its digest. The wire format between [`crate::carry!`] and the loader
 //! and shell that read it; an ELF reader finds the note, and this module starts at the descriptor:
 //! owner [`OWNER`], type [`MANIFEST`], version 1 ([`DESCRIPTOR_BYTES`] bytes), [`ZONED_VERSION`] 2
-//! or [`SERVICED_VERSION`] 3, beside the owner-granted fields in [`OWNER_GRANTS`]. One manifest
-//! has exactly one encoding: [`decode`] refuses anything [`encode`] would not write, and
-//! [`decode_owner_grants`] refuses anything [`encode_owner_grants`] would not write. The layouts
-//! are below; `docs/capability-manifest-note.md` has the reasons.
+//! or [`SERVICED_VERSION`] 3, beside the owner-granted fields in [`OWNER_GRANTS`]. Within one
+//! descriptor version, one manifest has one encoding: [`decode`] refuses anything the encoder of
+//! that version would not write, and [`decode_owner_grants`] refuses anything
+//! [`encode_owner_grants`] would not write. Version 3 with a service byte of 0 is a second spelling
+//! of an unserviced manifest that version 1 or 2 also spells; the BUGS section records it. The
+//! layouts are below; `docs/capability-manifest-note.md` has the reasons.
 
 //! # BUGS
 //!
@@ -17,6 +19,12 @@
 //!   the hashed bytes.
 //! - Kani's bound stops short of the longest zoned descriptor. The zone walk past one zone is
 //!   covered by unit tests and fuzzing, not by a proof.
+//! - Version 3 with a service byte of 0 is a second accepted spelling of an unserviced manifest
+//!   that version 1 or 2 also spells. One encoding holds within a descriptor version, not across
+//!   versions.
+//! - Two calls of a carry macro in one module fail to compile because the static item name
+//!   repeats. Two calls in separate modules both compile and emit two notes, which no reader here
+//!   refuses.
 //! - Contract-layout rulings 03a and 03e are follow-up work here. Ruling 03a makes the version word
 //!   `1 << 16`, with every other contract; `NOTE_SET_VERSION` stays 1 until that change. Ruling 03e
 //!   makes the readers associated functions or `TryFrom` and takes up the `OwnerGrants` fields under
@@ -79,7 +87,8 @@
 //! Version 3 is version 2's layout with an empty zone count allowed and one service byte after
 //! the zones ([`encode_serviced`], [`asks_service`]). A manifest with zones and no service stays
 //! version 2, so no existing digest changes; the service ask is the one thing only version 3 can
-//! say.
+//! say. A version 3 descriptor with a service byte of 0 is accepted too, a second spelling of the
+//! same unserviced ask; the BUGS section records it.
 //!
 //! # The owner-grants note, type 5
 //!
@@ -840,7 +849,7 @@ impl<'a> Zones<'a> {
     }
 
     /// How many zones the manifest asks for. A walk of the length-prefixed records, so linear in
-    /// the count; [`decode`] bounds the count at 255.
+    /// the count; [`decode`] bounds the count at [`MAXIMUM_ZONES`] (8).
     ///
     /// Name: provisional. std's spelling and meaning, beside `is_empty`.
     pub fn len(&self) -> usize {
@@ -1116,7 +1125,7 @@ pub const VERBS_VERSION: u32 = 1;
 /// (175 subcommands in git 2.56.0), and a bound on what a malformed count
 /// can make a reader walk.
 ///
-/// Name: ratified 2026-10-27 (#2797).
+/// Name: ratified 2026-10-27 (nifeos/nife#2797).
 pub const MAXIMUM_VERBS: usize = 256;
 
 /// One verb's record: the word in `moho_abi::grant::MAXIMUM_VERB_BYTES` bytes, zero-padded; then the grants'

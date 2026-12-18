@@ -60,6 +60,12 @@ The [README](../README.md#bugs) links to this list.
   changes with it, the cost of keeping the request inside the hashed bytes.
 - `capability_manifest_note`: Kani's bound stops short of the longest zoned descriptor; unit tests
   and fuzzing cover the zone walk past one zone.
+- `capability_manifest_note`: version 3 with a service byte of 0 is a second accepted spelling of
+  an unserviced manifest that version 1 or 2 also spells. One encoding holds within a descriptor
+  version, not across versions.
+- `capability_manifest_note`: two calls of a carry macro in one module fail to compile because the
+  static item name repeats. Two calls in separate modules both compile and emit two notes, which
+  no reader here refuses.
 - `capability_manifest_note`: contract-layout rulings 03a (the version becomes `1 << 16`, with every
   other contract) and 03e (fallible readers as associated functions or `TryFrom`, which take up the
   `OwnerGrants` fields under the decoded-input accessor rule and move them behind accessors) are
