@@ -30,11 +30,27 @@ doc_markdown = "warn"
 # The address kinds: a virtual address the interface passes is a `VirtualCpuAddress`, not a bare
 # `u64`, so a physical address or a device's address cannot take its place.
 memory_address_kinds = { version = "0.1.0-pre.1", git = "https://github.com/partsfoundry/memory_address_kinds", rev = "708ac40ed8bbff77d27d8727938f4d90e5e0404d" }
+# A zone is a `Name`, parsed once by the resolver and held in its grant table. Optional because the
+# standard library's copy of the wire half takes no dependency: that copy compiles the
+# `domain_name_resolution` module with no features set, which leaves this crate out.
+domain_name_stub_resolver = { version = "0.1.0-pre.4", git = "https://github.com/partsfoundry/domain_name_stub_resolver", rev = "cea54e8a05958281f0b17e2c198af90e7c2d5e17", optional = true }
 
 [features]
+# The name resolution contract's grant table and messages, on by default so `cargo test`,
+# `cargo kani` and a falsification replay compile the module and its proofs without a flag. The
+# standard library's copy of the wire half excludes it, because that copy has no features set and
+# cannot name this crate's dependency.
+default = ["domain_name_resolution"]
+domain_name_resolution = ["dep:domain_name_stub_resolver"]
 # The parts of the interface whose numbers, answers or names may still change: today the reboot
 # object. A program that builds without it uses only what is stable.
 unstable = []
+
+# A harness stubs a function (`#[kani::stub]`), which Kani refuses without `-Z stubbing`. Kani reads
+# this table from the manifest where it runs, so `cargo kani` and the falsification replay run from
+# this directory and pass no flag.
+[package.metadata.kani]
+unstable = { stubbing = true }
 
 [dev-dependencies]
 # The tests build with every part of the interface, so the unstable parts are tested by default.

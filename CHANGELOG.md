@@ -5,6 +5,14 @@ sentence beside it.
 
 ## Unreleased
 
+- Add the `domain_name_resolution` module, the contract between a confined name resolver, the
+  program that spawns it and the clients that ask it for Internet Protocol version 4 (IPv4)
+  addresses, folded in from `domain_name_resolution_contract` so all three share this crate. It
+  keeps interface id 11 and version 1.0 with `VERSION` as `1 << 16`, per contract-layout ruling
+  03a, which the crate's `VERSION` does not cover. The grant table holds a zone as a
+  `domain_name_stub_resolver::Name`, so the module sits behind the default
+  `domain_name_resolution` feature; the standard library's copy of the wire half takes no
+  dependency. Rulings 03c, 03d and 03e are follow-up work on this module (nifeos/nife#5017).
 - Add the `machine_statistics` module, the read-only page in which a kernel keeps its machine-wide
   counters, folded from its own crate so the kernel and every reader share this crate. It keeps its
   interface id 4, its magic `MACHSTA1` and its version 1.0, which the crate's `VERSION` does not

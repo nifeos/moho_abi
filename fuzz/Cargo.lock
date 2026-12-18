@@ -27,6 +27,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "domain_name_stub_resolver"
+version = "0.1.0-pre.4"
+source = "git+https://github.com/partsfoundry/domain_name_stub_resolver?rev=cea54e8a05958281f0b17e2c198af90e7c2d5e17#cea54e8a05958281f0b17e2c198af90e7c2d5e17"
+
+[[package]]
 name = "find-msvc-tools"
 version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -78,6 +83,7 @@ source = "git+https://github.com/partsfoundry/memory_address_kinds?rev=708ac40ed
 name = "moho_abi"
 version = "0.1.0-pre.2"
 dependencies = [
+ "domain_name_stub_resolver",
  "memory_address_kinds",
 ]
 
@@ -85,6 +91,7 @@ dependencies = [
 name = "moho_abi-fuzz"
 version = "0.0.0"
 dependencies = [
+ "domain_name_stub_resolver",
  "libfuzzer-sys",
  "moho_abi",
 ]
