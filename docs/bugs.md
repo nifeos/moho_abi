@@ -61,9 +61,10 @@ The [README](../README.md#bugs) links to this list.
 - `capability_manifest_note`: Kani's bound stops short of the longest zoned descriptor; unit tests
   and fuzzing cover the zone walk past one zone.
 - `capability_manifest_note`: contract-layout rulings 03a (the version becomes `1 << 16`, with every
-  other contract) and 03e (fallible readers as associated functions or `TryFrom`, and `OwnerGrants`
-  fields) are follow-up work here. `NOTE_SET_VERSION` stays 1 until 03a lands. The architect waived
-  ruling 03b's wait for 03a and 03e with nifeos/nife#5018 on 2026-12-18.
+  other contract) and 03e (fallible readers as associated functions or `TryFrom`, which take up the
+  `OwnerGrants` fields under the decoded-input accessor rule and move them behind accessors) are
+  follow-up work here. `NOTE_SET_VERSION` stays 1 until 03a lands. The architect waived ruling
+  03b's wait for 03a and 03e with nifeos/nife#5018 on 2026-12-18.
 - `domain_name_resolution`: a grant lasts until the spawner sends `OPERATION_FORGET`, and at most
   `MAXIMUM_GRANTS` (8) are in force at once. Each badge keeps its window while it holds a grant.
 - `domain_name_resolution`: one zone per badge. Two unrelated domains need two badges, or their

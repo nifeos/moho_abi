@@ -48,9 +48,10 @@ documentation (`cargo doc --open`) gives every offset and value.
 Version 2 (`ZONED_VERSION`) is version 1's 56 bytes with `2` in the version word, then the resolver
 zones the program asks for: a count from 1 to `MAXIMUM_ZONES` (8), then each zone as a length byte
 and that many bytes of dotted lowercase American Standard Code for Information Interchange (ASCII)
-text, at most `MAXIMUM_ZONE_BYTES` (253). A length of 0 is the root zone. The zones sort and
-each appears once, so one request has one spelling, and a manifest that asks for no zone is version
-1, never a version 2 with a count of 0.
+text, at most `MAXIMUM_ZONE_BYTES` (253). A length of 0 is the root zone. The caller passes the
+zones sorted, each once; the encoder asserts that order and refuses any other, so one request has
+one spelling, and a manifest that asks for no zone is version 1, never a version 2 with a count of
+0.
 
 Version 3 (`SERVICED_VERSION`) is version 2's layout with the count allowed to be 0 and one more
 byte after the zones: `1` when the program asks to run as a service, else `0`. It exists beside
@@ -73,8 +74,9 @@ has one encoding.
 
 A `VERBS` descriptor is a version word, a count word and `count` records of `VERB_RECORD_BYTES` (20)
 bytes each. A record holds the verb, zero-padded, then the bits of the grants the table gives that verb,
-then two zero bytes. The encoder sorts the records by the verb's bytes and each verb appears once, which is
-what makes one table one encoding and what lets `Verbs::grants_for` search it. A table holds at most
+then two zero bytes. The caller passes the records sorted by the verb's bytes, each verb once;
+`encode_verbs` asserts that order and refuses any other, which is what makes one table one encoding
+and what lets `Verbs::grants_for` search it. A table holds at most
 `MAXIMUM_VERBS` (256) verbs: room for a program the size of git, which has 175 subcommands in
 2.56.0, and a bound on how much a malformed count can make a reader walk.
 
@@ -229,6 +231,7 @@ defect and the check it expects to fail.
 - Kani's bound stops short of the longest zoned descriptor. Unit tests and fuzzing cover the zone
   walk past one zone, not a proof.
 - Ruling 03a (the version becomes `1 << 16`, with every other contract) and ruling 03e (fallible
-  readers as associated functions or `TryFrom`, and `OwnerGrants` fields) are follow-up work here.
+  readers as associated functions or `TryFrom`, which take up the `OwnerGrants` fields under the
+  decoded-input accessor rule and move them behind accessors) are follow-up work here.
   The architect waived ruling 03b's wait for 03a and 03e with nifeos/nife#5018 on 2026-12-18.
   [docs/bugs.md](bugs.md) records them with the module's other known bugs.

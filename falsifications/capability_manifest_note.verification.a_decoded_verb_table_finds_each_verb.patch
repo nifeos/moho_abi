@@ -6,14 +6,12 @@ so a line naming that verb is granted nothing while the iterator lists its grant
 
 Expected to fail: the assertion that `grants_for` finds each decoded verb.
 
-Region: 1 src/capability_manifest_note.rs decode_verbs sha256:ae9a2403143609c6457b2128763caa0e9a2e1f84f9d1a8ce7d6920ec78779f97
+Region: 1 src/capability_manifest_note.rs decode_verbs sha256:7fb2cf5901f4046283e6effac2185cadcf10f0151bcd9c16573c29211035f885
 
 diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
 --- a/src/capability_manifest_note.rs
 +++ b/src/capability_manifest_note.rs
-@@ -1359,9 +1359,6 @@
-         if record[crate::grant::MAXIMUM_VERB_BYTES + 2] != 0
-             || record[crate::grant::MAXIMUM_VERB_BYTES + 3] != 0
+@@ -1362,9 +1362,6 @@
          {
              return Err(Error::BadField(at + crate::grant::MAXIMUM_VERB_BYTES + 2));
          }
@@ -21,3 +19,5 @@ diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
 -            return Err(Error::BadField(at));
 -        }
          previous = Some(&word[..len]);
+     }
+     Ok(Verbs { records: &d[8..] })

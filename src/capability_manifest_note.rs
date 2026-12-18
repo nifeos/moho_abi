@@ -19,8 +19,9 @@
 //!   covered by unit tests and fuzzing, not by a proof.
 //! - Contract-layout rulings 03a and 03e are follow-up work here. Ruling 03a makes the version word
 //!   `1 << 16`, with every other contract; `NOTE_SET_VERSION` stays 1 until that change. Ruling 03e
-//!   makes the readers associated functions or `TryFrom`, and gives `OwnerGrants` fields. The
-//!   architect waived ruling 03b's wait for 03a and 03e with nifeos/nife#5018 on 2026-12-18.
+//!   makes the readers associated functions or `TryFrom` and takes up the `OwnerGrants` fields under
+//!   the decoded-input accessor rule, moving them behind accessors. The architect waived ruling
+//!   03b's wait for 03a and 03e with nifeos/nife#5018 on 2026-12-18.
 //!
 
 //! # The descriptor, version 1

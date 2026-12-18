@@ -444,9 +444,59 @@ macro_rules! carry_interfaces {
 /// ([`crate::capability_manifest_note::ZonedNote`]). It places one [`crate::capability_manifest_note::Note`] in the program's note section, which the program's
 /// linker script must keep in a `PT_NOTE`; used twice it is a duplicate symbol, and a reader should
 /// refuse a file with two manifest notes.
-///
-/// ```ignore
-/// moho_abi::carry!(MANIFEST, zones = &["example.net"]);
+//
+/// ```
+/// # use moho_abi::grant::*;
+/// # const M: Manifest = Manifest {
+/// #     program_argument: ProgramArgumentDeclaration::Forbidden,
+/// #     memory_grant: MemoryGrantDeclaration::Forbidden,
+/// #     file: FileGrantDeclaration::Forbidden,
+/// #     directory: DirectoryGrantDeclaration::Forbidden,
+/// #     short_options: NO_SHORT_OPTIONS, output: OutputDeclaration::Silent,
+/// #     input: InputDeclaration::Forbidden, reports: false, interruptible: false,
+/// #     clock: false, domain: false, configuration: false, entropy: false, network: false,
+/// #     machine_statistics: false, reboot: false, sync: false, installer: false,
+/// #     catalog: false, index_store: IndexStoreDeclaration::Forbidden,
+/// #     activation_directory: false, console_input: false, startup: StartupContract::Native,
+/// # };
+/// # fn main() {
+/// # // The section name is an ELF one, and a Mach-O host refuses it, so `cargo test` on macOS
+/// # // builds the examples only where the note can exist.
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod plain {
+/// moho_abi::carry!(super::M);
+/// # }
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod zoned {
+/// moho_abi::carry!(super::M, zones = &["example.net"]);
+/// # }
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod serviced {
+/// moho_abi::carry!(super::M, service = true);
+/// # }
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod zoned_serviced {
+/// moho_abi::carry!(super::M, zones = &["example.net"], service = true);
+/// # }
+/// # }
+/// ```
+//
+/// ```compile_fail
+/// # use moho_abi::grant::*;
+/// # const M: Manifest = Manifest {
+/// #     program_argument: ProgramArgumentDeclaration::Forbidden,
+/// #     memory_grant: MemoryGrantDeclaration::Forbidden,
+/// #     file: FileGrantDeclaration::Forbidden,
+/// #     directory: DirectoryGrantDeclaration::Forbidden,
+/// #     short_options: NO_SHORT_OPTIONS, output: OutputDeclaration::Silent,
+/// #     input: InputDeclaration::Forbidden, reports: false, interruptible: false,
+/// #     clock: false, domain: false, configuration: false, entropy: false, network: false,
+/// #     machine_statistics: false, reboot: false, sync: false, installer: false,
+/// #     catalog: false, index_store: IndexStoreDeclaration::Forbidden,
+/// #     activation_directory: false, console_input: false, startup: StartupContract::Native,
+/// # };
+/// moho_abi::carry!(M);
+/// moho_abi::carry!(M);
 /// ```
 ///
 /// Name: provisional. The static it emits is `MANIFEST_NOTE`, the note's own name with no
@@ -495,6 +545,15 @@ macro_rules! carry {
 /// Carrying it is a claim the loader acts on, so a build should hold it to account: the crate
 /// must depend on `subtree_scope`, and its package declaration must say so too.
 ///
+/// ```
+/// # // A Mach-O host refuses the section, so `cargo test` on macOS builds the example only where
+/// # // the note can exist.
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod program_root {
+/// moho_abi::carry_subtree_grants!(moho_abi::capability_manifest_note::Scope::SubtreeScope);
+/// # }
+/// ```
+///
 /// Name: provisional. The static it emits is `SUBTREE_GRANTS_NOTE`, the note's own name with no
 /// project word, so the crate can leave nife.
 #[macro_export]
@@ -511,7 +570,49 @@ macro_rules! carry_subtree_grants {
 /// at module scope, for a manifest with at least one of `reboot`, `sync`, `installer`, `catalog`,
 /// `index_store`, `activation_directory` or `console_input` set. A program that asks for none
 /// carries no such note.
-///
+//
+/// ```
+/// # use moho_abi::grant::*;
+/// # const M: Manifest = Manifest {
+/// #     program_argument: ProgramArgumentDeclaration::Forbidden,
+/// #     memory_grant: MemoryGrantDeclaration::Forbidden,
+/// #     file: FileGrantDeclaration::Forbidden,
+/// #     directory: DirectoryGrantDeclaration::Forbidden,
+/// #     short_options: NO_SHORT_OPTIONS, output: OutputDeclaration::Silent,
+/// #     input: InputDeclaration::Forbidden, reports: false, interruptible: false,
+/// #     clock: false, domain: false, configuration: false, entropy: false, network: false,
+/// #     machine_statistics: false, reboot: false, sync: false, installer: false,
+/// #     catalog: false, index_store: IndexStoreDeclaration::Forbidden,
+/// #     activation_directory: false, console_input: false, startup: StartupContract::Native,
+/// # };
+/// # const OWNER: Manifest = Manifest { reboot: true, ..M };
+/// # fn main() {
+/// # // A Mach-O host refuses the section, so `cargo test` on macOS builds the example only where
+/// # // the note can exist.
+/// # #[cfg(not(target_vendor = "apple"))]
+/// # mod program_root {
+/// moho_abi::carry_owner_grants!(super::OWNER);
+/// # }
+/// # }
+/// ```
+//
+/// ```compile_fail
+/// # use moho_abi::grant::*;
+/// # const M: Manifest = Manifest {
+/// #     program_argument: ProgramArgumentDeclaration::Forbidden,
+/// #     memory_grant: MemoryGrantDeclaration::Forbidden,
+/// #     file: FileGrantDeclaration::Forbidden,
+/// #     directory: DirectoryGrantDeclaration::Forbidden,
+/// #     short_options: NO_SHORT_OPTIONS, output: OutputDeclaration::Silent,
+/// #     input: InputDeclaration::Forbidden, reports: false, interruptible: false,
+/// #     clock: false, domain: false, configuration: false, entropy: false, network: false,
+/// #     machine_statistics: false, reboot: false, sync: false, installer: false,
+/// #     catalog: false, index_store: IndexStoreDeclaration::Forbidden,
+/// #     activation_directory: false, console_input: false, startup: StartupContract::Native,
+/// # };
+/// moho_abi::carry_owner_grants!(M);
+/// ```
+//
 /// Name: provisional, minted 2026-12-17 (UTC) by lane/4830-vouched-asks.
 #[macro_export]
 macro_rules! carry_owner_grants {

@@ -237,9 +237,9 @@ covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release cl
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
 `cargo kani`. All 115 harnesses finish in about twenty minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
-six minutes each; the second peaks at about 6.3 gigabytes. The three slowest harnesses, the name
-resolution contract's two and the manifest note's serviced-descriptor walk, each prove apart in one
-of three shards, so at most one shares a proof job.
+six minutes each; the second peaks at about 6.3 gigabytes. The three harnesses named in
+`.github/kani-harness-apart` each prove apart in one of three shards, so at most one shares a proof
+job.
 One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
 A passing run prints `Complete - 115 successfully verified harnesses, 0 failures, 115 total.` as its last line.
