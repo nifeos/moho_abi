@@ -1,0 +1,22 @@
+Falsifies `moho_abi::capability_manifest_note::verification::decode_subtree_grants_never_panics`.
+
+The defect: `decode_subtree_grants` reads the version and then trusts the length, so a descriptor
+of four to seven bytes that names the right version is read past its end.
+
+Expected to fail: an index out of bounds in `decode_subtree_grants`.
+
+Region: 1 src/capability_manifest_note.rs decode_subtree_grants sha256:26eccea7deb251d41b7668af4d16792cab6320183f52de6ad14228ec4fd331d9
+
+diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
+--- a/src/capability_manifest_note.rs
++++ b/src/capability_manifest_note.rs
+@@ -1067,9 +1067,6 @@
+     {
+         return Err(Error::UnknownVersion);
+     }
+-    if d.len() != SUBTREE_GRANTS_BYTES {
+-        return Err(Error::WrongLength);
+-    }
+     match u32::from_le_bytes([d[4], d[5], d[6], d[7]]) {
+         1 => Ok(Scope::SubtreeScope),
+         _ => Err(Error::BadField(4)),

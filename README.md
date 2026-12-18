@@ -11,7 +11,8 @@ codes, the rights bits, the shapes of the replies and the user address-space lay
 the contracts between programs that ride beside that boundary, each a module with its own id and
 version. They are the argument page, the block roster, the environment page, the byte-sink framing,
 the wall-clock page, the entropy service, the counter frequency page, the machine statistics page.
-The name resolution contract, the grant declarations, the interfaces note and the terminal follow.
+The manifest note, the name resolution contract, the grant declarations, the interfaces note and the
+terminal follow.
 The list goes on with the Universal Serial Bus (USB) transfer interface, the blank test disk and
 the block and file protocols. The crate is `no_std`: its core has no runtime dependencies, and the
 default `domain_name_resolution` module depends on `domain_name_stub_resolver`. It carries
@@ -144,6 +145,17 @@ definition, so a number cannot mean two things on the two sides of the system ca
   `domain_name_resolution` feature, and its one dependency is `domain_name_stub_resolver`, whose
   `Name` a zone is. [docs/domain-name-resolution.md](docs/domain-name-resolution.md) has the
   sequence, the page and the reply.
+- `capability_manifest_note` is the ELF (Executable and Linkable Format) note a program carries to
+  ask for authority: memory, a file, a directory, the clock, the network and resolver
+  zones. `moho_abi::carry!`, `moho_abi::carry_subtree_grants!` and
+  `moho_abi::carry_owner_grants!` place the note, and `decode` and its siblings read it strictly:
+  within one version, one manifest has one encoding, and version 3 with service byte 0 repeats
+  an earlier spelling. It keeps interface id 7 and `NOTE_SET_VERSION` 1, covers four note
+  types `MANIFEST` 1, `SUBTREE_GRANTS` 2, `VERBS` 3 and `OWNER_GRANTS` 5 with `OWNER_GRANTS_VERSION`
+  1, behind the
+  `domain_name_resolution` feature.
+  [docs/capability-manifest-note.md](docs/capability-manifest-note.md) has the layouts and the
+  proofs.
 - `grant` is what a program declares it can receive, as types: a `Manifest` names each grant, and
   the slot numbers say where the program finds each capability its spawner endows it with. A
   spawner endows from a manifest, a command-line planner checks a line against one, and the
@@ -199,6 +211,7 @@ definition, so a number cannot mean two things on the two sides of the system ca
 | `program_start` | how a program starts |
 | `machine_statistics` | with 64-bit atomics only, the machine statistics page: its layout and address, `build_header`, `Snapshot`, `Cpu`, `atomic_word`, `word` and their errors |
 | `domain_name_resolution` | the name resolution contract: `Grants`, `grant_messages`, the resolve and control words, `Outcome`, the page layout and the resolver's start words |
+| `capability_manifest_note` | the manifest note: `OWNER`, the four note types, `decode`, `zones`, `decode_verbs`, `decode_owner_grants`, the `moho_abi::carry!` macros and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
 
 ## EXAMPLES
@@ -223,13 +236,14 @@ every module with a `verification.rs`, and loom models check the orderings of `c
 covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release clock`.
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup`, then run
-`cargo kani`. All 108 harnesses finish in about twenty minutes on a shared 80-core host.
+`cargo kani`. All 115 harnesses finish in about twenty minutes on a shared 80-core host.
 The environment page's accessor harness and the grant declarations' option-set harness take about
-six minutes each, and the second sets the peak memory of about 6.3 gigabytes. The name resolution
-contract's two harnesses in `.github/kani-harness-apart` prove one to a shard, so two proof jobs run
-them apart from the rest. One harness runs alone with
+six minutes each; the second peaks at about 6.3 gigabytes. The three harnesses named in
+`.github/kani-harness-apart` each prove apart in one of three shards, so at most one shares a proof
+job.
+One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 108 successfully verified harnesses, 0 failures, 108 total.` as its last line.
+A passing run prints `Complete - 115 successfully verified harnesses, 0 failures, 115 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal; only the final summary counts.
@@ -253,9 +267,9 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 
 The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
 walkers over a directory listing, an attribute listing and an attribute store, and the store's
-edits. So do the interfaces note's decoder, the USB transfer words, the audio output words, and the
-resolver's grant table over arbitrary control messages. It is a workspace of its own that
-`cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
+edits. So do the interfaces note's decoder, the USB transfer words, the audio output words, the
+resolver's grant table over arbitrary control messages, and the manifest note's manifest, verb-table
+and subtree-grants decoders. It is a workspace of its own that `cargo test` never builds. They need nightly and `cargo-fuzz`, and `fuzz/seeds/` holds the inputs
 they start from:
 
 ```sh

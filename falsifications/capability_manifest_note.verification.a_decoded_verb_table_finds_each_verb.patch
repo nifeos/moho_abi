@@ -1,0 +1,23 @@
+Falsifies `moho_abi::capability_manifest_note::verification::a_decoded_verb_table_finds_each_verb`.
+
+The defect: `decode_verbs` stops checking that each verb sorts strictly after the one before. A
+table out of order then decodes, and `grants_for`'s binary search misses a verb the table holds,
+so a line naming that verb is granted nothing while the iterator lists its grants.
+
+Expected to fail: the assertion that `grants_for` finds each decoded verb.
+
+Region: 1 src/capability_manifest_note.rs decode_verbs sha256:7fb2cf5901f4046283e6effac2185cadcf10f0151bcd9c16573c29211035f885
+
+diff --git a/src/capability_manifest_note.rs b/src/capability_manifest_note.rs
+--- a/src/capability_manifest_note.rs
++++ b/src/capability_manifest_note.rs
+@@ -1362,9 +1362,6 @@
+         {
+             return Err(Error::BadField(at + crate::grant::MAXIMUM_VERB_BYTES + 2));
+         }
+-        if previous.is_some_and(|p| !is_before(p, &word[..len])) {
+-            return Err(Error::BadField(at));
+-        }
+         previous = Some(&word[..len]);
+     }
+     Ok(Verbs { records: &d[8..] })

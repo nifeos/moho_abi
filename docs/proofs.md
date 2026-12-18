@@ -333,3 +333,36 @@ grant table. `domain_name_stub_resolver` proves the real name parse
 names and spells them as written. Each harness has a falsification patch in `falsifications/`: the
 first removes the withdrawal, the second leaves a granted zone incomplete, and each must make its
 harness fail.
+
+## `capability_manifest_note`
+
+Kani harnesses in `src/capability_manifest_note/verification.rs` check the manifest note's
+encoders and decoders:
+
+- `a_decoded_manifest_encodes_back_to_its_bytes` takes any 56-byte descriptor and proves that, when
+  `decode` accepts it, `encode` of the manifest gives those bytes back. Its 57-step unwind covers
+  the byte-by-byte comparison.
+- `an_encoded_manifest_decodes_to_itself` builds any manifest a version 1 descriptor can spell (with
+  the owner-granted fields unset), field by field, and proves that `decode` of its encoding returns
+  the same manifest. The owner-granted fields travel in the separate `OWNER_GRANTS` note.
+- `an_inverted_memory_grant_does_not_encode` proves that `encode` panics on a required memory grant
+  whose minimum exceeds its maximum, so a program cannot build a note its reader refuses.
+- `decode_never_panics` proves that `decode` returns for every input of up to 57 bytes, one past
+  version 1's 56.
+- `decode_never_panics_through_a_serviced_descriptor` proves that `decode`, `zones` and
+  `asks_service` return for six zone layouts, at every length from 56 to 62 bytes. The layouts reach
+  a length byte that fits, one that runs past the end, a service byte and an end where the service
+  byte should be.
+- `decode_subtree_grants_never_panics` proves that `decode_subtree_grants` returns for every input
+  of up to 9 bytes.
+- `a_decoded_verb_table_finds_each_verb` proves that `grants_for` finds every verb `decode_verbs`
+  accepts in a table of one or two verbs of one or two bytes, with the grants the table gives it.
+
+No proof covers the owner-grants note: `encode_owner_grants` and `decode_owner_grants` rest on their
+unit tests. No proof covers a version 2 or 3 descriptor longer than 62 bytes, so the longest zone,
+eight zones and the service ask past those six layouts rest on unit tests and on the fuzz target.
+No proof covers the build and link step that places a note in a `PT_NOTE`. Each harness has a
+falsification patch in `falsifications/`: the first removes the final zero check, the second forgets
+the writes-while-reading byte, the third removes the memory-grant assertion, the fourth trusts the
+version-1 length, the fifth takes a zone by indexing instead of `get`, the sixth trusts the
+subtree-grants length, and the seventh removes the verb order check. Each must make its harness fail.

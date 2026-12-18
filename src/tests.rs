@@ -251,6 +251,8 @@ const CONTRACT_MODULES: &[&str] = &[
     "block",
     "block_roster",
     "byte_sink",
+    #[cfg(feature = "domain_name_resolution")]
+    "capability_manifest_note",
     #[cfg(target_has_atomic = "64")]
     "clock",
     "counter_frequency",
@@ -299,6 +301,11 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("block", crate::block::INTERFACE_ID),
     ("block_roster", crate::block_roster::INTERFACE_ID),
     ("byte_sink", crate::byte_sink::INTERFACE_ID),
+    #[cfg(feature = "domain_name_resolution")]
+    (
+        "capability_manifest_note",
+        crate::capability_manifest_note::INTERFACE_ID,
+    ),
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
@@ -609,6 +616,8 @@ const MODULES: &[&str] = &[
     "block",
     "block_roster",
     "byte_sink",
+    #[cfg(feature = "domain_name_resolution")]
+    "capability_manifest_note",
     #[cfg(target_has_atomic = "64")]
     "clock",
     "console",
@@ -658,7 +667,8 @@ const MODULES: &[&str] = &[
 
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
 /// declares `clock`, `current_cpu` and `machine_statistics` with (64-bit atomics), and
-/// `domain_name_resolution` with (its feature).
+/// `capability_manifest_note` and `domain_name_resolution` with (the `domain_name_resolution`
+/// feature).
 #[test]
 #[cfg_attr(
     miri,
@@ -694,14 +704,24 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
             ),
         "lib.rs declares domain_name_resolution under another condition than these lists"
     );
+    assert!(
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
+            .unwrap()
+            .contains(
+                "#[cfg(feature = \"domain_name_resolution\")]\npub mod capability_manifest_note;"
+            ),
+        "lib.rs declares capability_manifest_note under another condition than these lists"
+    );
 }
 
 /// The modules whose source is in `src/` but which this target does not build, each under the
 /// same condition its declaration in `lib.rs` carries: `clock`, `current_cpu` and
-/// `machine_statistics` need 64-bit atomics, and `domain_name_resolution` needs its feature. They
-/// are left out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files
-/// instead.
+/// `machine_statistics` need 64-bit atomics, and `capability_manifest_note` and
+/// `domain_name_resolution` need the `domain_name_resolution` feature. They are left out of
+/// [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
 const UNBUILT_MODULES: &[&str] = &[
+    #[cfg(not(feature = "domain_name_resolution"))]
+    "capability_manifest_note",
     #[cfg(not(target_has_atomic = "64"))]
     "clock",
     #[cfg(not(target_has_atomic = "64"))]
@@ -722,6 +742,8 @@ const UNBUILT_MODULES: &[&str] = &[
 /// `the_identity_is_the_one_readers_were_built_against` gives `MAGIC_WORD`'s bytes, which differ by the target's byte order and so have no one literal.
 const CONTRACT_VALUES: &[&str] = &[
     "blank_disk::NAMES",
+    #[cfg(feature = "domain_name_resolution")]
+    "capability_manifest_note::OwnerGrants::NONE",
     #[cfg(target_has_atomic = "64")]
     "clock::MAGIC_WORD",
     "counter_frequency::PAGE_VIRTUAL_ADDRESS",
@@ -758,6 +780,8 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "block" => crate::block::tests::PINS,
         "block_roster" => crate::block_roster::tests::PINS,
         "byte_sink" => crate::byte_sink::tests::PINS,
+        #[cfg(feature = "domain_name_resolution")]
+        "capability_manifest_note" => crate::capability_manifest_note::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
         "counter_frequency" => crate::counter_frequency::tests::PINS,
@@ -902,13 +926,14 @@ fn every_public_number_is_pinned() {
             "CONTRACT_VALUES names {value}, which no contract module declares"
         );
     }
-    // The clock's 24 numbers, the current-CPU page's 5, the machine statistics page's 19 and the
-    // name resolution contract's 40 are read only where those modules are built.
+    // The clock's 24 numbers, the current-CPU page's 5, the machine statistics page's 19, the
+    // name resolution contract's 40 and the manifest note's 23 are read only where those modules
+    // are built.
     let floor = if cfg!(feature = "domain_name_resolution") {
         if cfg!(target_has_atomic = "64") {
-            319
+            342
         } else {
-            271
+            294
         }
     } else if cfg!(target_has_atomic = "64") {
         279

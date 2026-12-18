@@ -5,11 +5,13 @@ sentence beside it.
 
 ## Unreleased
 
+- Add the `capability_manifest_note` module, the manifest note a program carries to ask for
+  authority, folded from its own crate. Interface id 7, `NOTE_SET_VERSION` 1 and the four note types
+  stay; rulings 03a and 03e follow (nifeos/nife#5018).
 - Add the `domain_name_resolution` module, the contract between a confined name resolver, the
   program that spawns it and the clients that ask it for Internet Protocol version 4 (IPv4)
-  addresses, folded in from `domain_name_resolution_contract` so all three share this crate. It
-  keeps interface id 11 and version 1.0 with `VERSION` as `1 << 16`, per contract-layout ruling
-  03a, which the crate's `VERSION` does not cover. The grant table holds a zone as a
+  addresses, folded in from `domain_name_resolution_contract`. It keeps interface id 11 and version
+  1.0 with `VERSION` as `1 << 16`, per ruling 03a, which the crate's `VERSION` does not cover. The grant table holds a zone as a
   `domain_name_stub_resolver::Name`, so the module sits behind the default
   `domain_name_resolution` feature; the standard library's copy of the wire half takes no
   dependency. Rulings 03c, 03d and 03e are follow-up work on this module (nifeos/nife#5017).
