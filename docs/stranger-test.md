@@ -1,13 +1,15 @@
 # The stranger cadence
 
 The release's whole claim is that a stranger, given this repository and nothing else, can build
-the crate and run its proofs from the README alone. A real agent runs that check on a
+the crate and run its proofs from the README alone. An agent with no prior knowledge of the project runs that check on a
 cadence, and the weekly `stranger cadence` job fails when the
 last run is past 28 days.
 
 What a run is:
 
-1. Clone the repository fresh.
+1. Start from nothing: a fresh agent with no memory, instructions or other context about the project,
+   on a clean stock Ubuntu host, cloning the repository from GitHub. It reads only what a stranger
+   finds: this repository, the pages it links to, its public issues, crates.io and docs.rs.
 2. Follow the README and nothing else: build, test, and run the proofs.
    The README must name the build and test commands (with any feature a test target needs), the
    bare-metal build with `rustup target add`, the Kani install before the first `cargo kani`, how
@@ -16,13 +18,12 @@ What a run is:
    Each one it lacks is a finding.
 3. Note every place the README lied, omitted, or assumed. Those are findings against the README,
    not against the stranger.
-4. Record the date on the line below.
+4. Commit the agent's report unchanged as `docs/stranger-test-runs/YYYY-MM-DD.md`, record its date
+   on the line below, and add a paragraph after that line that begins `Result of that run:`, states
+   the outcome in a sentence and links the report. Each finding becomes an issue, linked from that
+   paragraph. The report sits in its own folder because the prose gates read `docs/*.md`, and a
+   report kept unchanged is not written to pass them.
 
-Last run: 2026-11-25
-- The README gives no `rustup target add` line for the bare-metal build; it only lists three target names, one of them in a comment. The run machine already had all three, so the builds succeeded, but a stranger would not know the step.
-- The README states what it proves ("no Kani harnesses"), so it does not need Kani. It still never says that `cargo kani` is the command or how to install it. The run guessed `cargo kani`; it finished in under one second with "No proof harnesses ... were found to verify". The README gives no proof timing and no command for one harness, which is consistent only because none exist.
-- The README says nothing about what a passing run prints that looks alarming. `cargo kani` prints an "unstable feature" `register_tool` warning before its summary, and the README does not explain it.
-- The README names no falsification patch and no way to apply and revert one, and the repository has no `falsifications/` directory. The run substituted its own patch (changing `SYSTEM_CALL_YIELD` from `1` to `1 + 1`): `the_system_call_numbers_and_the_first_object_modules_are_pinned` failed as expected, and `git checkout src/lib.rs` restored a green run (25 unit tests, 4 doctests).
-- The README says "Rust 1.88" but gives no command to check it. The run inferred `cargo +1.88 test` (25 unit tests and 4 doctests pass) and `cargo +1.87 build --lib` (refused: the package requires rustc 1.88). The README also does not say that `cargo +<version>` needs that toolchain installed through rustup.
-- The README says "Nothing is machine-checked", while `.github/workflows/proofs.yml` and `docs/stranger-test.md` still speak of proofs, and `src/timer.rs` documents a Kani harness that the authors tried and dropped. A stranger reading the workflow list would expect proofs the README denies.
-- Passed as documented: `cargo test` (25 unit tests, 4 doctests, about one second) and all three `--target` library builds.
+Last run: 2026-12-19
+
+Result of that run: the stranger read this file, `README.md`, the public GitHub issues and pull requests, crates.io and docs.rs, and it built and tested the crate, built all three bare-metal targets, ran the loom models, one Kani harness, one falsification patch and all 115 Kani harnesses in 57 minutes 48 seconds; `cargo +1.88 test` failed to compile. The report is [docs/stranger-test-runs/2026-12-19.md](stranger-test-runs/2026-12-19.md) and its journal is [docs/stranger-test-runs/2026-12-19-journal.md](stranger-test-runs/2026-12-19-journal.md). Its findings became issues [#80](https://github.com/nifeos/moho_abi/issues/80) for the Rust install step, [#81](https://github.com/nifeos/moho_abi/issues/81) for `cargo +1.88 test`, [#82](https://github.com/nifeos/moho_abi/issues/82) for the C linker, [#83](https://github.com/nifeos/moho_abi/issues/83) for the proof time, [#84](https://github.com/nifeos/moho_abi/issues/84) for Kani's own toolchain and memory, [#85](https://github.com/nifeos/moho_abi/issues/85) for the warning frequency, [#86](https://github.com/nifeos/moho_abi/issues/86) for the unpublished status, and [#87](https://github.com/nifeos/moho_abi/issues/87) for the `cargo-fuzz` install step; finding 6 is an unchecked minor example that needs no change, and finding 10 repeats finding 2. This change fixes the README for those issues and imports `crate::terminal as proto` in `src/terminal/tests.rs` so Rust 1.88 compiles the tests.
