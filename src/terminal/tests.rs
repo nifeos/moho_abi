@@ -1,8 +1,8 @@
-use super as proto;
 use super::{
     Badge, Control, DecodeError, Note, Operation, ReplyFlags, Request, RequestError, StartFlags,
 };
 use crate::service_error::Code;
+use crate::terminal as proto;
 
 extern crate std;
 use std::format;
