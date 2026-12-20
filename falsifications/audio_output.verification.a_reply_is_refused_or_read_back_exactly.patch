@@ -4,20 +4,20 @@ The defect: the readers of `audio_output` take a negative `r0` as a refusal what
 
 Expected to fail: the `acknowledged != Err(refused)` assertion, for a negative `r0` beside a nonzero `r1`.
 
-Region: 1 src/audio_output.rs refused sha256:847ee66c622f949aef0b365c492a9459148d4d5a2514e058051f1a94c82494b5
+Region: 1 src/audio_output.rs refused sha256:a351f70998d17df552325a673c898540207f131a2b6866eec5f573d7b87181de
 
 diff --git a/src/audio_output.rs b/src/audio_output.rs
 index 9f05bb3..6b11ae8 100644
 --- a/src/audio_output.rs
 +++ b/src/audio_output.rs
-@@ -855,12 +855,6 @@
+@@ -852,12 +852,6 @@
      if reply_0 & SIGN_BIT == 0 {
          return Ok(());
      }
 -    if reply_1 != 0 {
 -        return Err(ReplyError::ReservedBitsSet {
--            first_word: 0,
--            second_word: reply_1,
+-            word_0: 0,
+-            word_1: reply_1,
 -        });
 -    }
      Err(ReplyError::Refused {

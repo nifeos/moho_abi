@@ -29,8 +29,8 @@
 //! ```
 //! use moho_abi::jh7110_clock_and_reset::{Operation, Request, Status, Summary, request};
 //!
-//! fn serve(first_word: u64, second_word: u64) -> (u64, u64) {
-//!     match Request::decode(first_word, second_word) {
+//! fn serve(request_word: u64, argument_word: u64) -> (u64, u64) {
+//!     match Request::decode(request_word, argument_word) {
 //!         Ok(Request::BringUp) => {
 //!             let summary = Summary {
 //!                 clocks_in_plan: 2,
@@ -217,19 +217,19 @@ impl core::error::Error for RequestError {}
 /// The operation of request word 0: bits 63:56, whatever the rest of the word holds.
 /// [`Request::decode`] is the reader that refuses a malformed request.
 #[must_use]
-pub const fn operation(first_word: u64) -> Operation {
-    Operation((first_word >> OPERATION_SHIFT) as u8)
+pub const fn operation(request_word: u64) -> Operation {
+    Operation((request_word >> OPERATION_SHIFT) as u8)
 }
 
 /// The device's own clock or reset index in request word 0: bits 7:0, whatever the rest of the
 /// word holds.
 #[must_use]
-pub const fn index(first_word: u64) -> u8 {
-    first_word as u8
+pub const fn index(request_word: u64) -> u8 {
+    request_word as u8
 }
 
 /// Request word 0's bits 55:8, which carry no meaning for any operation.
-const RESERVED_FIRST_WORD_BITS: u64 = ((1 << OPERATION_SHIFT) - 1) & !0xff;
+const RESERVED_WORD_0_BITS: u64 = ((1 << OPERATION_SHIFT) - 1) & !0xff;
 
 /// **A request a server accepts**: an operation this interface defines, with nothing set where it
 /// carries nothing.
@@ -288,32 +288,32 @@ impl Request {
     /// ));
     /// # Ok::<(), moho_abi::jh7110_clock_and_reset::RequestError>(())
     /// ```
-    pub const fn decode(first_word: u64, second_word: u64) -> Result<Request, DecodeError> {
-        let operation = operation(first_word);
+    pub const fn decode(request_word: u64, argument_word: u64) -> Result<Request, DecodeError> {
+        let operation = operation(request_word);
         if !operation.is_defined() {
             return Err(DecodeError::UnknownOperation { operation });
         }
         let index_bits = if operation.takes_index() { 0 } else { 0xff };
-        let first_word_reserved = first_word & (RESERVED_FIRST_WORD_BITS + index_bits);
-        let second_word_reserved = if operation.0 == Operation::SET_RATE.0 {
+        let request_word_reserved = request_word & (RESERVED_WORD_0_BITS + index_bits);
+        let argument_word_reserved = if operation.0 == Operation::SET_RATE.0 {
             0
         } else {
-            second_word
+            argument_word
         };
-        if first_word_reserved != 0 || second_word_reserved != 0 {
+        if request_word_reserved != 0 || argument_word_reserved != 0 {
             return Err(DecodeError::ReservedBitsSet {
-                first_word: first_word_reserved,
-                second_word: second_word_reserved,
+                word_0: request_word_reserved,
+                word_1: argument_word_reserved,
             });
         }
-        let index = index(first_word);
+        let index = index(request_word);
         Ok(match operation {
             Operation::VERSION_QUERY => Request::VersionQuery,
             Operation::BRING_UP => Request::BringUp,
             Operation::READ_CLOCK => Request::ReadClock { index },
             Operation::READ_RESET => Request::ReadReset { index },
             _ => Request::SetRate {
-                most_hertz: second_word,
+                most_hertz: argument_word,
             },
         })
     }
@@ -334,9 +334,9 @@ pub enum DecodeError {
     #[non_exhaustive]
     ReservedBitsSet {
         /// The set bits of request word 0 the operation leaves undefined.
-        first_word: u64,
+        word_0: u64,
         /// The set bits of request word 1 the operation leaves undefined.
-        second_word: u64,
+        word_1: u64,
     },
 }
 
@@ -361,13 +361,10 @@ impl core::fmt::Display for DecodeError {
                 "operation {} is not one this interface defines",
                 operation.0
             ),
-            DecodeError::ReservedBitsSet {
-                first_word,
-                second_word,
-            } => write!(
+            DecodeError::ReservedBitsSet { word_0, word_1 } => write!(
                 formatter,
-                "the request sets bits its operation does not define: {first_word:#x} in word 0, \
-                 {second_word:#x} in word 1"
+                "the request sets bits its operation does not define: {word_0:#x} in word 0, \
+                 {word_1:#x} in word 1"
             ),
         }
     }

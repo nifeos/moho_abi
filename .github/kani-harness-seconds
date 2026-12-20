@@ -20,7 +20,7 @@ byte_sink::verification::any_prefix_survives_pack_then_decode 6
 byte_sink::verification::classify_separates_the_three_outcomes 1
 byte_sink::verification::decode_never_answers_more_than_a_message_holds 1
 byte_sink::verification::decode_refuses_a_severity_past_debug 1
-byte_sink::verification::decode_refuses_every_reserved_first_word_bit 1
+byte_sink::verification::decode_refuses_every_reserved_word_zero_bit 1
 byte_sink::verification::decode_takes_a_text_message_only_with_no_byte_past_its_count 1
 byte_sink::verification::end_of_stream_is_no_bytes_message 1
 byte_sink::verification::severity_reads_back_and_leaves_the_rest 1
@@ -33,7 +33,7 @@ capability_manifest_note::verification::decode_never_panics_through_a_serviced_d
 capability_manifest_note::verification::decode_subtree_grants_never_panics 1
 clock::verification::a_proposal_is_accepted_only_inside_the_policy_bounds 1
 clock::verification::a_reading_gives_a_wall_time_only_when_the_clock_is_known 1
-clock::verification::a_state_request_is_refused_exactly_when_its_second_word_is_not_zero 1
+clock::verification::a_state_request_is_refused_exactly_when_its_argument_word_is_not_zero 1
 clock::verification::the_request_word_and_the_offset_round_trip 1
 counter_frequency::verification::a_built_page_reads_back_its_rate 1
 counter_frequency::verification::read_answers_by_the_magic_and_the_band 1

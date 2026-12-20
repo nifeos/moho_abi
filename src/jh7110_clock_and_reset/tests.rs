@@ -146,8 +146,8 @@ fn a_request_may_set_only_the_bits_its_operation_defines() {
             assert_eq!(
                 Request::decode(word, 0),
                 Err(DecodeError::ReservedBitsSet {
-                    first_word: 1 << bit,
-                    second_word: 0
+                    word_0: 1 << bit,
+                    word_1: 0
                 }),
                 "bit {bit}"
             );
@@ -163,8 +163,8 @@ fn a_request_may_set_only_the_bits_its_operation_defines() {
         assert_eq!(
             refusal,
             Err(DecodeError::ReservedBitsSet {
-                first_word: 0x80,
-                second_word: 0
+                word_0: 0x80,
+                word_1: 0
             })
         );
         assert_eq!(refusal.unwrap_err().status(), Status::MALFORMED_REQUEST);
@@ -179,8 +179,8 @@ fn a_request_may_set_only_the_bits_its_operation_defines() {
         assert_eq!(
             Request::decode(request(each, 0).unwrap(), 1 << 63),
             Err(DecodeError::ReservedBitsSet {
-                first_word: 0,
-                second_word: 1 << 63
+                word_0: 0,
+                word_1: 1 << 63
             })
         );
     }
@@ -300,8 +300,8 @@ fn every_error_says_what_it_refused() {
     );
     assert!(
         message(&DecodeError::ReservedBitsSet {
-            first_word: 0x100,
-            second_word: 0
+            word_0: 0x100,
+            word_1: 0
         })
         .contains("0x100")
     );

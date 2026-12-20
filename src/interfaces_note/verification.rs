@@ -36,15 +36,15 @@ fn a_decoded_interface_list_encodes_back_to_its_bytes() {
 #[kani::proof]
 #[kani::unwind(33)]
 fn an_encoded_interface_list_decodes_back_to_itself() {
-    let (first_id, second_id): (u64, u64) = (kani::any(), kani::any());
-    kani::assume(first_id < second_id);
+    let (first_id, higher_id): (u64, u64) = (kani::any(), kani::any());
+    kani::assume(first_id < higher_id);
     let list = [
         DeclaredInterface {
             id: first_id,
             version: kani::any(),
         },
         DeclaredInterface {
-            id: second_id,
+            id: higher_id,
             version: kani::any(),
         },
     ];

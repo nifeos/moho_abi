@@ -471,8 +471,8 @@ fn a_subtree_option_must_be_a_declared_letter_even_the_only_one() {
     };
     let only = with(b"r", b'r');
     assert_eq!(decode(&encode(&only)), Ok(only));
-    let second = with(b"fr", b'r');
-    assert_eq!(decode(&encode(&second)), Ok(second));
+    let two_letters = with(b"fr", b'r');
+    assert_eq!(decode(&encode(&two_letters)), Ok(two_letters));
     let undeclared = std::panic::catch_unwind(|| encode(&with(b"r", b'x')));
     assert!(undeclared.is_err());
 }
@@ -1124,7 +1124,7 @@ fn two_modules_can_each_carry_a_manifest_note() {
         use super::OUTPUT_ONLY;
         crate::carry!(OUTPUT_ONLY);
     }
-    mod second {
+    mod another {
         use super::OUTPUT_ONLY;
         crate::carry!(OUTPUT_ONLY);
     }

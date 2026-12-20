@@ -169,14 +169,14 @@ fn each_refusal_reads_as_a_sentence() {
 #[test]
 fn a_page_prints_its_rate_and_compares_by_content() {
     let first = build_page(62_500_000).unwrap();
-    let second = first;
+    let copy = first;
     let other = build_page(10_000_000).unwrap();
     with_page(&first, |a| {
         assert_eq!(
             format!("{a:?}"),
             "CounterFrequencyPage { hertz: Ok(62500000) }"
         );
-        with_page(&second, |b| assert_eq!(a, b));
+        with_page(&copy, |b| assert_eq!(a, b));
         with_page(&other, |c| assert_ne!(a, c));
     });
 }

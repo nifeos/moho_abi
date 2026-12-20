@@ -81,6 +81,9 @@ sentence beside it.
   fails (an engine that never goes idle after a halt, a write stranded with nothing to wake the
   driver). The stream is over, and the holder may close and open it again. The interface's
   version stays 1.0, since no number a peer compiles in moves.
+- Rename the `ReservedBitsSet` fields `first_word` and `second_word` to `word_0` and `word_1` in
+  `audio_output::DecodeError`, `audio_output::ReplyError` and
+  `jh7110_clock_and_reset::DecodeError`. No wire number changes.
 
 ## 0.1.0-pre.2
 
@@ -92,124 +95,7 @@ sentence beside it.
 
 ## 0.1.0-pre.1
 
-- First version.
-- Add the `layout` module, the user address-space layout, so every program checks its fixed
-  addresses against one set of bands. No interface takes id 2 again.
-- Add the `program_argument` module, the argument page, folded from its own crate so the page's
-  writer and reader share this crate. It keeps its interface id 18 and its version 2.0, which the
-  crate's `VERSION` does not cover.
-- Add the `block_roster` module, the page that lists the attached block devices, folded from its
-  own crate. It keeps its interface id 5 and its version 1.0, which the crate's `VERSION` does not
-  cover.
-- Add the `environment` module, the page that carries a process's time zone, locale and terminal
-  type, folded from its own crate. It keeps its interface id 13 and its version 1.0, which the
-  crate's `VERSION` does not cover.
-- Add the `terminal` module, the terminal's request and reply words, badges and swap messages,
-  folded from its own crate so the terminal and its clients share this crate. It keeps its
-  interface id 25 and its version 1.0, which the crate's `VERSION` does not cover.
-- Add the `universal_serial_bus_transfer` module, the Universal Serial Bus (USB) transfer interface between a class
-  driver and the host server: the window's layout, slots declared once at setup, request and
-  completion entries, the status byte and the control-transfer allow-list. Its interface id is 27
-  and its version 1.0, which the crate's `VERSION` does not cover.
-- Answer a refused terminal request with a `service_error` code, which `DecodeError::code` names
-  for a refused first word, in place of the word `BAD_REQUEST`, which no longer exists. Make
-  `Request::decode` refuse an unknown operation before a reserved bit.
-- Add the `service_error` codes `BadState` (-276) and `Busy` (-277), the refusals of a valid
-  request that the object's state or an outstanding operation forbids.
-- Add the `byte_sink` module, the framing a writer sends bytes to a sink in, folded from its own
-  crate. It keeps its interface id 6 and its version 1.0, which the crate's `VERSION` does not
-  cover. A contract module's scan now reads each variant of a public enum with an integer
-  representation as a number to pin.
-- Add the `clock` module, the wall-clock page and its propose protocol, folded from its own crate
-  so the clock service and its readers share this crate. It keeps its interface id 8, its version
-  1.0 and its magic `CLOCKv01`. The crate's `VERSION` does not cover them. A contract module's
-  scan now reads an array of numbers as a literal, and its loom models run only under
-  `--cfg loom`.
-- Add the `grant` module, the grant declarations and capability slot numbers, folded from its own
-  crate so a program, its spawner and its planner share this crate. It keeps its interface id 17
-  and its version 1.0, which the crate's `VERSION` does not cover.
-- Add `grant::rm_options` and `grant::rm_report`, the numbers the `rm` program shares with the
-  shell that plans its line, so the program can build outside the shell's tree. `grant` keeps its
-  id 17 and version 1.0: the numbers are the ones both sides already used.
-- Add the `blank_disk` module, the blank test disk's layout, so a partitioner and the host that
-  checks its disk share this crate. It keeps its interface id 16 and its version 1, which the
-  crate's `VERSION` does not cover. A contract module's scan now reads a tuple of numbers as a
-  literal.
-- Add the `partition_type` module, the partition type globally unique identifiers (GUIDs) of the
-  data partition and the boot slot, with their values unchanged.
-- Refuse a clock request the service cannot decode with a `service_error` code rather than the
-  clock's own `Status` 4, so every service's refusals read alike. `Status::BAD_REQUEST` is gone,
-  and `Status::from_reply` and `State::from_reply` read a reply's first word.
-- Make the clock's `Operation::decode` refuse an unknown opcode first and a set reserved bit
-  second, with a `DecodeError` shaped like the byte-sink framing's, so a service decodes every
-  protocol in one order. A refusal's reply carries the code and then 0.
-- Make `Operation::decode` take both request words and refuse a `STATE` request whose second
-  word is not zero, since the contract reserves that word and a set bit there would otherwise pass
-  unseen.
-- Add the `entropy` module, the entropy service's request, reply and readiness words, folded from
-  its own crate so the service and its clients share this crate. It keeps its interface id 12 and
-  its version 1.0, which the crate's `VERSION` does not cover.
-- Give the entropy `DecodeError` a `code`, the `service_error` code a service answers a refused
-  request with, and make `Request::decode` refuse an unknown operation before a reserved bit, the
-  order every service decodes in.
-- Add the `counter_frequency` module, the page that says how many counter ticks make a second,
-  folded from its own crate so the kernel and every reader share this crate. It keeps its interface
-  id 9, its magic `TIMEBAS1` and its version 1.0, which the crate's `VERSION` does not cover.
-- State that a writer of the counter frequency page zeroes the rest of the frame and a reader
-  ignores it, and make `CounterFrequencyPage::new` take no argument, because the contract fixes
-  the address.
-- Define `OPERATION_SHIFT` once, at the crate root, where `byte_sink`, `clock` and `entropy` each
-  defined their own. Each module's operation stays in bits 63:56, so no word changes, and
-  `byte_sink::OPERATION_SHIFT`, `clock::OPERATION_SHIFT` and `entropy::OPERATION_SHIFT` are gone.
-- Add the `block` and `file_system` modules, the block protocol and the file protocol of a
-  filesystem stack, folded from their own crate so the block server, the filesystem server and
-  their clients share this crate. They keep their interface ids 14 and 15 and their versions 1.0
-  and 2.0, which the crate's `VERSION` does not cover. `file_system` holds the `directory`,
-  `verb`, `directory_entry`, `volume_statistics` and `extended_attribute` modules. A contract
-  module's scan now reads a submodule that lives in a file of its own.
-- Refuse a block or file request the server cannot decode with a `service_error` code: a
-  `DecodeError::code` answers `UnknownOperation` for an operation the protocol does not carry and
-  `InvalidInput` for a reserved bit or a count out of range. The reply word's refusals are the
-  `service_error` `Code`s, so the negated errno convention, `MAXIMUM_ERRNO`, `EPROTO` and every
-  errno constant are gone, `directory::explain` takes a `Code`, and `EditError::Rejected` holds one.
-- Leave one system's start conventions for caretakers (`start_conventions`) out of the folded
-  module, because neither interface carries them.
-
-- Add the `interfaces_note` module, the note that declares which interface versions a program was
-  built against, folded from its own crate, and `carry_interfaces!` at the crate root. It keeps its
-  interface id 21 and takes version 2.0 (`2 << 16`), which the crate's `VERSION` does not cover.
-  The descriptor's format word is a constant of its own, `DESCRIPTOR_FORMAT` (2), and the free
-  `decode_interfaces` becomes `Interfaces::decode`. New names, all provisional:
-  `DESCRIPTOR_FORMAT`, `DESCRIPTOR_FORMAT_ONE`, `encode_interfaces_format`,
-  `Interfaces::descriptor_format`, `Error::NoFormat` and `Error::UnknownFormat`.
-- Add the `current_cpu` module, the page where a thread reads the core it runs on, its process's
-  core allowance and the scheduler's tick rate, folded from its own crate so the kernel and every
-  reader share this crate. It keeps its interface id 10, its magic `CURRCPU1` and its version 1.0,
-  which the crate's `VERSION` does not cover. Like `clock`, it exists only where the target has
-  64-bit atomics.
-- Add the `socket` module, the socket protocol between a network stack and its clients, folded
-  from its own crate. It keeps its interface id 19 and its version 1.0, which the crate's `VERSION`
-  does not cover. Its operation sits at the crate root's `OPERATION_SHIFT`, so it has no
-  `OPERATION_SHIFT` of its own.
-- Add the `program_start` module (a provisional name), interface 20: the entry registers, the
-  stack and the start words a new thread finds, moved out of the crate root's documentation, and
-  the interface id and version a program declares for them. Its version stays 1.
-- Take and answer `memory_address_kinds::VirtualCpuAddress`, not a bare `u64`, wherever the
-  interface means a virtual address. That covers the typed system calls' address arguments and answers, the
-  `layout` module's bands, windows, fixed addresses and refusals, and the fixed page addresses of
-  `counter_frequency`, `current_cpu` and `grant`. A physical address or a device's address no
-  longer compiles in their place. No number on the wire moves, so `VERSION` stays.
-- Add the `served_versions` module (a provisional name). Every message contract with a reply
-  reserves operation 0, `VERSION_QUERY`. A server answers it with the versions it serves: its
-  current one and, for one release after a breaking change, the generation before. So a client and
-  a server iterate apart: a client asks at connect time instead of matching one built-against
-  version. `block` moves to 2.0, `file_system` to 3.0, and `terminal`, `entropy` and `socket` to
-  2.0, since each module's rule counts a new operation as breaking; `universal_serial_bus_transfer`
-  moves to 1.1, since its rule counts one as an addition. A zeroed request word now reads as the
-  query in each of them, which is harmless, where before it was refused.
-- An interfaces note records the minimum version a program needs for each interface, not the
-  version it was built against. `DeclaredInterface::with_minimum` (a provisional name) lowers the
-  minimum inside the build's generation; a struct literal still declares the build itself.
+See [the 0.1.0-pre.1 entries](docs/release-0.1.0-pre.1.md).
 
 ## BUGS
 

@@ -479,11 +479,18 @@ fn a_record_with_a_kind_past_the_maximum_ends_the_walk() {
     let mut out = scratch();
     let n = store::set(&[], b"good", extended_attribute::RAW, b"v", &mut out).expect("set");
     let mut blob = out[..n].to_vec();
-    let mut second = scratch();
-    let m = store::set(&[], b"bad", extended_attribute::RAW, b"w", &mut second).expect("set");
+    let mut damaged_page = scratch();
+    let m = store::set(
+        &[],
+        b"bad",
+        extended_attribute::RAW,
+        b"w",
+        &mut damaged_page,
+    )
+    .expect("set");
     // Bytes 1 to 4 of a record are its kind, little-endian; set bit 31.
-    second[4] |= 0x80;
-    blob.extend_from_slice(&second[..m]);
+    damaged_page[4] |= 0x80;
+    blob.extend_from_slice(&damaged_page[..m]);
     assert_eq!(
         store::count(&blob),
         1,

@@ -819,7 +819,7 @@ impl Operation {
 const OPERATION_BITS: u64 = 0xff << crate::OPERATION_SHIFT;
 
 /// The first word of a call: `operation` in bits 63:56 and `low` below them.
-const fn first_word(operation: Operation, low: u64) -> u64 {
+const fn request_word(operation: Operation, low: u64) -> u64 {
     ((operation.0 as u64) << crate::OPERATION_SHIFT) | low
 }
 
@@ -830,13 +830,13 @@ pub const fn set_up(slot_count: usize) -> Option<u64> {
     if slot_count < 1 || slot_count > MAXIMUM_SLOTS {
         return None;
     }
-    Some(first_word(Operation::SET_UP, slot_count as u64))
+    Some(request_word(Operation::SET_UP, slot_count as u64))
 }
 
 /// The first word of [`Operation::DOORBELL`].
 #[must_use]
 pub const fn doorbell() -> u64 {
-    first_word(Operation::DOORBELL, 0)
+    request_word(Operation::DOORBELL, 0)
 }
 
 /// The two words of [`Operation::CONTROL`]: a data stage at `data_offset` in the data pages, and
@@ -844,7 +844,7 @@ pub const fn doorbell() -> u64 {
 #[must_use]
 pub const fn control(data_offset: u32, setup: SetupPacket) -> (u64, u64) {
     (
-        first_word(Operation::CONTROL, data_offset as u64),
+        request_word(Operation::CONTROL, data_offset as u64),
         setup.to_word(),
     )
 }
@@ -852,13 +852,13 @@ pub const fn control(data_offset: u32, setup: SetupPacket) -> (u64, u64) {
 /// The first word of [`Operation::CLEAR_HALT`] for `endpoint`.
 #[must_use]
 pub const fn clear_halt(endpoint: EndpointAddress) -> u64 {
-    first_word(Operation::CLEAR_HALT, endpoint.0 as u64)
+    request_word(Operation::CLEAR_HALT, endpoint.0 as u64)
 }
 
 /// The first word of [`Operation::SET_ALTERNATE_SETTING`] for `alternate_setting`.
 #[must_use]
 pub const fn set_alternate_setting(alternate_setting: u8) -> u64 {
-    first_word(Operation::SET_ALTERNATE_SETTING, alternate_setting as u64)
+    request_word(Operation::SET_ALTERNATE_SETTING, alternate_setting as u64)
 }
 
 /// **A call a host server accepts**: an operation this interface defines, with nothing set where
@@ -916,27 +916,27 @@ impl Request {
     /// - [`DecodeError::SlotCountOutOfRange`] when a setup's count is 0 or past
     ///   [`MAXIMUM_SLOTS`].
     /// - [`DecodeError::NotAnEndpoint`] when a clear-halt names endpoint 0 or a reserved bit.
-    pub const fn decode(first_word: u64, second_word: u64) -> Result<Self, DecodeError> {
-        let operation = Operation((first_word >> crate::OPERATION_SHIFT) as u8);
+    pub const fn decode(request_word: u64, argument_word: u64) -> Result<Self, DecodeError> {
+        let operation = Operation((request_word >> crate::OPERATION_SHIFT) as u8);
         let defined_low: u64 = match operation.0 {
             1 | 4 | 5 => 0xff,
             0 | 2 => 0,
             3 => 0xffff_ffff,
             _ => return Err(DecodeError::UnknownOperation { operation }),
         };
-        let reserved_first = first_word & !OPERATION_BITS & !defined_low;
-        let reserved_second = if operation.0 == Operation::CONTROL.0 {
+        let reserved_word_0 = request_word & !OPERATION_BITS & !defined_low;
+        let reserved_word_1 = if operation.0 == Operation::CONTROL.0 {
             0
         } else {
-            second_word
+            argument_word
         };
-        if reserved_first != 0 || reserved_second != 0 {
+        if reserved_word_0 != 0 || reserved_word_1 != 0 {
             return Err(DecodeError::ReservedBitsSet {
-                first_word: reserved_first,
-                second_word: reserved_second,
+                first_word: reserved_word_0,
+                second_word: reserved_word_1,
             });
         }
-        let low = first_word & defined_low;
+        let low = request_word & defined_low;
         Ok(match operation.0 {
             1 => {
                 if low < 1 || low > MAXIMUM_SLOTS as u64 {
@@ -950,7 +950,7 @@ impl Request {
             2 => Request::Doorbell,
             3 => Request::Control {
                 data_offset: low as u32,
-                setup: SetupPacket::from_word(second_word),
+                setup: SetupPacket::from_word(argument_word),
             },
             4 => match EndpointAddress::new(low as u8) {
                 Some(endpoint) => Request::ClearHalt { endpoint },

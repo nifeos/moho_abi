@@ -154,10 +154,10 @@ fn every_refusal_has_its_own_message() {
         assert!(lengths[index] > 0);
     }
     for first in 0..errors.len() {
-        for second in first + 1..errors.len() {
+        for later in first + 1..errors.len() {
             assert_ne!(
                 messages[first][..lengths[first]],
-                messages[second][..lengths[second]]
+                messages[later][..lengths[later]]
             );
         }
     }
@@ -448,12 +448,12 @@ impl<T: core::fmt::Debug> core::fmt::Display for Shown<'_, T> {
 #[test]
 fn rosters_compare_by_devices_and_capacity() {
     let mut first = [0u8; 64];
-    let mut second = [0xA5u8; 64];
+    let mut other = [0xA5u8; 64];
     write(&mut first, &sample()).unwrap();
-    write(&mut second, &sample()).unwrap();
-    assert_eq!(Roster::read(&first), Roster::read(&second));
-    write(&mut second, &sample()[..3]).unwrap();
-    assert_ne!(Roster::read(&first), Roster::read(&second));
+    write(&mut other, &sample()).unwrap();
+    assert_eq!(Roster::read(&first), Roster::read(&other));
+    write(&mut other, &sample()[..3]).unwrap();
+    assert_ne!(Roster::read(&first), Roster::read(&other));
     let mut shorter = [0u8; 56];
     write(&mut shorter, &sample()).unwrap();
     assert_ne!(Roster::read(&first), Roster::read(&shorter));

@@ -405,11 +405,11 @@ fn every_builder_reads_back() {
         Ok(Request::Doorbell)
     );
     let setup = SetupPacket::new(0xa1, 0xfe, 0, 2, 1);
-    let (first, second) = transfer::control(0x1_0000, setup);
+    let (first, setup_word) = transfer::control(0x1_0000, setup);
     assert_eq!(first, 0x0300_0000_0001_0000);
-    assert_eq!(second, 0x0001_0002_0000_fea1);
+    assert_eq!(setup_word, 0x0001_0002_0000_fea1);
     assert_eq!(
-        Request::decode(first, second),
+        Request::decode(first, setup_word),
         Ok(Request::Control {
             data_offset: 0x1_0000,
             setup
@@ -508,12 +508,12 @@ fn any_call_is_refused_or_rebuilt_exactly() {
         if inputs.next() & 3 != 0 {
             first &= 0xff00_0000_0000_00ff;
         }
-        let second = if inputs.next() & 1 == 0 {
+        let argument_word = if inputs.next() & 1 == 0 {
             0
         } else {
             inputs.next()
         };
-        let rebuilt = match Request::decode(first, second) {
+        let rebuilt = match Request::decode(first, argument_word) {
             Ok(Request::VersionQuery) => (0, 0),
             Ok(Request::SetUp { slot_count }) => (transfer::set_up(slot_count.into()).unwrap(), 0),
             Ok(Request::Doorbell) => (transfer::doorbell(), 0),
@@ -530,7 +530,7 @@ fn any_call_is_refused_or_rebuilt_exactly() {
                 continue;
             }
         };
-        assert_eq!(rebuilt, (first, second));
+        assert_eq!(rebuilt, (first, argument_word));
     }
 }
 

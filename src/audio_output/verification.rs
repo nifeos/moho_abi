@@ -24,30 +24,30 @@ fn format_is_valid(word: u64) -> bool {
 /// `UnknownOperation`, and every other refusal `InvalidInput`.
 #[kani::proof]
 fn a_request_is_accepted_exactly_by_the_rule_and_rebuilds() {
-    let first_word: u64 = kani::any();
-    let second_word: u64 = kani::any();
-    let opcode = first_word >> 56;
-    let low = first_word & ((1 << 56) - 1);
+    let word_0: u64 = kani::any();
+    let word_1: u64 = kani::any();
+    let opcode = word_0 >> 56;
+    let low = word_0 & ((1 << 56) - 1);
     let accepted = match opcode {
-        0 | 3..=6 => low == 0 && second_word == 0,
+        0 | 3..=6 => low == 0 && word_1 == 0,
         1 => low >> 48 == 0 && format_is_valid(low),
-        2 => second_word == 0 && (1..=32_768).contains(&low),
+        2 => word_1 == 0 && (1..=32_768).contains(&low),
         _ => false,
     };
-    let outcome = Request::decode(first_word, second_word);
+    let outcome = Request::decode(word_0, word_1);
     assert!(outcome.is_ok() == accepted);
     match outcome {
         Ok(Request::Open {
             format,
             ring_frames,
             block_frames,
-        }) => assert!(audio::open(format, ring_frames, block_frames) == (first_word, second_word)),
+        }) => assert!(audio::open(format, ring_frames, block_frames) == (word_0, word_1)),
         Ok(Request::Write { frames }) => {
-            assert!(second_word == 0 && audio::write(frames) == Ok(first_word));
+            assert!(word_1 == 0 && audio::write(frames) == Ok(word_0));
         }
         Ok(_) => {
             let operation = audio::Operation::from(opcode as u8);
-            assert!(second_word == 0 && audio::bare(operation) == Ok(first_word));
+            assert!(word_1 == 0 && audio::bare(operation) == Ok(word_0));
         }
         Err(error) => {
             let unknown = matches!(error, DecodeError::UnknownOperation { .. });

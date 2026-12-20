@@ -286,13 +286,13 @@ fn two_writers_serialize_rather_than_corrupt_the_page() {
             let p = page;
             thread::spawn(move || p.publish(State::REAL_TIME_CLOCK, 1_000))
         };
-        let second = {
+        let other_writer = {
             let p = page;
             thread::spawn(move || p.publish(State::SYNCHRONIZED, 2_000))
         };
 
         let g1 = first.join().unwrap();
-        let g2 = second.join().unwrap();
+        let g2 = other_writer.join().unwrap();
         assert_ne!(g1, g2, "two publishes were handed the same generation");
 
         let r = page.read();

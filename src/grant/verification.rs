@@ -250,11 +250,11 @@ fn a_verb_never_widens_a_manifest() {
     let n = narrowed(&m, &table, entries, &bytes, length);
     // What the verb's entry grants: the whole verb first, then its first word alone.
     let is = |want: &[u8]| length == Some(want.len()) && bytes[..want.len()] == *want;
-    let first_word_is_list =
+    let command_word_is_list =
         length.is_some_and(|l| l >= 4 && bytes[..4] == *b"list" && (l == 4 || bytes[4] == b' '));
     let g = if entries == 2 && is(b"list -u") {
         table[1].authorities
-    } else if entries >= 1 && first_word_is_list {
+    } else if entries >= 1 && command_word_is_list {
         table[0].authorities
     } else {
         ManifestAuthorities::NONE
@@ -413,14 +413,14 @@ fn a_verb_table_is_refused_for_exactly_the_first_rule_it_breaks() {
     let m = any_manifest();
     let words = [Verb::new(b"list"), Verb::new(b"list -u")];
     let first = usize::from(kani::any::<bool>());
-    let second = usize::from(kani::any::<bool>());
+    let other = usize::from(kani::any::<bool>());
     let table = [
         VerbGrant {
             verb: words[first],
             authorities: any_authorities(),
         },
         VerbGrant {
-            verb: words[second],
+            verb: words[other],
             authorities: any_authorities(),
         },
     ];
@@ -450,7 +450,7 @@ fn a_verb_table_is_refused_for_exactly_the_first_rule_it_breaks() {
                 undeclared |= 1 << shift;
             }
         }
-        expected = if index == 1 && first == second {
+        expected = if index == 1 && first == other {
             Err(ManifestError::RepeatedVerb { index })
         } else if a.contains(ManifestAuthorities::INDEXES_WRITE)
             && !a.contains(ManifestAuthorities::INDEXES)
@@ -475,7 +475,7 @@ fn a_verb_table_is_refused_for_exactly_the_first_rule_it_breaks() {
     };
     assert_eq!(checked, expected);
     kani::cover!(
-        entries == 2 && first != second && checked.is_ok(),
+        entries == 2 && first != other && checked.is_ok(),
         "a two-entry table that keeps every rule"
     );
     kani::cover!(

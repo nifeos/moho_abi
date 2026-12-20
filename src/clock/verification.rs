@@ -55,18 +55,18 @@ fn the_request_word_and_the_offset_round_trip() {
     let reserved_bits = word & ((1 << OPERATION_SHIFT) - 1);
     let carried = operation(word);
     let known = carried == Operation::PROPOSE || carried == Operation::STATE;
-    let second_word: u64 = kani::any();
-    let reserved_second = carried == Operation::STATE && second_word != 0;
-    match Operation::decode(word, second_word) {
+    let argument_word: u64 = kani::any();
+    let reserved_argument = carried == Operation::STATE && argument_word != 0;
+    match Operation::decode(word, argument_word) {
         Ok(decoded) => {
-            assert!(known && reserved_bits == 0 && !reserved_second && decoded == carried);
+            assert!(known && reserved_bits == 0 && !reserved_argument && decoded == carried);
         }
         Err(DecodeError::UnknownOperation { operation }) => {
             assert!(!known && operation == carried);
         }
         Err(DecodeError::ReservedBitsSet { word: 0 }) => assert!(known && reserved_bits != 0),
         Err(DecodeError::ReservedBitsSet { word: 1 }) => {
-            assert!(known && reserved_bits == 0 && reserved_second);
+            assert!(known && reserved_bits == 0 && reserved_argument);
         }
         Err(DecodeError::ReservedBitsSet { .. }) => panic!("no third word"),
     }
@@ -77,20 +77,20 @@ fn the_request_word_and_the_offset_round_trip() {
     assert!(wall_nanoseconds(offset_for(wall, monotonic), monotonic) == wall);
 }
 
-/// Falsification: replayable `falsifications/clock.verification.a_state_request_is_refused_exactly_when_its_second_word_is_not_zero.patch`
+/// Falsification: replayable `falsifications/clock.verification.a_state_request_is_refused_exactly_when_its_argument_word_is_not_zero.patch`
 /// A `STATE` request's second word is reserved: `Operation::decode` refuses a well-formed first
 /// word exactly when the second word is not zero, and takes a `PROPOSE` request whatever its
 /// second word, the proposed time, holds.
 #[kani::proof]
-fn a_state_request_is_refused_exactly_when_its_second_word_is_not_zero() {
-    let second_word: u64 = kani::any();
-    let state = Operation::decode(request(Operation::STATE), second_word);
-    if second_word == 0 {
+fn a_state_request_is_refused_exactly_when_its_argument_word_is_not_zero() {
+    let argument_word: u64 = kani::any();
+    let state = Operation::decode(request(Operation::STATE), argument_word);
+    if argument_word == 0 {
         assert!(state == Ok(Operation::STATE));
     } else {
         assert!(state == Err(DecodeError::ReservedBitsSet { word: 1 }));
     }
-    let propose = Operation::decode(request(Operation::PROPOSE), second_word);
+    let propose = Operation::decode(request(Operation::PROPOSE), argument_word);
     assert!(propose == Ok(Operation::PROPOSE));
 }
 

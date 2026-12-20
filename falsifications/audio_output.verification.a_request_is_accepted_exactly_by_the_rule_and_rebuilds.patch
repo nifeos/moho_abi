@@ -4,7 +4,7 @@ The defect: `audio_output::Request::decode` lets a write name one frame past `MA
 
 Expected to fail: the `outcome.is_ok() == accepted` assertion, for a write of 32,769 frames.
 
-Region: 1 src/audio_output.rs Request::decode sha256:59317748ab195c06925dceed5ab647391acd3add63cc33c2c567ea93114cabd1
+Region: 1 src/audio_output.rs Request::decode sha256:08ad7bf2887a1a72ab290991d53e6ec5e06672855e986327a043411760ad9f12
 
 diff --git a/src/audio_output.rs b/src/audio_output.rs
 index 9f05bb3..e4cdfce 100644
@@ -13,7 +13,7 @@ index 9f05bb3..e4cdfce 100644
 @@ -494,7 +494,7 @@
              },
              2 => {
-                 let frames = first_word as u32;
+                 let frames = word_0 as u32;
 -                if frames < 1 || frames > MAXIMUM_WRITE_FRAMES {
 +                if frames < 1 || frames > MAXIMUM_WRITE_FRAMES + 1 {
                      return Err(DecodeError::FrameCountOutOfRange { frames });

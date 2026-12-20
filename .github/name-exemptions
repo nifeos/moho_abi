@@ -1,0 +1,14 @@
+# Public names ratified in the record, kept by the ordinal ruling (record decision 0324 and the
+# rulings of 2026-11-22). One `<module path>::<NAME> <reason>` per line.
+
+block::first_word parameter and DecodeError::ReservedBitsSet field, ratified as first_word by nifeos/record design/roadmap/1164-file-system-contract-release-review.md D8 (ruled 2026-12-01 UTC).
+block::second_word parameter and DecodeError::ReservedBitsSet field, ratified as second_word by review 1164 D8 (ruled 2026-12-01 UTC).
+file_system::first_word parameter, Request field and DecodeError::ReservedBitsSet field, ratified by review 1164 D8 (ruled 2026-12-01 UTC).
+file_system::second_word parameter, Request::second_word field and DecodeError::ReservedBitsSet field, ratified by review 1164 D8 (ruled 2026-12-01 UTC).
+file_system::extended_attribute::second_word parameters of specification_kind and specification_value_len, ratified by review 1164 D8 (ruled 2026-12-01 UTC).
+file_system::verb::carries_second_word private field, public method and table parameter, the predicate ratified by review 1164 D8 (ruled 2026-12-01 UTC).
+domain_name_resolution::first_word operation, control_fields and Grants::control parameters, ratified for this contract by nifeos/record design/roadmap/1086-domain-name-resolution-contract-outside-review.md (ruled 2026-11-14 UTC).
+domain_name_resolution::second_word Grants::control parameter, ratified by review 1086 (ruled 2026-11-14 UTC).
+byte_sink::first_word public packer, ratified in nifeos/record notes/crate-reviews/byte-sink-contract.md (ruled 2026-11-21 UTC); ruling 03c sends the name to its names round, so this entry records that status.
+universal_serial_bus_transfer::first_word the DecodeError::ReservedBitsSet field is a provisional public name (milestone 859 door 2, 2026-12-08 UTC) already in tag v0.1.0-pre.2; renaming it is a semver-major API break (enum_struct_variant_field_missing), so it is kept while an architect's ruling is owed (reported 2026-12-20 UTC).
+universal_serial_bus_transfer::second_word the DecodeError::ReservedBitsSet second field is kept for the same reason as universal_serial_bus_transfer::first_word, while an architect's ruling is owed (reported 2026-12-20 UTC).

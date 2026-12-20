@@ -7,7 +7,7 @@ with a stray index is then accepted, and a later version can no longer give thos
 Expected to fail: the harness's `assert!` that the decoder accepts exactly the documented words,
 with an index on an operation that reads none.
 
-Region: 1 src/jh7110_clock_and_reset.rs Request::decode sha256:430a4091699e60edb6a751ade5633956df28fc597bbdbd5a872f9aaf3717b326
+Region: 1 src/jh7110_clock_and_reset.rs Request::decode sha256:b98f1d4c4416f05b67e936e5c5e51f4852556144bf3bf5d68d6788e6712ca93f
 
 diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
 --- a/src/jh7110_clock_and_reset.rs
@@ -18,6 +18,6 @@ diff --git a/src/jh7110_clock_and_reset.rs b/src/jh7110_clock_and_reset.rs
          }
 -        let index_bits = if operation.takes_index() { 0 } else { 0xff };
 +        let index_bits = if operation.takes_index() { 0 } else { 0 };
-         let first_word_reserved = first_word & (RESERVED_FIRST_WORD_BITS + index_bits);
-         let second_word_reserved = if operation.0 == Operation::SET_RATE.0 {
+         let request_word_reserved = request_word & (RESERVED_WORD_0_BITS + index_bits);
+         let argument_word_reserved = if operation.0 == Operation::SET_RATE.0 {
              0

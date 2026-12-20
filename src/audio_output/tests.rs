@@ -126,12 +126,12 @@ fn the_builders_refuse_what_the_interface_does_not_carry() {
 fn every_built_request_decodes_to_itself() {
     let format = Format::new(Encoding::Signed16LittleEndian, 1, 4_000).unwrap();
     for (ring, block) in [(0, 0), (u32::MAX, u32::MAX), (7_680, 960), (1, 0)] {
-        let (first, second) = audio::open(format, ring, block);
+        let (first, sizes_word) = audio::open(format, ring, block);
         let Ok(Request::Open {
             format: read,
             ring_frames,
             block_frames,
-        }) = Request::decode(first, second)
+        }) = Request::decode(first, sizes_word)
         else {
             panic!("an open did not decode");
         };
@@ -164,8 +164,8 @@ fn every_built_request_decodes_to_itself() {
 #[test]
 fn every_opcode_past_six_is_unknown() {
     for opcode in 7..=0xff_u8 {
-        for (low, second) in [(0, 0), (u64::MAX >> 8, u64::MAX)] {
-            let error = Request::decode(word(u64::from(opcode), low), second).unwrap_err();
+        for (low, argument_word) in [(0, 0), (u64::MAX >> 8, u64::MAX)] {
+            let error = Request::decode(word(u64::from(opcode), low), argument_word).unwrap_err();
             assert_eq!(
                 error,
                 DecodeError::UnknownOperation {
@@ -182,25 +182,25 @@ fn every_opcode_past_six_is_unknown() {
 #[test]
 fn every_reserved_bit_is_refused() {
     for opcode in 0..=6_u64 {
-        let (defined_first, defined_second): (u64, u64) = match opcode {
+        let (defined_word_0, defined_word_1): (u64, u64) = match opcode {
             1 => ((1 << 48) - 1, u64::MAX),
             2 => (u64::from(u32::MAX), 0),
             _ => (0, 0),
         };
         // A valid base, so only the one bit makes it wrong.
-        let (base_first, base_second) = match opcode {
+        let (base_word_0, base_word_1) = match opcode {
             1 => audio::open(stereo(), 0, 0),
             2 => (audio::write(1).unwrap(), 0),
             _ => (word(opcode, 0), 0),
         };
         for bit in 0..56 {
-            if defined_first >> bit & 1 == 0 {
-                let error = Request::decode(base_first | 1 << bit, base_second).unwrap_err();
+            if defined_word_0 >> bit & 1 == 0 {
+                let error = Request::decode(base_word_0 | 1 << bit, base_word_1).unwrap_err();
                 assert_eq!(
                     error,
                     DecodeError::ReservedBitsSet {
-                        first_word: 1 << bit,
-                        second_word: 0
+                        word_0: 1 << bit,
+                        word_1: 0
                     },
                     "opcode {opcode}, first word bit {bit}"
                 );
@@ -208,12 +208,12 @@ fn every_reserved_bit_is_refused() {
             }
         }
         for bit in 0..64 {
-            if defined_second >> bit & 1 == 0 {
+            if defined_word_1 >> bit & 1 == 0 {
                 assert_eq!(
-                    Request::decode(base_first, base_second | 1 << bit),
+                    Request::decode(base_word_0, base_word_1 | 1 << bit),
                     Err(DecodeError::ReservedBitsSet {
-                        first_word: 0,
-                        second_word: 1 << bit
+                        word_0: 0,
+                        word_1: 1 << bit
                     }),
                     "opcode {opcode}, second word bit {bit}"
                 );
@@ -291,20 +291,20 @@ fn decode_agrees_with_the_rule_on_many_words() {
     for _ in 0..200_000 {
         let opcode = inputs.next() % 9;
         let first = word(opcode, inputs.sparse_word() >> 8);
-        let second = if inputs.next() & 1 == 0 {
+        let argument_word = if inputs.next() & 1 == 0 {
             0
         } else {
             inputs.sparse_word()
         };
         let low = first & ((1 << 56) - 1);
         let expected = match opcode {
-            0 | 3..=6 => low == 0 && second == 0,
+            0 | 3..=6 => low == 0 && argument_word == 0,
             1 => low >> 48 == 0 && Format::from_bits(low).is_ok(),
-            2 => second == 0 && (1..=32_768).contains(&low),
+            2 => argument_word == 0 && (1..=32_768).contains(&low),
             _ => false,
         };
-        let decoded = Request::decode(first, second);
-        assert_eq!(decoded.is_ok(), expected, "{first:#x} {second:#x}");
+        let decoded = Request::decode(first, argument_word);
+        assert_eq!(decoded.is_ok(), expected, "{first:#x} {argument_word:#x}");
         let rebuilt = match decoded {
             Ok(Request::Open {
                 format,
@@ -315,7 +315,7 @@ fn decode_agrees_with_the_rule_on_many_words() {
             Ok(_) => (audio::bare(Operation::from(opcode as u8)).unwrap(), 0),
             Err(_) => continue,
         };
-        assert_eq!(rebuilt, (first, second));
+        assert_eq!(rebuilt, (first, argument_word));
         accepted += 1;
     }
     assert!(accepted > 500, "only {accepted} words were accepted");
@@ -466,8 +466,8 @@ fn an_open_reply_is_read_or_refused() {
         assert_eq!(
             Opened::decode(reply_0 | 1 << bit, reply_1),
             Err(ReplyError::ReservedBitsSet {
-                first_word: 1 << bit,
-                second_word: 0
+                word_0: 1 << bit,
+                word_1: 0
             })
         );
     }
@@ -507,8 +507,8 @@ fn an_open_reply_is_read_or_refused() {
     assert_eq!(
         Opened::decode(busy, 1),
         Err(ReplyError::ReservedBitsSet {
-            first_word: 0,
-            second_word: 1
+            word_0: 0,
+            word_1: 1
         })
     );
 }
@@ -528,8 +528,8 @@ fn a_position_reads_back_as_sent() {
     assert_eq!(
         Position::decode(0, 1 << 63),
         Err(ReplyError::ReservedBitsSet {
-            first_word: 0,
-            second_word: 1 << 63
+            word_0: 0,
+            word_1: 1 << 63
         })
     );
     let (reply_0, reply_1) = audio::refusal(Code::BadState);
@@ -542,8 +542,8 @@ fn a_position_reads_back_as_sent() {
     assert_eq!(
         Position::decode(reply_0, 5),
         Err(ReplyError::ReservedBitsSet {
-            first_word: 0,
-            second_word: 5
+            word_0: 0,
+            word_1: 5
         })
     );
 }
@@ -555,15 +555,15 @@ fn an_acknowledgment_is_zero_or_a_refusal() {
     assert_eq!(
         audio::acknowledged(1, 0),
         Err(ReplyError::ReservedBitsSet {
-            first_word: 1,
-            second_word: 0
+            word_0: 1,
+            word_1: 0
         })
     );
     assert_eq!(
         audio::acknowledged(0, 1),
         Err(ReplyError::ReservedBitsSet {
-            first_word: 0,
-            second_word: 1
+            word_0: 0,
+            word_1: 1
         })
     );
     for code in [Code::InvalidInput, Code::InputOutputError] {
@@ -625,8 +625,8 @@ fn every_error_names_what_it_refused() {
         }
         .to_string(),
         DecodeError::ReservedBitsSet {
-            first_word: 0x10,
-            second_word: 0x20,
+            word_0: 0x10,
+            word_1: 0x20,
         }
         .to_string(),
         DecodeError::Format(FormatError::RateOutOfRange { rate_hertz: 3 }).to_string(),
@@ -652,8 +652,8 @@ fn every_error_names_what_it_refused() {
         RingError::TooLarge { ring_frames: 16 }.to_string(),
         ReplyError::Refused { word: -277 }.to_string(),
         ReplyError::ReservedBitsSet {
-            first_word: 0x30,
-            second_word: 0x40,
+            word_0: 0x30,
+            word_1: 0x40,
         }
         .to_string(),
         ReplyError::Format(FormatError::ChannelsOutOfRange { channels: 17 }).to_string(),

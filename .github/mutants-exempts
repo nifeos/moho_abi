@@ -3,7 +3,7 @@
 # A line without a reason is refused, and a line naming a survivor that no longer exists is
 # refused too, so this list can only shrink by a diff that says why.
 src/address_wait.rs: replace | with ^ in is_admitted # PRIVATE is bit 7 and WIDTH_32_BITS is bit 1, so `|` and `^` build the same flags word
-src/audio_output.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and every caller's low part is below bit 48, so `|` and `^` build the same word
+src/audio_output.rs: replace | with ^ in request_word # the operation sits in bits 63:56 and every caller's low part is below bit 48, so `|` and `^` build the same word
 src/audio_output.rs: replace | with ^ in Format::bits (2 mutants) # the rate fills bits 31:0, the channels bits 39:32 and the encoding bits 47:40, so `|` and `^` build the same word
 src/audio_output.rs: replace | with ^ in open # the ring frames fill bits 31:0 and the block frames bits 63:32, so `|` and `^` build the same word
 src/audio_output.rs: replace | with ^ in Opened::words # the ring frames fill bits 31:0 and the block frames bits 63:32, so `|` and `^` build the same word
@@ -23,7 +23,7 @@ src/rights.rs: replace << with >> # `1 << 0` and `1 >> 0` are both 1, so READ ke
 src/rights.rs: replace | with ^ (4 mutants) # the five rights are distinct single bits, so each of the four `|` as `^` gives the same ALL
 src/terminal.rs: replace | with ^ in request # the operation sits in bits 63:56 and the count in bits 31:0, so `|` and `^` build the same word
 src/terminal.rs: replace < with <= in pack_bytes # a slice of exactly MAXIMUM_REGISTER_BYTES takes MAXIMUM_REGISTER_BYTES on either branch, so `<` and `<=` give the same count
-src/universal_serial_bus_transfer.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and the operand in bits 31:0 or below, so `|` and `^` build the same word
+src/universal_serial_bus_transfer.rs: replace | with ^ in request_word # the operation sits in bits 63:56 and the operand in bits 31:0 or below, so `|` and `^` build the same word
 src/universal_serial_bus_transfer.rs: replace | with ^ in ControlReply::word # the status sits in bits 7:0 and the bytes moved in bits 47:32, so `|` and `^` build the same word
 src/uart.rs: replace | with ^ in RegisterShape::to_word # the shift is clamped to 9 and the width is a u8 shifted to bits 15:8, so `|` and `^` give the same word
 src/block.rs: replace | with ^ # the bits or'd are disjoint, so `|` and `^` build the same word

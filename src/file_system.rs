@@ -823,15 +823,15 @@ impl Request {
     /// ```
     pub const fn decode(first_word: u64, second_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(first_word);
-        let Some((reserved_first, reserved_second, is_rename)) = reserved_bits(operation) else {
+        let Some((reserved_word_0, reserved_word_1, is_rename)) = reserved_bits(operation) else {
             return Err(DecodeError::UnknownOperation { operation });
         };
-        let set_first = first_word & reserved_first;
-        let set_second = second_word & reserved_second;
-        if set_first != 0 || set_second != 0 {
+        let set_word_0 = first_word & reserved_word_0;
+        let set_word_1 = second_word & reserved_word_1;
+        if set_word_0 != 0 || set_word_1 != 0 {
             return Err(DecodeError::ReservedBitsSet {
-                first_word: set_first,
-                second_word: set_second,
+                first_word: set_word_0,
+                second_word: set_word_1,
             });
         }
         let length_bytes = request_length_bytes(first_word);
@@ -876,20 +876,20 @@ const fn reserved_bits(operation: Operation) -> Option<(u64, u64, bool)> {
     let Some(verb) = self::verb::of(operation) else {
         return None;
     };
-    let reserved_first = if verb.carries_len() {
+    let reserved_word_0 = if verb.carries_len() {
         RESERVED_LAYOUT_BITS
     } else {
         RESERVED_WITHOUT_LENGTH_BITS
     };
     let is_rename = matches!(verb.operand(), self::verb::Operand::Rename);
-    let reserved_second = if !verb.carries_second_word() {
+    let reserved_word_1 = if !verb.carries_second_word() {
         u64::MAX
     } else if is_rename {
         RESERVED_DESTINATION_BITS
     } else {
         0
     };
-    Some((reserved_first, reserved_second, is_rename))
+    Some((reserved_word_0, reserved_word_1, is_rename))
 }
 
 /// Why [`Request::decode`] refused a request.
