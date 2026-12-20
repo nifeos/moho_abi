@@ -2,7 +2,7 @@ Falsifies `moho_abi::file_system::verification::a_file_request_round_trips`.
 
 The defect: `file_system::request` shifts the handle one bit too far, so the handle bleeds out of its field.
 
-Expected to fail: `assert!(file_system::request_handle(first_word) == handle)`, for any non-zero handle.
+Expected to fail: `assert!(file_system::request_handle(request_word) == handle)`, for any non-zero handle.
 
 Region: 1 src/file_system.rs pack_handle_and_length sha256:ee3dd17e5cb92f2f706e4236bad3aba1c5755cccadc83b6787bc615177e173c4
 

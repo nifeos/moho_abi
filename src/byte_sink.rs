@@ -174,7 +174,7 @@ pub const GONE: i64 = -11;
 const _: () = assert!(GONE == crate::Error::Gone as i64);
 
 /// The bits of the first word that are reserved: 55:48, between the opcode and the body kind.
-const RESERVED_FIRST_WORD_BITS: u64 = 0xff << 48;
+const RESERVED_WORD_ZERO_BITS: u64 = 0xff << 48;
 
 /// Pack an opcode and a length into a message's first word: the opcode in bits 63:56 and the length
 /// in bits 31:0.
@@ -639,7 +639,7 @@ impl Message {
                     count: count as u32,
                 });
             }
-            if word_zero & RESERVED_FIRST_WORD_BITS != 0 {
+            if word_zero & RESERVED_WORD_ZERO_BITS != 0 {
                 return Err(DecodeError::ReservedBitsSet { word: 0 });
             }
             let kind = kind(word_zero);

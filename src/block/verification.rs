@@ -11,9 +11,9 @@ fn a_block_request_round_trips() {
     let operation = block::Operation::from(kani::any::<u8>());
     let blocks: usize = kani::any();
     kani::assume((1..=block::TRANSFER_BLOCKS).contains(&blocks));
-    let first_word = block::request(operation, blocks).unwrap();
-    assert!(block::operation(first_word) == operation);
-    assert!(block::request_block_count(first_word) == Some(blocks));
+    let request_word = block::request(operation, blocks).unwrap();
+    assert!(block::operation(request_word) == operation);
+    assert!(block::request_block_count(request_word) == Some(blocks));
 }
 
 /// Falsification: replayable
@@ -36,10 +36,10 @@ fn a_block_request_refuses_exactly_what_does_not_fit() {
 #[kani::proof]
 fn a_block_decode_refuses_exactly_the_reserved_bits() {
     use block::{DecodeError, Operation, Request};
-    let first_word: u64 = kani::any();
-    let second_word: u64 = kani::any();
-    let operation = block::operation(first_word);
-    let outcome = Request::decode(first_word, second_word);
+    let request_word: u64 = kani::any();
+    let argument_word: u64 = kani::any();
+    let operation = block::operation(request_word);
+    let outcome = Request::decode(request_word, argument_word);
     let moves_blocks = operation == Operation::READ || operation == Operation::WRITE;
     let known = moves_blocks
         || operation == Operation::VERSION_QUERY
@@ -50,9 +50,9 @@ fn a_block_decode_refuses_exactly_the_reserved_bits() {
         assert!(matches!(outcome, Err(DecodeError::UnknownOperation { .. })));
         return;
     }
-    let count_field = first_word & 0xff;
-    let reserved_set = (first_word >> 8) & ((1 << 48) - 1) != 0
-        || (!moves_blocks && (count_field != 0 || second_word != 0));
+    let count_field = request_word & 0xff;
+    let reserved_set = (request_word >> 8) & ((1 << 48) - 1) != 0
+        || (!moves_blocks && (count_field != 0 || argument_word != 0));
     assert!(matches!(outcome, Err(DecodeError::ReservedBitsSet { .. })) == reserved_set);
     if !reserved_set {
         assert!(outcome.is_ok() == ((count_field as usize) < block::TRANSFER_BLOCKS));

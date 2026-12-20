@@ -214,24 +214,24 @@ fn an_unknown_opcode_is_refused_before_a_reserved_bit() {
 /// and the first word's reserved bits; a `PROPOSE` request's second word is the proposed time,
 /// and any value is taken.
 #[test]
-fn a_state_request_refuses_a_non_zero_second_word() {
+fn a_state_request_refuses_a_non_zero_argument_word() {
     use crate::service_error::Code;
     for bit in 0..64 {
-        let second_word = 1u64 << bit;
+        let argument_word = 1u64 << bit;
         let state = request(Operation::STATE);
-        let refused = Operation::decode(state, second_word);
+        let refused = Operation::decode(state, argument_word);
         assert_eq!(refused, Err(DecodeError::ReservedBitsSet { word: 1 }));
         let propose = request(Operation::PROPOSE);
         assert_eq!(
-            Operation::decode(propose, second_word),
+            Operation::decode(propose, argument_word),
             Ok(Operation::PROPOSE)
         );
-        let first_word_refusal = Operation::decode(state | 1, second_word);
+        let request_word_refusal = Operation::decode(state | 1, argument_word);
         assert_eq!(
-            first_word_refusal,
+            request_word_refusal,
             Err(DecodeError::ReservedBitsSet { word: 0 })
         );
-        let unknown = Operation::decode(0xab << 56, second_word).unwrap_err();
+        let unknown = Operation::decode(0xab << 56, argument_word).unwrap_err();
         assert_eq!(unknown.code(), Code::UnknownOperation);
     }
     let refused = Operation::decode(request(Operation::STATE), u64::MAX).unwrap_err();
@@ -400,9 +400,9 @@ mod page {
         with_page(&frame, |page| {
             page.initialize();
             page.publish(State::REAL_TIME_CLOCK, 7);
-            let second = page.publish(State::SYNCHRONIZED, 9);
+            let published_generation = page.publish(State::SYNCHRONIZED, 9);
             let before = page.read();
-            assert_eq!(before.generation, second);
+            assert_eq!(before.generation, published_generation);
             let words: [u64; WORDS] = core::array::from_fn(|i| frame[i].load(Ordering::Relaxed));
 
             page.initialize();
@@ -415,7 +415,7 @@ mod page {
             assert_eq!(page.read(), before, "a restart leaves the page as it was");
             assert_eq!(
                 page.publish(State::REAL_TIME_CLOCK, 11),
-                second + 1,
+                published_generation + 1,
                 "and the count carries on from where it was"
             );
         });
@@ -577,7 +577,7 @@ mod page {
     fn a_publish_and_a_read_finish_with_no_other_writer() {
         static FRAME: [AtomicU64; WORDS] = [const { AtomicU64::new(0) }; WORDS];
         let page = static_page(&FRAME);
-        let (first, second) = finishes_promptly("two publishes and a read", move || {
+        let (first, whole) = finishes_promptly("two publishes and a read", move || {
             page.initialize();
             page.publish(State::REAL_TIME_CLOCK, 7);
             page.publish(State::SYNCHRONIZED, 11);
@@ -589,7 +589,7 @@ mod page {
             generation: 2,
         };
         assert_eq!(first, Some(want), "a look with no publish running is whole");
-        assert_eq!(second, want);
+        assert_eq!(whole, want);
     }
 
     /// A publish waits while another writer holds the claim, and finishes once it is given back.

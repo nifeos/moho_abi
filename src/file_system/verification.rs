@@ -17,13 +17,13 @@ fn a_file_request_round_trips() {
     let length: u64 = kani::any();
     kani::assume(handle <= u64::from(u32::MAX));
     kani::assume(length <= file_system::MAXIMUM_LENGTH_BYTES);
-    let first_word = file_system::request(operation, handle, length).unwrap();
-    assert!(file_system::operation(first_word) == operation);
-    assert!(file_system::request_handle(first_word) == handle);
-    assert!(file_system::request_length_bytes(first_word) as u64 == length);
-    let second_word = file_system::rename_destination(handle, length).unwrap();
-    assert!(file_system::destination_handle(second_word) == handle);
-    assert!(file_system::destination_length_bytes(second_word) as u64 == length);
+    let request_word = file_system::request(operation, handle, length).unwrap();
+    assert!(file_system::operation(request_word) == operation);
+    assert!(file_system::request_handle(request_word) == handle);
+    assert!(file_system::request_length_bytes(request_word) as u64 == length);
+    let destination_word = file_system::rename_destination(handle, length).unwrap();
+    assert!(file_system::destination_handle(destination_word) == handle);
+    assert!(file_system::destination_length_bytes(destination_word) as u64 == length);
 }
 
 /// Falsification: replayable
@@ -50,28 +50,28 @@ fn a_file_request_refuses_exactly_what_does_not_fit() {
 #[kani::proof]
 fn a_file_decode_refuses_exactly_the_reserved_bits() {
     use file_system::{DecodeError, Operation, Request};
-    let first_word: u64 = kani::any();
-    let second_word: u64 = kani::any();
-    let operation = file_system::operation(first_word);
-    let handle = file_system::request_handle(first_word);
-    let length = file_system::request_length_bytes(first_word) as u64;
-    let outcome = Request::decode(first_word, second_word);
+    let request_word: u64 = kani::any();
+    let argument_word: u64 = kani::any();
+    let operation = file_system::operation(request_word);
+    let handle = file_system::request_handle(request_word);
+    let length = file_system::request_length_bytes(request_word) as u64;
+    let outcome = Request::decode(request_word, argument_word);
     // Bits 23:17 of a word that holds a handle and a length.
     let between = |word: u64| (word >> 17) & 0x7f != 0;
     let reserved_set = match verb::of(operation) {
         Some(verb) => {
             let rename = matches!(verb.operand(), verb::Operand::Rename);
-            between(first_word)
+            between(request_word)
                 || (!verb.carries_len() && length != 0)
-                || (!verb.carries_second_word() && second_word != 0)
-                || (rename && (second_word >> OPERATION_SHIFT != 0 || between(second_word)))
+                || (!verb.carries_second_word() && argument_word != 0)
+                || (rename && (argument_word >> OPERATION_SHIFT != 0 || between(argument_word)))
         }
         None if operation == Operation::VERSION_QUERY => {
-            handle != 0 || between(first_word) || length != 0 || second_word != 0
+            handle != 0 || between(request_word) || length != 0 || argument_word != 0
         }
-        None if operation == Operation::BIND => between(first_word) || length != 0,
+        None if operation == Operation::BIND => between(request_word) || length != 0,
         None if operation == Operation::UNBIND || operation == Operation::BIND_SYNC => {
-            handle != 0 || between(first_word) || length != 0
+            handle != 0 || between(request_word) || length != 0
         }
         None => {
             assert!(matches!(outcome, Err(DecodeError::UnknownOperation { .. })));
@@ -81,7 +81,7 @@ fn a_file_decode_refuses_exactly_the_reserved_bits() {
     assert!(matches!(outcome, Err(DecodeError::ReservedBitsSet { .. })) == reserved_set);
     if !reserved_set {
         let region = if operation == Operation::RENAME {
-            length + file_system::destination_length_bytes(second_word) as u64
+            length + file_system::destination_length_bytes(argument_word) as u64
         } else {
             length
         };

@@ -1,4 +1,4 @@
-Falsifies `moho_abi::byte_sink::verification::decode_refuses_every_reserved_first_word_bit`.
+Falsifies `moho_abi::byte_sink::verification::decode_refuses_every_reserved_word_zero_bit`.
 
 The defect: the decoder does not check bits 55:48 of a bytes message, so a writer can set them
 and every sink takes the message, which leaves those bits unable to carry a meaning later.
@@ -6,7 +6,7 @@ and every sink takes the message, which leaves those bits unable to carry a mean
 Expected to fail: the harness's `assert_eq!` that the refusal is `ReservedBitsSet`, for any first
 word with one of those bits set.
 
-Region: 1 src/byte_sink.rs Message sha256:12d2cfd07489a6494b6ddbd870ad8364f83c06801bfaf239cbd461a7b3fb310b
+Region: 1 src/byte_sink.rs Message sha256:b4fd1c99d06faeaf671e32a8151ca0df2a761dd88fe43631ac00ed50409d097c
 
 diff --git a/src/byte_sink.rs b/src/byte_sink.rs
 --- a/src/byte_sink.rs
@@ -15,7 +15,7 @@ diff --git a/src/byte_sink.rs b/src/byte_sink.rs
                      count: count as u32,
                  });
              }
--            if word_zero & RESERVED_FIRST_WORD_BITS != 0 {
+-            if word_zero & RESERVED_WORD_ZERO_BITS != 0 {
 +            if false {
                  return Err(DecodeError::ReservedBitsSet { word: 0 });
              }

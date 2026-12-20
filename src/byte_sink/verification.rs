@@ -6,7 +6,7 @@ use super::*;
 
 /// The three words of a bytes message whose first word passes every check but the one a harness
 /// is about: opcode [`Operation::BYTES`], a count of at most sixteen and a symbolic rest.
-fn any_bytes_first_word() -> u64 {
+fn any_bytes_word_zero() -> u64 {
     let word_zero: u64 = kani::any();
     kani::assume(operation(word_zero).0 == Operation::BYTES.0);
     kani::assume(len(word_zero) <= MAXIMUM_INLINE_BYTES);
@@ -94,13 +94,13 @@ fn end_of_stream_is_no_bytes_message() {
     assert_ne!(end_of_stream(), first_word(Operation::BYTES, n));
 }
 
-/// Falsification: replayable `falsifications/byte_sink.verification.decode_refuses_every_reserved_first_word_bit.patch`
+/// Falsification: replayable `falsifications/byte_sink.verification.decode_refuses_every_reserved_word_zero_bit.patch`
 /// **A bytes message with any of bits 55:48 set is refused for that reason**, whatever its kind,
 /// severity and bytes.
 #[kani::proof]
-fn decode_refuses_every_reserved_first_word_bit() {
-    let word_zero = any_bytes_first_word();
-    kani::assume(word_zero & RESERVED_FIRST_WORD_BITS != 0);
+fn decode_refuses_every_reserved_word_zero_bit() {
+    let word_zero = any_bytes_word_zero();
+    kani::assume(word_zero & RESERVED_WORD_ZERO_BITS != 0);
     let words = MessageWords::new(word_zero, kani::any(), kani::any());
     let mut out = [0u8; MAXIMUM_INLINE_BYTES];
     assert_eq!(
@@ -114,8 +114,8 @@ fn decode_refuses_every_reserved_first_word_bit() {
 /// field is 8 or below is not refused for its severity.
 #[kani::proof]
 fn decode_refuses_a_severity_past_debug() {
-    let word_zero = any_bytes_first_word();
-    kani::assume(word_zero & RESERVED_FIRST_WORD_BITS == 0);
+    let word_zero = any_bytes_word_zero();
+    kani::assume(word_zero & RESERVED_WORD_ZERO_BITS == 0);
     kani::assume(kind(word_zero).0 == Kind::TEXT.0);
     let field = ((word_zero >> SEVERITY_SHIFT) & 0xff) as u8;
     let words = MessageWords::new(word_zero, kani::any(), kani::any());

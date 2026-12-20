@@ -27,8 +27,8 @@ fn an_operation_converts_both_ways() {
 fn block_request_roundtrips() {
     // The block index rides in the second word untouched, so any u64 survives.
     for block_index in [0u64, 1, 42, u64::MAX] {
-        let first_word = block::request(Operation::WRITE, 1).unwrap();
-        let asked = Request::decode(first_word, block_index).unwrap();
+        let request_word = block::request(Operation::WRITE, 1).unwrap();
+        let asked = Request::decode(request_word, block_index).unwrap();
         assert_eq!(asked.operation, Operation::WRITE);
         assert_eq!(asked.block_count, 1);
         assert_eq!(asked.block_index, block_index);
@@ -40,9 +40,9 @@ fn block_request_roundtrips() {
 #[test]
 fn blk_request_carries_a_block_count_and_defaults_to_one() {
     for blocks in [1usize, 2, block::TRANSFER_BLOCKS] {
-        let first_word = block::request(Operation::READ, blocks).unwrap();
-        assert_eq!(block::operation(first_word), Operation::READ);
-        assert_eq!(block::request_block_count(first_word), Some(blocks));
+        let request_word = block::request(Operation::READ, blocks).unwrap();
+        assert_eq!(block::operation(request_word), Operation::READ);
+        assert_eq!(block::request_block_count(request_word), Some(blocks));
     }
     assert_eq!(block::request(Operation::READ, 1), Ok(1 << OPERATION_SHIFT));
     assert_eq!(block::request_block_count(1 << OPERATION_SHIFT), Some(1));
@@ -70,10 +70,10 @@ fn blk_request_refuses_a_count_past_the_transfer_limit() {
 #[test]
 fn an_unknown_operation_packs_and_decodes_as_unknown() {
     for byte in [6u8, 0x80, 0xff] {
-        let first_word = block::request(Operation::from(byte), 1).unwrap();
-        assert_eq!(block::operation(first_word), Operation::from(byte));
+        let request_word = block::request(Operation::from(byte), 1).unwrap();
+        assert_eq!(block::operation(request_word), Operation::from(byte));
         assert_eq!(
-            Request::decode(first_word, 0),
+            Request::decode(request_word, 0),
             Err(DecodeError::UnknownOperation {
                 operation: Operation::from(byte)
             })
@@ -124,11 +124,11 @@ fn a_block_count_past_the_region_is_refused() {
 
 /// **Bits 55:8 carry nothing**, so each one alone is a refusal, whatever the operation.
 #[test]
-fn every_reserved_bit_of_the_first_word_is_refused() {
+fn every_reserved_bit_of_the_request_word_is_refused() {
     for bit in 8..56 {
-        let first_word = block::request(Operation::READ, 1).unwrap() | (1 << bit);
+        let request_word = block::request(Operation::READ, 1).unwrap() | (1 << bit);
         assert_eq!(
-            Request::decode(first_word, 0),
+            Request::decode(request_word, 0),
             Err(DecodeError::ReservedBitsSet {
                 first_word: 1 << bit,
                 second_word: 0
@@ -148,18 +148,18 @@ fn an_operation_that_moves_no_blocks_refuses_a_count_and_an_index() {
         Operation::FLUSH,
         Operation::GET_LOGICAL_BLOCK_BYTES,
     ] {
-        let first_word = block::request(operation, 1).unwrap();
-        let asked = Request::decode(first_word, 0).unwrap();
+        let request_word = block::request(operation, 1).unwrap();
+        let asked = Request::decode(request_word, 0).unwrap();
         assert_eq!((asked.block_count, asked.block_index), (1, 0));
         assert_eq!(
-            Request::decode(first_word | 1, 0),
+            Request::decode(request_word | 1, 0),
             Err(DecodeError::ReservedBitsSet {
                 first_word: 1,
                 second_word: 0
             })
         );
         assert_eq!(
-            Request::decode(first_word, 7),
+            Request::decode(request_word, 7),
             Err(DecodeError::ReservedBitsSet {
                 first_word: 0,
                 second_word: 7
@@ -167,8 +167,8 @@ fn an_operation_that_moves_no_blocks_refuses_a_count_and_an_index() {
         );
     }
     for operation in [Operation::READ, Operation::WRITE] {
-        let first_word = block::request(operation, 2).unwrap();
-        assert_eq!(Request::decode(first_word, 7).unwrap().block_index, 7);
+        let request_word = block::request(operation, 2).unwrap();
+        assert_eq!(Request::decode(request_word, 7).unwrap().block_index, 7);
     }
 }
 

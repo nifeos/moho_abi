@@ -753,7 +753,7 @@ impl Operation {
     /// [`STATE`](Self::STATE), whatever the other bits hold; otherwise
     /// [`DecodeError::ReservedBitsSet`] with `word` 0 when any of the first word's low 56 bits is
     /// set, and with `word` 1 when a `STATE` request's second word is not zero.
-    pub const fn decode(request_word: u64, second_word: u64) -> Result<Self, DecodeError> {
+    pub const fn decode(request_word: u64, argument_word: u64) -> Result<Self, DecodeError> {
         let operation = operation(request_word);
         if operation.0 != Self::PROPOSE.0 && operation.0 != Self::STATE.0 {
             return Err(DecodeError::UnknownOperation { operation });
@@ -761,7 +761,7 @@ impl Operation {
         if request_word & ((1 << OPERATION_SHIFT) - 1) != 0 {
             return Err(DecodeError::ReservedBitsSet { word: 0 });
         }
-        if operation.0 == Self::STATE.0 && second_word != 0 {
+        if operation.0 == Self::STATE.0 && argument_word != 0 {
             return Err(DecodeError::ReservedBitsSet { word: 1 });
         }
         Ok(operation)

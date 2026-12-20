@@ -711,11 +711,11 @@ fn each_authority_reads_back_by_its_name() {
     }
 }
 
-/// **A two-word line that is no verb falls back to its first word.** `list -u` is in the
-/// table, `list -x` is not, so `list -x` holds what `list` holds, and a first word that is no
+/// **A two-word line that is no verb falls back to its command word.** `list -u` is in the
+/// table, `list -x` is not, so `list -x` holds what `list` holds, and a command word that is no
 /// verb holds nothing.
 #[test]
-fn a_two_word_line_falls_back_to_its_first_word() {
+fn a_two_word_line_falls_back_to_its_command_word() {
     let all = Manifest {
         clock: true,
         network: true,

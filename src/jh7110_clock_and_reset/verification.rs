@@ -15,28 +15,28 @@ use super::*;
 /// refusal `MALFORMED_REQUEST`.
 #[kani::proof]
 fn a_request_is_accepted_exactly_by_the_rule_and_rebuilds() {
-    let first_word: u64 = kani::any();
-    let second_word: u64 = kani::any();
-    let opcode = first_word >> 56;
-    let middle = (first_word >> 8) & ((1 << 48) - 1);
-    let low = first_word & 0xff;
+    let request_word: u64 = kani::any();
+    let argument_word: u64 = kani::any();
+    let opcode = request_word >> 56;
+    let middle = (request_word >> 8) & ((1 << 48) - 1);
+    let low = request_word & 0xff;
     let accepted = opcode <= 4
         && middle == 0
         && (low == 0 || opcode == 2 || opcode == 3)
-        && (second_word == 0 || opcode == 4);
-    let outcome = Request::decode(first_word, second_word);
+        && (argument_word == 0 || opcode == 4);
+    let outcome = Request::decode(request_word, argument_word);
     assert!(outcome.is_ok() == accepted);
     match outcome {
         Ok(request_read) => {
-            let (operation_built, index_built, second_built) = match request_read {
+            let (operation_built, index_built, argument_built) = match request_read {
                 Request::VersionQuery => (Operation::VERSION_QUERY, 0, 0),
                 Request::BringUp => (Operation::BRING_UP, 0, 0),
                 Request::ReadClock { index } => (Operation::READ_CLOCK, index, 0),
                 Request::ReadReset { index } => (Operation::READ_RESET, index, 0),
                 Request::SetRate { most_hertz } => (Operation::SET_RATE, 0, most_hertz),
             };
-            assert!(request(operation_built, index_built) == Ok(first_word));
-            assert!(second_built == second_word);
+            assert!(request(operation_built, index_built) == Ok(request_word));
+            assert!(argument_built == argument_word);
         }
         Err(error) => {
             let unknown = matches!(error, DecodeError::UnknownOperation { .. });

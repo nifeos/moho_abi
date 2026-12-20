@@ -136,7 +136,7 @@ fn pack_and_decode_run_in_a_constant() {
 /// With [`Operation::BYTES`] at zero, and no kind or severity set, a bytes message's first word
 /// equals its byte count.
 #[test]
-fn a_bytes_messages_first_word_is_its_length() {
+fn a_bytes_messages_word_zero_is_its_length() {
     let (MessageWords { word_zero, .. }, _) = pack(b"abcd");
     assert_eq!(word_zero, 4);
 }
@@ -238,7 +238,7 @@ fn a_malformed_message_is_refused_not_repaired() {
 
 /// Every bit of 55:48 is refused on a bytes message, alone and beside a valid count.
 #[test]
-fn a_bytes_message_with_a_reserved_first_word_bit_is_refused() {
+fn a_bytes_message_with_a_reserved_word_zero_bit_is_refused() {
     for bit in 48..56 {
         assert_eq!(
             decode(MessageWords::new(1 << bit, 0, 0)),
@@ -401,7 +401,7 @@ fn gone_is_distinguishable_from_never_had_one() {
 /// Setting a level replaces the one already there rather than merging with it, and leaves the
 /// count and the kind alone.
 #[test]
-fn a_severity_set_twice_is_the_second_and_the_neighbors_are_untouched() {
+fn a_severity_set_twice_replaces_the_level_and_the_neighbors_are_untouched() {
     let word_zero = with_severity((0x2a << KIND_SHIFT) | 9, Severity::Notice);
     assert_eq!(severity(word_zero), Some(Severity::Notice));
     let again = with_severity(word_zero, Severity::Critical);

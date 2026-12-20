@@ -81,6 +81,9 @@ sentence beside it.
   fails (an engine that never goes idle after a halt, a write stranded with nothing to wake the
   driver). The stream is over, and the holder may close and open it again. The interface's
   version stays 1.0, since no number a peer compiles in moves.
+- Rename the `ReservedBitsSet` fields `first_word` and `second_word` to `word_0` and `word_1` in
+  `audio_output::DecodeError`, `audio_output::ReplyError` and
+  `jh7110_clock_and_reset::DecodeError`. No wire number changes.
 
 ## 0.1.0-pre.2
 

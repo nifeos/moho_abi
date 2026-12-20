@@ -56,8 +56,8 @@
 //!
 //! // A tone program asks for 16-bit stereo at 48 kHz and the driver's own ring and block sizes.
 //! let wanted = Format::new(Encoding::Signed16LittleEndian, 2, 48_000)?;
-//! let (first_word, second_word) = audio::open(wanted, audio::DRIVER_DEFAULT, audio::DRIVER_DEFAULT);
-//! assert!(matches!(Request::decode(first_word, second_word), Ok(Request::Open { .. })));
+//! let (word_0, word_1) = audio::open(wanted, audio::DRIVER_DEFAULT, audio::DRIVER_DEFAULT);
+//! assert!(matches!(Request::decode(word_0, word_1), Ok(Request::Open { .. })));
 //!
 //! // The driver sets the rate its clock gives, a 7,680-frame ring in 960-frame blocks.
 //! let set = Format::new(Encoding::Signed16LittleEndian, 2, 48_336)?;
@@ -190,7 +190,7 @@ const FORMAT_BITS: u64 = 0xffff_ffff_ffff;
 const FRAME_COUNT_BITS: u64 = 0xffff_ffff;
 
 /// The first word of a request: `operation` in bits 63:56 and `low` below them.
-const fn first_word(operation: Operation, low: u64) -> u64 {
+const fn request_word(operation: Operation, low: u64) -> u64 {
     ((operation.0 as u64) << crate::OPERATION_SHIFT) | low
 }
 
@@ -350,7 +350,7 @@ impl core::error::Error for FormatError {}
 #[must_use]
 pub const fn open(format: Format, ring_frames: u32, block_frames: u32) -> (u64, u64) {
     (
-        first_word(Operation::OPEN, format.bits()),
+        request_word(Operation::OPEN, format.bits()),
         ring_frames as u64 | (block_frames as u64) << 32,
     )
 }
@@ -364,7 +364,7 @@ pub const fn write(frames: u32) -> Result<u64, RequestError> {
     if frames < 1 || frames > MAXIMUM_WRITE_FRAMES {
         return Err(RequestError::FrameCountOutOfRange { frames });
     }
-    Ok(first_word(Operation::WRITE, frames as u64))
+    Ok(request_word(Operation::WRITE, frames as u64))
 }
 
 /// **The first word of an operation that carries nothing**: [`Operation::VERSION_QUERY`],
@@ -377,7 +377,7 @@ pub const fn write(frames: u32) -> Result<u64, RequestError> {
 /// operation this crate does not name.
 pub const fn bare(operation: Operation) -> Result<u64, RequestError> {
     match operation.0 {
-        0 | 3..=6 => Ok(first_word(operation, 0)),
+        0 | 3..=6 => Ok(request_word(operation, 0)),
         _ => Err(RequestError::CarriesArguments { operation }),
     }
 }
@@ -467,33 +467,33 @@ impl Request {
     /// - [`DecodeError::Format`] when an open's format is one [`Format::from_bits`] refuses.
     /// - [`DecodeError::FrameCountOutOfRange`] when a write's count is 0 or past
     ///   [`MAXIMUM_WRITE_FRAMES`].
-    pub const fn decode(first_word: u64, second_word: u64) -> Result<Self, DecodeError> {
-        let operation = Operation((first_word >> crate::OPERATION_SHIFT) as u8);
-        let (defined_first, defined_second) = match operation.0 {
+    pub const fn decode(word_0: u64, word_1: u64) -> Result<Self, DecodeError> {
+        let operation = Operation((word_0 >> crate::OPERATION_SHIFT) as u8);
+        let (defined_word_0, defined_word_1) = match operation.0 {
             1 => (FORMAT_BITS, u64::MAX),
             2 => (FRAME_COUNT_BITS, 0),
             0 | 3..=6 => (0, 0),
             _ => return Err(DecodeError::UnknownOperation { operation }),
         };
-        let reserved_first = first_word & !OPERATION_BITS & !defined_first;
-        let reserved_second = second_word & !defined_second;
-        if reserved_first != 0 || reserved_second != 0 {
+        let reserved_word_0 = word_0 & !OPERATION_BITS & !defined_word_0;
+        let reserved_word_1 = word_1 & !defined_word_1;
+        if reserved_word_0 != 0 || reserved_word_1 != 0 {
             return Err(DecodeError::ReservedBitsSet {
-                first_word: reserved_first,
-                second_word: reserved_second,
+                word_0: reserved_word_0,
+                word_1: reserved_word_1,
             });
         }
         Ok(match operation.0 {
-            1 => match Format::from_bits(first_word) {
+            1 => match Format::from_bits(word_0) {
                 Ok(format) => Request::Open {
                     format,
-                    ring_frames: second_word as u32,
-                    block_frames: (second_word >> 32) as u32,
+                    ring_frames: word_1 as u32,
+                    block_frames: (word_1 >> 32) as u32,
                 },
                 Err(error) => return Err(DecodeError::Format(error)),
             },
             2 => {
-                let frames = first_word as u32;
+                let frames = word_0 as u32;
                 if frames < 1 || frames > MAXIMUM_WRITE_FRAMES {
                     return Err(DecodeError::FrameCountOutOfRange { frames });
                 }
@@ -522,9 +522,9 @@ pub enum DecodeError {
     #[non_exhaustive]
     ReservedBitsSet {
         /// The set bits of the first word the operation leaves undefined.
-        first_word: u64,
+        word_0: u64,
         /// The set bits of the second word the operation leaves undefined.
-        second_word: u64,
+        word_1: u64,
     },
     /// An open's format is not one the interface carries.
     Format(FormatError),
@@ -559,13 +559,10 @@ impl core::fmt::Display for DecodeError {
                 "operation {} is not an operation of the audio output interface",
                 operation.0
             ),
-            DecodeError::ReservedBitsSet {
-                first_word,
-                second_word,
-            } => write!(
+            DecodeError::ReservedBitsSet { word_0, word_1 } => write!(
                 formatter,
-                "the request sets bits its operation does not define: {first_word:#x} in the \
-                 first word and {second_word:#x} in the second"
+                "the request sets bits its operation does not define: {word_0:#x} in the \
+                 first word and {word_1:#x} in the second"
             ),
             DecodeError::Format(error) => write!(formatter, "the format is refused: {error}"),
             DecodeError::FrameCountOutOfRange { frames } => write!(
@@ -674,8 +671,8 @@ impl Opened {
         }
         if reply_0 & !FORMAT_BITS != 0 {
             return Err(ReplyError::ReservedBitsSet {
-                first_word: reply_0 & !FORMAT_BITS,
-                second_word: 0,
+                word_0: reply_0 & !FORMAT_BITS,
+                word_1: 0,
             });
         }
         let format = match Format::from_bits(reply_0) {
@@ -812,8 +809,8 @@ impl Position {
         }
         if reply_1 & SIGN_BIT != 0 {
             return Err(ReplyError::ReservedBitsSet {
-                first_word: 0,
-                second_word: SIGN_BIT,
+                word_0: 0,
+                word_1: SIGN_BIT,
             });
         }
         Ok(Self {
@@ -842,8 +839,8 @@ pub const fn acknowledged(reply_0: u64, reply_1: u64) -> Result<(), ReplyError> 
     }
     if reply_0 != 0 || reply_1 != 0 {
         return Err(ReplyError::ReservedBitsSet {
-            first_word: reply_0,
-            second_word: reply_1,
+            word_0: reply_0,
+            word_1: reply_1,
         });
     }
     Ok(())
@@ -857,8 +854,8 @@ const fn refused(reply_0: u64, reply_1: u64) -> Result<(), ReplyError> {
     }
     if reply_1 != 0 {
         return Err(ReplyError::ReservedBitsSet {
-            first_word: 0,
-            second_word: reply_1,
+            word_0: 0,
+            word_1: reply_1,
         });
     }
     Err(ReplyError::Refused {
@@ -881,9 +878,9 @@ pub enum ReplyError {
     #[non_exhaustive]
     ReservedBitsSet {
         /// The set bits of `r0` the reply leaves undefined.
-        first_word: u64,
+        word_0: u64,
         /// The set bits of `r1` the reply leaves undefined.
-        second_word: u64,
+        word_1: u64,
     },
     /// The format set is not one the interface carries.
     Format(FormatError),
@@ -897,13 +894,10 @@ impl core::fmt::Display for ReplyError {
             ReplyError::Refused { word } => {
                 write!(formatter, "the driver refused the request ({word})")
             }
-            ReplyError::ReservedBitsSet {
-                first_word,
-                second_word,
-            } => write!(
+            ReplyError::ReservedBitsSet { word_0, word_1 } => write!(
                 formatter,
-                "the reply sets bits it does not define: {first_word:#x} in the first word and \
-                 {second_word:#x} in the second"
+                "the reply sets bits it does not define: {word_0:#x} in the first word and \
+                 {word_1:#x} in the second"
             ),
             ReplyError::Format(error) => write!(formatter, "the format set is refused: {error}"),
             ReplyError::Ring(error) => write!(formatter, "the ring set is refused: {error}"),

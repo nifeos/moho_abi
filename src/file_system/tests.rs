@@ -136,9 +136,9 @@ fn the_handle_field_spans_bits_55_to_24() {
 #[test]
 fn the_never_minted_handle_packs_like_any_other() {
     assert_eq!(file_system::NEVER_MINTED_HANDLE, WIDEST_HANDLE);
-    let first_word =
+    let request_word =
         file_system::request(Operation::FSTAT, file_system::NEVER_MINTED_HANDLE, 0).unwrap();
-    let asked = Request::decode(first_word, 0).unwrap();
+    let asked = Request::decode(request_word, 0).unwrap();
     assert_eq!(asked.handle, file_system::NEVER_MINTED_HANDLE);
 }
 
@@ -148,16 +148,16 @@ fn the_never_minted_handle_packs_like_any_other() {
 fn every_reserved_layout_bit_is_refused() {
     for bit in 17..=23 {
         let set = 1u64 << bit;
-        for (operation, second_word) in [
+        for (operation, argument_word) in [
             (Operation::READ, 0),
             (Operation::CLOSE, 0),
             (Operation::BIND, 9),
             (Operation::UNBIND, 9),
             (Operation::VERSION_QUERY, 0),
         ] {
-            let first_word = file_system::request(operation, 0, 0).unwrap() | set;
+            let request_word = file_system::request(operation, 0, 0).unwrap() | set;
             assert_eq!(
-                Request::decode(first_word, second_word),
+                Request::decode(request_word, argument_word),
                 Err(DecodeError::ReservedBitsSet {
                     first_word: set,
                     second_word: 0
@@ -185,8 +185,8 @@ fn every_reserved_layout_bit_is_refused() {
 #[test]
 fn every_operation_byte_packs_as_itself() {
     for byte in 0..=u8::MAX {
-        let first_word = file_system::request(Operation::from(byte), 0, 0).unwrap();
-        assert_eq!(file_system::operation(first_word), Operation::from(byte));
+        let request_word = file_system::request(Operation::from(byte), 0, 0).unwrap();
+        assert_eq!(file_system::operation(request_word), Operation::from(byte));
         assert_eq!(u8::from(Operation::from(byte)), byte);
         assert_eq!(u64::from(Operation::from(byte)), u64::from(byte));
     }
@@ -309,13 +309,13 @@ fn the_packed_words_are_the_wire_bytes_they_always_were() {
 fn a_well_formed_request_decodes_for_every_verb() {
     for verb in verb::iter() {
         let length_bytes = if verb.carries_len() { 3 } else { 0 };
-        let second_word = if verb.carries_second_word() { 5 } else { 0 };
-        let first_word = file_system::request(verb.operation(), 2, length_bytes).unwrap();
-        let asked = Request::decode(first_word, second_word).unwrap();
+        let argument_word = if verb.carries_second_word() { 5 } else { 0 };
+        let request_word = file_system::request(verb.operation(), 2, length_bytes).unwrap();
+        let asked = Request::decode(request_word, argument_word).unwrap();
         assert_eq!(asked.operation, verb.operation(), "{}", verb.name());
         assert_eq!(asked.handle, 2);
         assert_eq!(asked.length_bytes as u64, length_bytes);
-        assert_eq!(asked.second_word, second_word);
+        assert_eq!(asked.second_word, argument_word);
     }
 }
 
@@ -324,8 +324,8 @@ fn a_well_formed_request_decodes_for_every_verb() {
 #[test]
 fn every_verb_refuses_what_it_does_not_carry() {
     for verb in verb::iter() {
-        let first_word = file_system::request(verb.operation(), 2, 0).unwrap();
-        let with_length = Request::decode(first_word | 1, 0);
+        let request_word = file_system::request(verb.operation(), 2, 0).unwrap();
+        let with_length = Request::decode(request_word | 1, 0);
         if verb.carries_len() {
             assert!(with_length.is_ok(), "{}", verb.name());
         } else {
@@ -339,12 +339,12 @@ fn every_verb_refuses_what_it_does_not_carry() {
                 verb.name()
             );
         }
-        let with_second_word = Request::decode(first_word, 1 << 63);
+        let with_argument_word = Request::decode(request_word, 1 << 63);
         if verb.carries_second_word() && !matches!(verb.operand(), verb::Operand::Rename) {
-            assert!(with_second_word.is_ok(), "{}", verb.name());
+            assert!(with_argument_word.is_ok(), "{}", verb.name());
         } else {
             assert_eq!(
-                with_second_word,
+                with_argument_word,
                 Err(DecodeError::ReservedBitsSet {
                     first_word: 0,
                     second_word: 1 << 63
@@ -370,8 +370,8 @@ fn the_badge_verbs_decode_with_their_own_shapes() {
         })
     );
     for operation in [Operation::UNBIND, Operation::BIND_SYNC] {
-        let first_word = file_system::request(operation, 0, 0).unwrap();
-        assert_eq!(Request::decode(first_word, 9).unwrap().second_word, 9);
+        let request_word = file_system::request(operation, 0, 0).unwrap();
+        assert_eq!(Request::decode(request_word, 9).unwrap().second_word, 9);
         let with_handle = file_system::request(operation, 4, 0).unwrap();
         assert_eq!(
             Request::decode(with_handle, 9),
@@ -409,9 +409,9 @@ fn the_version_query_carries_no_operand() {
 #[test]
 fn an_unknown_operation_is_refused() {
     for byte in [24u8, 63, 67, 0xff] {
-        let first_word = file_system::request(Operation::from(byte), 0, 0).unwrap();
+        let request_word = file_system::request(Operation::from(byte), 0, 0).unwrap();
         assert_eq!(
-            Request::decode(first_word, 0),
+            Request::decode(request_word, 0),
             Err(DecodeError::UnknownOperation {
                 operation: Operation::from(byte)
             })
