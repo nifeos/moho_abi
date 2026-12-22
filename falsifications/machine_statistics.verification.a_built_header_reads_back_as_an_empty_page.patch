@@ -6,10 +6,12 @@ rate would not see it; the harness takes both as arbitrary values.
 
 Expected to fail: the harness's `assert_eq!(s.tick_hertz, tick_hertz)`.
 
+Region: 1 src/machine_statistics.rs - sha256:6cbc8da2b2c5b86f6e580ac7a3b96123cb71db60052c29a6b36f48021f65951d
+
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -111,7 +111,7 @@
+@@ -113,7 +113,7 @@
      let mut line = [0u64; word::LINE_WORDS];
      line[word::header::MAGIC] = u64::from_le_bytes(MAGIC);
      line[word::header::FRAME_BYTES] = frame_size_bytes;
