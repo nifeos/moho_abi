@@ -207,11 +207,14 @@ fn read_returns_what_the_writer_stored_through_atomic_word() {
     assert_eq!((s.busy_ticks(), s.runnable()), (9, 3));
 }
 
-/// A frame nobody prepared reads as no page through the `unsafe` reader.
+/// **A frame nobody prepared reads as no page through the `unsafe` reader.** The frame is mutable
+/// and reached through `&raw mut`, because `Snapshot::read` forms an `&AtomicU64` over each word
+/// and Miri refuses one over a binding Rust may assume never changes; the module's `BUGS` section
+/// records what that means for a real read-only mapping.
 #[test]
 fn read_of_an_unprepared_frame_is_refused() {
-    let frame = Frame([0; PAGE_WORDS]);
-    // SAFETY: an aligned, live frame of `PAGE_WORDS` words.
-    let read = unsafe { Snapshot::read((&raw const frame.0).cast()) };
+    let mut frame = Frame([0; PAGE_WORDS]);
+    // SAFETY: an aligned, live frame of `PAGE_WORDS` words, and the reader only loads.
+    let read = unsafe { Snapshot::read((&raw mut frame.0).cast_const().cast()) };
     assert_eq!(read, Err(ReadError::Unknown));
 }

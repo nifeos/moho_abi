@@ -29,6 +29,8 @@
 //!
 //! # BUGS
 //!
+//! - The reader forms an `&AtomicU64` over a read-only mapping, a shape the Rust memory model has
+//!   not settled; the fallback is a raw atomic load that forms no reference.
 //! - The words are not consistent with each other, and no sequence counter detects a torn read.
 //! - Busy time is not split into user and system time.
 //! - The writer's tick bounds a sample's age, not the page; a parked cpu keeps its last sample.

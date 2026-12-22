@@ -53,6 +53,8 @@ The [README](../README.md#bugs) links to this list.
   publishes once per tick is up to one tick old, and a parked cpu keeps its last sample.
 - `machine_statistics`: a machine with more cpus than `PROCESSOR_LINES` does not fit.
 - `machine_statistics`: there is no swap, page-cache or block I/O counter.
+- `machine_statistics`: the reader forms an `&AtomicU64` over a read-only mapping, a shape the
+  Rust memory model has not settled; the fallback is a raw atomic load that forms no reference.
 - `capability_manifest_note`: a foreign build carries a note only by linking an object that holds
   one; `llvm-objcopy --add-section` makes no program header. `Note::of` gives the bytes that object
   holds, and writing the object is the build's own step.
