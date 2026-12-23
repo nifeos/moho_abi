@@ -7,10 +7,12 @@ release build). Real pages carry small numbers, so no host test with honest valu
 Expected to fail: the multiplication overflow check in `total_bytes`, on any admitted page whose
 total frames and frame size overflow when multiplied.
 
+Region: 1 src/machine_statistics.rs Snapshot::total_bytes sha256:a721aa81879ed5cf1efa0b69b665dc9d94f0520548d39978adec33c66c502531
+
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -301,7 +301,7 @@
+@@ -303,7 +303,7 @@
      /// Bytes the allocator tracks.
      #[must_use]
      pub fn total_bytes(&self) -> u64 {
