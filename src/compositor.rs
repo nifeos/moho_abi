@@ -358,10 +358,12 @@ pub mod control_page {
     //! **The control page of one client**, shared by that client and the compositor.
     //!
     //! The compositor writes the outcome, then a release fence, then the acknowledged word. Before
-    //! any client starts it writes the window, the width and the height, then a release fence,
-    //! then [`MAGIC`], and those stay as they are. The client writes the damage rectangle, then a
-    //! release fence, then the sequence. The outcome starts at 0. A reader loads the field written
-    //! last, then an acquire fence, then the fields it covers.
+    //! any client starts it writes the window, the width and the height, then a release fence, then
+    //! [`MAGIC`], and those stay as they are. The client paints the surface and writes the damage
+    //! rectangle, then a release fence, then the sequence. The compositor's acquire fence after it
+    //! loads the sequence covers the surface's pixels as well as the rectangle. The outcome starts
+    //! at 0. A reader loads the field written last, then an acquire fence, then the fields it
+    //! covers.
     //!
     //! The client's fields start at byte 64, so the two writers share no cache line. What the
     //! client writes is not trusted.
