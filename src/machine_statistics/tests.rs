@@ -54,7 +54,6 @@ fn prepared() -> [u64; PAGE_WORDS] {
     w
 }
 
-/// Falsification: replayable `falsifications/machine_statistics.tests.the_processor_line_count_equals_the_cpu_id_bound.patch`
 #[test]
 fn the_processor_line_count_equals_the_cpu_id_bound() {
     assert_eq!(PROCESSOR_LINES, crate::current_cpu::CPU_ID_BOUND);
