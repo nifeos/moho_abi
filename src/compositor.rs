@@ -2,9 +2,9 @@
 //! surface it shares with the compositor, and rings the compositor's doorbell.
 //!
 //! The interface is the doorbell's operations and three pages: the [`control_page`] of each client,
-//! the [`window_list`] and the [`input_ring`]. Which windows exist and where, how many a compositor
-//! holds and what it tells the program that started it are the compositor's own. So no width or
-//! height is a number of this interface.
+//! the [`window_list`] and each [`input_ring`]. Which windows exist and where, how many a
+//! compositor holds and what it tells the program that started it are the compositor's own. So no
+//! width or height is a number of this interface.
 
 //! # The doorbell
 //!
@@ -25,12 +25,8 @@
 
 //! # A commit
 //!
-//! On [`Operation::COMMIT`] the compositor takes the input ring's waiting bytes, then reads every
-//! control page and shows what changed. The source of keystrokes rings the doorbell after it writes
-//! the ring's produced count. The compositor hands each byte to the focused client with the
-//! [`terminal`](crate::terminal) interface's
-//! [`BYTES`](crate::terminal::Operation::BYTES) operation. A client that is handling `BYTES`
-//! replies before it rings the doorbell, because the compositor is waiting for that reply.
+//! On [`Operation::COMMIT`] the compositor takes the waiting bytes of the source's input ring, then
+//! reads every control page and shows what changed.
 //!
 //! The sequence and acknowledged words of a control page start at 0 and are compared for
 //! inequality only, so the first paint changes the sequence from 0. A client that paints again
@@ -38,6 +34,24 @@
 //! paints. The compositor writes the acknowledged word only after the display has taken the
 //! pixels. When it refuses a commit with [`Code::InputOutputError`], it leaves the acknowledged
 //! word as it was for every page it read, and the next commit reads those pages again.
+
+//! # Input
+//!
+//! The source of keystrokes writes them in an [`input_ring`] it shares with the compositor, then
+//! rings the doorbell. Each client that can have input focus shares another [`input_ring`] with the
+//! compositor, and a [`notification`](crate::notification) the compositor signals. The compositor
+//! may keep a byte for itself, such as one that moves focus. It puts every other byte it takes in
+//! the ring of the client that has focus at that moment, writes the produced count, then signals
+//! that client with [`input_ring::BYTES_WAITING`]. It drops a byte when no client with a ring has
+//! focus.
+//!
+//! The compositor makes no call to a client, and a signal never blocks. So a client may ring the
+//! doorbell at any moment, whatever waits in its ring, and a client that never takes its input
+//! delays nobody. A client binds the notification to the thread that receives its requests, or
+//! waits on it. After every wake from it, whichever bits the word has, the client takes every byte
+//! in its ring. The commit that delivers a byte does not wait for the client, so a client that
+//! paints because of its input rings the doorbell itself. The compositor ignores a signal that
+//! fails, since that client has ended.
 
 //! # The pages
 //!
@@ -91,8 +105,8 @@ use crate::service_error::Code;
 /// 15:0.
 ///
 /// The version covers every number a peer compiles in: each [`Operation`] and its words, and each
-/// page's magic, offsets, values, record size and bounds. A new operation is an additions change; a
-/// change to the meaning of anything already here raises the breaking part.
+/// page's magic, offsets, values, record size, bounds and signal bit. A new operation is an
+/// additions change; a change to the meaning of anything already here raises the breaking part.
 ///
 /// No request carries the version. A program declares it beside [`INTERFACE_ID`] in the note that
 /// lists its interfaces, and asks a compositor which versions it serves with
@@ -484,25 +498,35 @@ pub mod window_list {
 }
 
 pub mod input_ring {
-    //! **The input ring**, shared by the source of keystrokes and the compositor and nobody else,
-    //! so no client can forge a keystroke.
+    //! **An input ring**: bytes from one writer to one reader. The source of keystrokes writes one
+    //! that the compositor reads, and the compositor writes one for each client that can have input
+    //! focus. Only its two sides map a ring, so no client can forge a keystroke for another or read
+    //! one meant for another.
     //!
-    //! The source writes the bytes, then a release fence, then the produced count. The compositor
-    //! writes the consumed count. Both counts are wrapping `u32` counts of bytes and start at 0. A
-    //! reader loads the produced count, then an acquire fence, then the bytes it covers. Each count
-    //! sits on a page the other side writes, so [`unread`] bounds what any pair of them gives.
+    //! Both counts are wrapping `u32` counts of bytes and start at 0. The writer loads the consumed
+    //! count, then an acquire fence, then writes the bytes, then a release fence, then the produced
+    //! count. The reader loads the produced count, then an acquire fence, then the bytes, then a
+    //! release fence, then writes the consumed count. When [`CAPACITY_BYTES`] are unread, the
+    //! writer drops the new byte, so it never overwrites a byte the reader has not taken.
+    //!
+    //! Each side can write the whole page. So each keeps its own copy of the count it writes and
+    //! never reads that back, and [`unread`] bounds what any pair of counts gives.
 
-    /// Where the count of bytes taken sits, a wrapping count. The compositor writes it.
+    /// Where the count of bytes taken sits, a wrapping count. The reader writes it.
     pub const CONSUMED_OFFSET_BYTES: usize = 0;
 
-    /// Where the count of bytes put sits, a wrapping count. The source writes it, after the bytes.
+    /// Where the count of bytes put sits, a wrapping count. The writer writes it, after the bytes.
     pub const PRODUCED_OFFSET_BYTES: usize = 4;
 
-    /// Where the bytes sit, [`CAPACITY_BYTES`] of them. The source writes them.
+    /// Where the bytes sit, [`CAPACITY_BYTES`] of them. The writer writes them.
     pub const RING_OFFSET_BYTES: usize = 8;
 
     /// The bytes the ring holds.
     pub const CAPACITY_BYTES: usize = 256;
+
+    /// The bit the compositor signals a client's notification with, once the bytes and the produced
+    /// count are written.
+    pub const BYTES_WAITING: u64 = 1;
 
     // Checked by the build: the ring ends inside the page, and the wrapping count stays in step
     // with the position in the ring.
@@ -512,8 +536,9 @@ pub mod input_ring {
     };
 
     /// **The first unread count and how many bytes are unread**, never more than
-    /// [`CAPACITY_BYTES`]. When the source has overrun the ring, the oldest bytes are dropped. The
-    /// first count plus the number unread is `produced`, in wrapping arithmetic.
+    /// [`CAPACITY_BYTES`]. When the counts say more than that, which no writer that keeps the rule
+    /// above causes, the newest [`CAPACITY_BYTES`] are given. The first count plus the number
+    /// unread is `produced`, in wrapping arithmetic.
     #[must_use]
     pub const fn unread(consumed: u32, produced: u32) -> (u32, u32) {
         let waiting = produced.wrapping_sub(consumed);

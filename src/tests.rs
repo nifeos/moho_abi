@@ -939,14 +939,14 @@ fn every_public_number_is_pinned() {
     // are built.
     let floor = if cfg!(feature = "domain_name_resolution") {
         if cfg!(target_has_atomic = "64") {
-            386
+            387
         } else {
-            338
+            339
         }
     } else if cfg!(target_has_atomic = "64") {
-        323
+        324
     } else {
-        275
+        276
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(

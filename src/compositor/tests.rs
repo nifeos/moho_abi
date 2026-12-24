@@ -51,6 +51,7 @@ pinned_contract! {
     crate::compositor::input_ring::PRODUCED_OFFSET_BYTES => 4,
     crate::compositor::input_ring::RING_OFFSET_BYTES => 8,
     crate::compositor::input_ring::CAPACITY_BYTES => 256,
+    crate::compositor::input_ring::BYTES_WAITING => 1,
 }
 
 /// The first word of `opcode` with `low` below it, written from the table and not from the
