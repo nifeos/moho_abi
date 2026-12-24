@@ -18,7 +18,7 @@ pinned_contract! {
     crate::machine_statistics::INTERFACE_ID => 4,
     crate::machine_statistics::PAGE_WORDS => 72,
     crate::machine_statistics::PAGE_CONTENT_BYTES => 576,
-    crate::machine_statistics::PAGE_VIRTUAL_ADDRESS => 0x005F_F000,
+    crate::machine_statistics::PAGE_VIRTUAL_ADDRESS => VirtualCpuAddress::new(0x005F_F000),
     crate::machine_statistics::word::LINE_WORDS => 8,
     crate::machine_statistics::word::header::MAGIC => 0,
     crate::machine_statistics::word::header::FRAME_BYTES => 1,
