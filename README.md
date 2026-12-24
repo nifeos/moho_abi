@@ -269,11 +269,10 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
 walkers over a directory listing, an attribute listing and an attribute store, and the store's
 edits. So do the interfaces note's decoder, the USB transfer words, the audio output words, the
-graphics words, the compositor words, the resolver's grant table over arbitrary control messages,
-and the manifest note's manifest, verb-table and subtree-grants decoders. It is a workspace of its
-own that `cargo test` never builds. They need the nightly toolchain (`rustup toolchain install
-nightly`) and `cargo-fuzz` (`cargo install cargo-fuzz`), and `fuzz/seeds/` holds the inputs they
-start from:
+graphics words, compositor words, the resolver's grant table over arbitrary control messages, and
+the manifest note's manifest, verb-table and subtree-grants decoders. It is a workspace of its own
+that `cargo test` never builds. They need the nightly toolchain (`rustup toolchain install nightly`)
+and `cargo-fuzz` (`cargo install cargo-fuzz`), and `fuzz/seeds/` holds the inputs they start from:
 
 ```sh
 mkdir -p fuzz/corpus/block_roster_read

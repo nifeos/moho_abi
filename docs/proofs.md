@@ -325,7 +325,7 @@ Every word another program controls is machine-checked by Kani harnesses in
 from the crate's code:
 
 - `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
-  to the same two words, and only an unknown operation is answered `UnknownOperation`;
+  to the same two words, and it answers `UnknownOperation` only to an unknown operation;
 - `acknowledged` takes a negative `r0` beside a zero `r1` as a refusal and nothing else as one, and
   takes only two zeros as success;
 - `input_ring::unread` gives at most 256 bytes for any pair of counts, they end at the produced
