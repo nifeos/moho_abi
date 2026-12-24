@@ -40,6 +40,8 @@ pub const MAP_CODE: u64 = 2;
 ///   is `cursor`, and nothing is mapped from `cursor` up to `next_cursor`. Call again with
 ///   `next_cursor`.
 /// - [`survey::DONE`](super::survey::DONE) in x0 means nothing is mapped at or above `cursor`.
+///   It is 0, which is never the address after a page, so the typed call answers it as address 0:
+///   compare `next_cursor.get()` with it.
 /// - Every page the space maps is listed, a program's own image, stack and startup page included. Each
 ///   answer is true of the space's page tables when that call ran, so a page mapped or unmapped during
 ///   a listing may or may not appear in it.
