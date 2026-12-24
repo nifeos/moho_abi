@@ -193,7 +193,7 @@ not spell and on an inverted memory grant.
 
 ## Running the proofs
 
-Install Kani first: run `cargo install --locked kani-verifier --version 0.68.0`, then `cargo kani
+Install Kani first: run `cargo install --locked kani-verifier --version 0.69.0`, then `cargo kani
 setup`. Setup downloads a model checker and the Rust toolchain that Kani pins, so it needs
 network access. Then run every harness:
 
