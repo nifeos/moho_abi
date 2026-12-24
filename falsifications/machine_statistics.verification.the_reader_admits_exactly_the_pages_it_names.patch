@@ -12,7 +12,7 @@ Region: 1 src/machine_statistics.rs Snapshot sha256:51cd66a323834373934611eb69ae
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -229,7 +229,7 @@
+@@ -228,7 +228,7 @@
          // The magic check before any counter word is trusted: a page written by another generation
          // reads as no page at all rather than as words in the wrong places.
          let magic = words[word::header::MAGIC].to_le_bytes();

@@ -99,10 +99,9 @@ const _: () = assert!(
 /// address-space map ([`PAIR_PAGES`](crate::layout::PAIR_PAGES)): the program that maps the page and the one
 /// child it builds agree on the address, the way they agree on the clock page's address. Under the
 /// map it costs what any pair page does.
-pub const PAGE_VIRTUAL_ADDRESS: u64 = crate::layout::PAIR_PAGES
+pub const PAGE_VIRTUAL_ADDRESS: VirtualCpuAddress = crate::layout::PAIR_PAGES
     .page(VirtualCpuAddress::new(0x005F_F000))
-    .start()
-    .get();
+    .start();
 
 pub mod word;
 
@@ -148,7 +147,7 @@ const fn mapped_page() -> *const [AtomicU64; PAGE_WORDS] {
             "the page address must fit a pointer"
         );
     };
-    PAGE_VIRTUAL_ADDRESS as usize as *const [AtomicU64; PAGE_WORDS]
+    PAGE_VIRTUAL_ADDRESS.get() as usize as *const [AtomicU64; PAGE_WORDS]
 }
 
 /// One cpu's line, as a reader sees it.
