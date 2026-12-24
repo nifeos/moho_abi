@@ -5,6 +5,14 @@ sentence beside it.
 
 ## Unreleased
 
+- Breaking: give every virtual address the crate passes the type
+  `memory_address_kinds::VirtualCpuAddress` in place of `u64`, so that a physical address or a
+  device's address cannot take its place. It covers the typed calls (`map`, `map_into`, `unmap`,
+  `address_wait`, `address_wake`, `configure`, `set_thread_pointer`, and `address_space::list`'s
+  cursor and answers), the bands, windows and addresses of `layout`, and the fixed page addresses of
+  `counter_frequency`, `current_cpu`, `grant` and `machine_statistics`. A caller wraps with
+  `VirtualCpuAddress::new` and unwraps with `get`. The crate now depends on `memory_address_kinds`.
+  No number on the wire changes, so no `VERSION` does (nifeos/nife#5110).
 - Add the `capability_manifest_note` module, the manifest note a program carries to ask for
   authority, folded from its own crate. Interface id 7, `NOTE_SET_VERSION` 1 and the four note types
   stay; rulings 03a and 03e follow (nifeos/nife#5018).

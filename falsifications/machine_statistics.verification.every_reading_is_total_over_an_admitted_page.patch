@@ -12,7 +12,7 @@ Region: 1 src/machine_statistics.rs Snapshot::total_bytes sha256:a721aa81879ed5c
 diff --git a/src/machine_statistics.rs b/src/machine_statistics.rs
 --- a/src/machine_statistics.rs
 +++ b/src/machine_statistics.rs
-@@ -303,7 +303,7 @@
+@@ -302,7 +302,7 @@
      /// Bytes the allocator tracks.
      #[must_use]
      pub fn total_bytes(&self) -> u64 {
