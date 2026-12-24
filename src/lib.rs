@@ -81,8 +81,8 @@ macro_rules! pinned_value {
 /// [`graphics`], [`audio_output`], [`universal_serial_bus_transfer`],
 /// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
 /// [`program_start`], [`jh7110_clock_and_reset`], `capability_manifest_note` and
-/// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`, `current_cpu` or `machine_statistics` (present only on a target with
-/// 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
+/// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`,
+/// `current_cpu` or `machine_statistics` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as

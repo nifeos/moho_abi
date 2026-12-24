@@ -101,7 +101,7 @@ fn a_reply_is_refused_or_read_back_exactly() {
                 }
         ),
         Err(error) if !refusal => {
-            assert!(error == ReplyError::Dimensions(DimensionsError::OutOfRange { width, height }))
+            assert!(error == ReplyError::Dimensions(DimensionsError::OutOfRange { width, height }));
         }
         Err(_) => {}
     }
