@@ -1,0 +1,23 @@
+Falsifies `moho_abi::compositor::verification::the_unread_bytes_are_bounded_and_end_at_the_produced_count`.
+
+The defect: `compositor::input_ring::unread` drops the bound on an overrun ring, so it names more bytes than the ring holds.
+
+Expected to fail: the `count <= 256` assertion, for counts more than 256 apart.
+
+Region: 1 src/compositor.rs input_ring::unread sha256:1e745a54f26ef090206df6709019c07f6370a8071b39b1ebd081233bb343a216
+
+diff --git a/src/compositor.rs b/src/compositor.rs
+index 3b3e60a..e7f6620 100644
+--- a/src/compositor.rs
++++ b/src/compositor.rs
+@@ -512,10 +512,6 @@
+     #[must_use]
+     pub const fn unread(consumed: u32, produced: u32) -> (u32, u32) {
+         let waiting = produced.wrapping_sub(consumed);
+-        let capacity = CAPACITY_BYTES as u32;
+-        if waiting > capacity {
+-            return (produced.wrapping_sub(capacity), capacity);
+-        }
+         (consumed, waiting)
+     }
+ 

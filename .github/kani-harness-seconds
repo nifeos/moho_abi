@@ -1,7 +1,8 @@
 # Measured verification seconds per Kani harness, one line per harness: the CI proof logs of
 # nifeos/moho_abi run 50204990009 (the 108 harnesses) and nifeos/nife run 50183153988 (the
 # manifest note's seven, from its own crate before the fold), rounded up to a whole second.
-# The three `graphics` lines are from a local `cargo kani --harness graphics::verification` run.
+# The three `graphics` lines are from a local `cargo kani --harness graphics::verification` run,
+# and the three `compositor` lines from a local run of the `compositor` harnesses.
 # `kani_shards.py` balances three shards by these; a harness without a line counts as 0.
 audio_output::verification::a_format_is_accepted_exactly_by_the_rule_and_reads_back 1
 audio_output::verification::a_reply_is_refused_or_read_back_exactly 2
@@ -36,6 +37,9 @@ clock::verification::a_proposal_is_accepted_only_inside_the_policy_bounds 1
 clock::verification::a_reading_gives_a_wall_time_only_when_the_clock_is_known 1
 clock::verification::a_state_request_is_refused_exactly_when_its_argument_word_is_not_zero 1
 clock::verification::the_request_word_and_the_offset_round_trip 1
+compositor::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds 1
+compositor::verification::an_acknowledgment_is_read_exactly 1
+compositor::verification::the_unread_bytes_are_bounded_and_end_at_the_produced_count 1
 counter_frequency::verification::a_built_page_reads_back_its_rate 1
 counter_frequency::verification::read_answers_by_the_magic_and_the_band 1
 counter_frequency::verification::the_writer_refuses_exactly_the_rates_outside_the_band 1
