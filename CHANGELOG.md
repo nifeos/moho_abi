@@ -5,6 +5,10 @@ sentence beside it.
 
 ## Unreleased
 
+- Add the `graphics` module, the graphics interface between a program that draws and the driver of a
+  display. `DIMENSIONS` asks the surface's size and `FLUSH` shows one rectangle of it; no width or
+  height is a constant of the interface. Its interface id is 30 and its version 1.0, which the
+  crate's `VERSION` does not cover.
 - Breaking: give every virtual address the crate passes the type
   `memory_address_kinds::VirtualCpuAddress` in place of `u64`, so that a physical address or a
   device's address cannot take its place. It covers the typed calls (`map`, `map_into`, `unmap`,
