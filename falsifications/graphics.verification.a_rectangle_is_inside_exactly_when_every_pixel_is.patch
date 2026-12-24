@@ -1,0 +1,21 @@
+Falsifies `moho_abi::graphics::verification::a_rectangle_is_inside_exactly_when_every_pixel_is`.
+
+The defect: `graphics::Dimensions::contains` compares `x` alone with the width, so a rectangle that leaves the surface on the right is flushed.
+
+Expected to fail: the `size.contains(rectangle) == inside` assertion, for a rectangle that starts inside and ends past the right edge.
+
+Region: 1 src/graphics.rs Dimensions::contains sha256:5b61dc13978ecfba3de0fab1311b5621647ab97e6261d41ca94f1fce7961c96d
+
+diff --git a/src/graphics.rs b/src/graphics.rs
+index c8aca73..45f04ca 100644
+--- a/src/graphics.rs
++++ b/src/graphics.rs
+@@ -361,7 +361,7 @@
+     /// rectangle that does not with [`Code::InvalidInput`] and shows nothing.
+     #[must_use]
+     pub const fn contains(self, rectangle: Rectangle) -> bool {
+-        rectangle.x + rectangle.width <= self.width && rectangle.y + rectangle.height <= self.height
++        rectangle.x <= self.width && rectangle.y + rectangle.height <= self.height
+     }
+ 
+     /// **Where the pixel (`x`, `y`) starts in the surface**, in bytes from its first byte, or `None`
