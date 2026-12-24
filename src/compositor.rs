@@ -366,7 +366,9 @@ pub mod control_page {
     //! covers.
     //!
     //! The client's fields start at byte 64, so the two writers share no cache line. What the
-    //! client writes is not trusted.
+    //! client writes is not trusted. The client can write every byte of this page, the compositor's
+    //! fields included. So the compositor keeps its own copy of the size and of the sequence it
+    //! last showed, and never reads its own fields back.
     //!
     //! The surface is laid out as [`graphics`](crate::graphics) lays one out, for this page's width
     //! and height, each from 1 to
