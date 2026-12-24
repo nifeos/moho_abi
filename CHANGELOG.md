@@ -3,7 +3,7 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
-## Unreleased
+## 0.1.0-pre.3
 
 - Add the `compositor` module, the interface between a program with a window and the compositor. Its
   doorbell takes `HELLO` and `COMMIT`, and it lays out the control page, the window list page and
