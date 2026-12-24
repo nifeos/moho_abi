@@ -264,6 +264,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "environment",
     "file_system",
     "grant",
+    "graphics",
     "interfaces_note",
     "jh7110_clock_and_reset",
     #[cfg(target_has_atomic = "64")]
@@ -320,6 +321,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ("environment", crate::environment::INTERFACE_ID),
     ("file_system", crate::file_system::INTERFACE_ID),
     ("grant", crate::grant::INTERFACE_ID),
+    ("graphics", crate::graphics::INTERFACE_ID),
     ("interfaces_note", crate::interfaces_note::INTERFACE_ID),
     (
         "jh7110_clock_and_reset",
@@ -632,6 +634,7 @@ const MODULES: &[&str] = &[
     "fault",
     "file_system",
     "grant",
+    "graphics",
     "interfaces_note",
     "interrupt",
     "jh7110_clock_and_reset",
@@ -793,6 +796,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "environment" => crate::environment::tests::PINS,
         "file_system" => crate::file_system::tests::PINS,
         "grant" => crate::grant::tests::PINS,
+        "graphics" => crate::graphics::tests::PINS,
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "jh7110_clock_and_reset" => crate::jh7110_clock_and_reset::tests::PINS,
         #[cfg(target_has_atomic = "64")]
@@ -931,14 +935,14 @@ fn every_public_number_is_pinned() {
     // are built.
     let floor = if cfg!(feature = "domain_name_resolution") {
         if cfg!(target_has_atomic = "64") {
-            342
+            352
         } else {
-            294
+            304
         }
     } else if cfg!(target_has_atomic = "64") {
-        279
+        289
     } else {
-        231
+        241
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(

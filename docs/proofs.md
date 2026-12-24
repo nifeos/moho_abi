@@ -299,6 +299,25 @@ No proof covers what a driver does with a request in its state, such as answerin
 second holder or `BadState` to a write a stopped ring cannot hold: the driver that holds the state
 does that.
 
+## `graphics`
+
+Every word a client or a driver controls is machine-checked by Kani harnesses in
+`src/graphics/verification.rs`, each against a rule written from the documentation rather than from
+the crate's code:
+
+- `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
+  to the same two words, and only an unknown operation is answered `UnknownOperation`;
+- `Dimensions::contains` is true exactly when a rectangle's right and bottom edges are inside the
+  size, in 64-bit arithmetic, for every size and rectangle. When both sides of the size are at most
+  255, the offsets of a contained rectangle's first and last pixels are below
+  `surface_size_bytes`. The solver does not finish that offset claim for every size, so it is
+  bounded; the tests check the last pixel's offset at 16,383 by 16,383;
+- `Dimensions::decode` and `acknowledged` take a negative `r0` beside a zero `r1` as a refusal and
+  nothing else as one, and what they read rebuilds to the same words.
+
+No proof covers what a driver shows: which pixels reach the screen, and when, is the driver's and
+its device's.
+
 ## `machine_statistics`
 
 The machine statistics page is machine-checked by Kani harnesses in
