@@ -78,10 +78,11 @@ macro_rules! pinned_value {
 /// system call numbers, the method numbers, the error codes and the user address-space layout
 /// ([`layout`]), all one surface. A contract module, such as [`program_argument`],
 /// [`block_roster`], [`environment`], [`byte_sink`], [`counter_frequency`], [`entropy`], [`grant`],
+/// [`graphics`], [`audio_output`], [`universal_serial_bus_transfer`],
 /// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
 /// [`program_start`], [`jh7110_clock_and_reset`], `capability_manifest_note` and
-/// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`, `current_cpu` or `machine_statistics` (present only on a target with
-/// 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
+/// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`,
+/// `current_cpu` or `machine_statistics` (present only on a target with 64-bit atomics), keeps its own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -346,8 +347,9 @@ pub mod uart;
 pub mod layout;
 
 /// **Where a message contract puts its operation**: bits 63 to 56, the top byte of a request's
-/// first word. Each message contract of this crate ([`byte_sink`], `clock`, [`entropy`],
-/// [`jh7110_clock_and_reset`], [`socket`] and [`terminal`]) puts
+/// first word. Each message contract of this crate ([`audio_output`], [`block`], [`byte_sink`],
+/// `clock`, `domain_name_resolution`, [`entropy`], [`file_system`], [`graphics`],
+/// [`jh7110_clock_and_reset`], [`socket`], [`terminal`] and [`universal_serial_bus_transfer`]) puts
 /// its `Operation` there, so a receiver finds the operation of any of their requests the same way.
 /// Each of those modules' `VERSION` covers this position, as it covers every field of its words.
 /// This crate's [`VERSION`] does not, because the kernel carries a message's words without reading
@@ -647,6 +649,8 @@ pub mod terminal;
 pub mod universal_serial_bus_transfer;
 
 pub mod audio_output;
+
+pub mod graphics;
 
 pub mod jh7110_clock_and_reset;
 
