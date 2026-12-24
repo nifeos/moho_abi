@@ -1,0 +1,21 @@
+Falsifies `moho_abi::compositor::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds`.
+
+The defect: `compositor::Request::decode` stops refusing a set second word, so a request with a bit set there is served.
+
+Expected to fail: the `outcome.is_ok() == accepted` assertion, for a request with a nonzero second word.
+
+Region: 1 src/compositor.rs Request::decode sha256:4a093c888546472ae833c179586d12b328668f9827d73b9cd7eff85a0c0ef1c7
+
+diff --git a/src/compositor.rs b/src/compositor.rs
+index 3b3e60a..a03f853 100644
+--- a/src/compositor.rs
++++ b/src/compositor.rs
+@@ -209,7 +209,7 @@
+             _ => return Err(DecodeError::UnknownOperation { operation }),
+         };
+         let reserved_word_0 = word_0 & !OPERATION_BITS;
+-        if reserved_word_0 != 0 || word_1 != 0 {
++        if reserved_word_0 != 0 {
+             return Err(DecodeError::ReservedBitsSet {
+                 word_0: reserved_word_0,
+                 word_1,

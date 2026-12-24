@@ -88,6 +88,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "compositor_decode"
+path = "fuzz_targets/compositor_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "domain_name_resolution_grants_control"
 path = "fuzz_targets/domain_name_resolution_grants_control.rs"
 test = false

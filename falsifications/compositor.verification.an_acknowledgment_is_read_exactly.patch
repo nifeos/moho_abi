@@ -1,0 +1,21 @@
+Falsifies `moho_abi::compositor::verification::an_acknowledgment_is_read_exactly`.
+
+The defect: `compositor::acknowledged` accepts a nonzero second word beside a zero first, so a broken reply is read as success.
+
+Expected to fail: the `outcome.is_ok() == (reply_0 == 0 && reply_1 == 0)` assertion, for a zero `r0` beside a nonzero `r1`.
+
+Region: 1 src/compositor.rs acknowledged sha256:47c5640248bbfe5b3cd148c54b93d2f8a3c63d34ac0946994c23c6ebc3204c32
+
+diff --git a/src/compositor.rs b/src/compositor.rs
+index 3b3e60a..7f69b60 100644
+--- a/src/compositor.rs
++++ b/src/compositor.rs
+@@ -290,7 +290,7 @@
+     if let Err(error) = refused(reply_0, reply_1) {
+         return Err(error);
+     }
+-    if reply_0 != 0 || reply_1 != 0 {
++    if reply_0 != 0 {
+         return Err(ReplyError::ReservedBitsSet {
+             word_0: reply_0,
+             word_1: reply_1,

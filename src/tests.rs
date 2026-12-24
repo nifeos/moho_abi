@@ -255,6 +255,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "capability_manifest_note",
     #[cfg(target_has_atomic = "64")]
     "clock",
+    "compositor",
     "counter_frequency",
     #[cfg(target_has_atomic = "64")]
     "current_cpu",
@@ -309,6 +310,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
     ),
     #[cfg(target_has_atomic = "64")]
     ("clock", crate::clock::INTERFACE_ID),
+    ("compositor", crate::compositor::INTERFACE_ID),
     ("counter_frequency", crate::counter_frequency::INTERFACE_ID),
     #[cfg(target_has_atomic = "64")]
     ("current_cpu", crate::current_cpu::INTERFACE_ID),
@@ -622,6 +624,7 @@ const MODULES: &[&str] = &[
     "capability_manifest_note",
     #[cfg(target_has_atomic = "64")]
     "clock",
+    "compositor",
     "console",
     "counter_frequency",
     #[cfg(target_has_atomic = "64")]
@@ -787,6 +790,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "capability_manifest_note" => crate::capability_manifest_note::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "clock" => crate::clock::tests::PINS,
+        "compositor" => crate::compositor::tests::PINS,
         "counter_frequency" => crate::counter_frequency::tests::PINS,
         #[cfg(target_has_atomic = "64")]
         "current_cpu" => crate::current_cpu::tests::PINS,
@@ -935,14 +939,14 @@ fn every_public_number_is_pinned() {
     // are built.
     let floor = if cfg!(feature = "domain_name_resolution") {
         if cfg!(target_has_atomic = "64") {
-            352
+            387
         } else {
-            304
+            339
         }
     } else if cfg!(target_has_atomic = "64") {
-        289
+        324
     } else {
-        241
+        276
     };
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(

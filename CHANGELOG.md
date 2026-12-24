@@ -5,6 +5,10 @@ sentence beside it.
 
 ## Unreleased
 
+- Add the `compositor` module, the interface between a program with a window and the compositor. Its
+  doorbell takes `HELLO` and `COMMIT`, and it lays out the control page, the window list page and
+  the input ring page. Its interface id is 31 and its version 1.0, which the crate's `VERSION` does
+  not cover.
 - Add the `graphics` module, the graphics interface between a program that draws and the driver of a
   display. `DIMENSIONS` asks the surface's size and `FLUSH` shows one rectangle of it; no width or
   height is a constant of the interface. Its interface id is 30 and its version 1.0, which the

@@ -10,6 +10,7 @@ src/audio_output.rs: replace | with ^ in Opened::words # the ring frames fill bi
 src/graphics.rs: replace | with ^ in request_word # the operation sits in bits 63:56 and every caller's low part is below bit 56, so `|` and `^` build the same word
 src/graphics.rs: replace | with ^ in Rectangle::bits (3 mutants) # x fills bits 13:0, y bits 27:14, the width bits 41:28 and the height bits 55:42, so `|` and `^` build the same word
 src/graphics.rs: replace | with ^ in Dimensions::words # the width fills bits 31:0 and the height bits 63:32, so `|` and `^` build the same word
+src/compositor.rs: replace > with >= in input_ring::unread # both branches give the same pair at exactly 256
 src/block_roster.rs: replace < with <= in entry_capacity # `<=` differs only at a page of exactly HEADER_BYTES, where both branches give 0 entries
 src/byte_sink.rs: replace | with ^ in first_word # the operation sits in bits 63:56 and a u32 count in bits 31:0, so `|` and `^` build the same word
 src/byte_sink.rs: replace < with <= in pack # a slice of exactly MAXIMUM_INLINE_BYTES takes MAXIMUM_INLINE_BYTES on either branch, so `<` and `<=` give the same count

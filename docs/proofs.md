@@ -318,6 +318,23 @@ the crate's code:
 No proof covers what a driver shows: which pixels reach the screen, and when, is the driver's and
 its device's.
 
+## `compositor`
+
+Every word another program controls is machine-checked by Kani harnesses in
+`src/compositor/verification.rs`, each against a rule written from the documentation rather than
+from the crate's code:
+
+- `Request::decode` accepts exactly the words the operations define, an accepted request rebuilds
+  to the same two words, and it answers `UnknownOperation` only to an unknown operation;
+- `acknowledged` takes a negative `r0` beside a zero `r1` as a refusal and nothing else as one, and
+  takes only two zeros as success;
+- `input_ring::unread` gives at most 256 bytes for any pair of counts, they end at the produced
+  count in wrapping arithmetic, and they are every byte when 256 or fewer wait. Each offset
+  `byte_offset_bytes` gives is from 8 to 263.
+
+No proof covers what a compositor shows, nor the order of stores and fences on a shared page: this
+crate reads and writes no page, so both are the programs' own.
+
 ## `machine_statistics`
 
 The machine statistics page is machine-checked by Kani harnesses in

@@ -10,6 +10,7 @@ cargo +nightly fuzz run interfaces_decode fuzz/corpus/interfaces_decode fuzz/see
 cargo +nightly fuzz run universal_serial_bus_transfer_decode fuzz/corpus/universal_serial_bus_transfer_decode fuzz/seeds/universal_serial_bus_transfer_decode
 cargo +nightly fuzz run audio_output_decode fuzz/corpus/audio_output_decode fuzz/seeds/audio_output_decode
 cargo +nightly fuzz run graphics_decode fuzz/corpus/graphics_decode fuzz/seeds/graphics_decode
+cargo +nightly fuzz run compositor_decode fuzz/corpus/compositor_decode fuzz/seeds/compositor_decode
 cargo +nightly fuzz run capability_manifest_note_decode fuzz/corpus/capability_manifest_note_decode fuzz/seeds/capability_manifest_note_decode
 ```
 
@@ -24,6 +25,7 @@ cargo +nightly fuzz run capability_manifest_note_decode fuzz/corpus/capability_m
 | `universal_serial_bus_transfer_decode` | `universal_serial_bus_transfer_decode/` | a mass-storage driver's holding, entries, bulk IN slot and `GET_MAX_LUN` call; a keyboard driver's interrupt IN slot, a stalled completion and a setup call; and an input with a reserved byte or bit set in every field |
 | `audio_output_decode` | `audio_output_decode/` | an open of 16-bit stereo at 48 kHz with the reply that sets it, a write with a position reply, a start acknowledged, an open refused as busy, and an input with a reserved bit set in each of its four words |
 | `graphics_decode` | `graphics_decode/` | a size query with its reply, a flush with an acknowledgment, a flush refused, and an input with a reserved bit set in each of its four words |
+| `compositor_decode` | `compositor_decode/` | a hello acknowledged, a commit refused with an input or output error, an input with a reserved bit set in each request word, and a ring overrun by one |
 | `capability_manifest_note_decode` | `capability_manifest_note_decode/` | six version 1 and 2 manifest descriptors, four version 3 descriptors, a subtree-grants descriptor and three verb tables, each encoded by the module and each decoding; `tests/fuzz_seed.rs` holds them to the encoders |
 | `attribute_store_edit` | `attribute_store_edit/` | a set of a new name, a set of a name already there, and a remove, each over the two-record blob |
 
