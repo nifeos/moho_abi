@@ -649,9 +649,9 @@ number = 0x0201
 rights = ["ENUMERATE"]
 refusals = ["InvalidArgument"]
 arguments = [
-    { name = "cursor", bits = "u64::MAX" },
+    { name = "cursor", bits = "u64::MAX", type = "VirtualCpuAddress" },
 ]
-answers = ["next_cursor", { name = "virtual_address", type = "VirtualCpuAddress" }, "kind"]
+answers = [{ name = "next_cursor", type = "VirtualCpuAddress" }, { name = "virtual_address", type = "VirtualCpuAddress" }, "kind"]
 doc = '''
 `invoke(capability, LIST, cursor, 0, 0) -> (next_cursor, virtual_address, kind)` : list the pages
 this space maps, one answer per call, in rising address order, changing none.
@@ -669,6 +669,8 @@ this space maps, one answer per call, in rising address order, changing none.
   is `cursor`, and nothing is mapped from `cursor` up to `next_cursor`. Call again with
   `next_cursor`.
 - [`survey::DONE`](super::survey::DONE) in x0 means nothing is mapped at or above `cursor`.
+  It is 0, which is never the address after a page, so the typed call answers it as address 0:
+  compare `next_cursor.get()` with it.
 - Every page the space maps is listed, a program's own image, stack and startup page included. Each
   answer is true of the space's page tables when that call ran, so a page mapped or unmapped during
   a listing may or may not appear in it.

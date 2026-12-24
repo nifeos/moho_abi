@@ -1,6 +1,7 @@
 # Measured verification seconds per Kani harness, one line per harness: the CI proof logs of
 # nifeos/moho_abi run 50204990009 (the 108 harnesses) and nifeos/nife run 50183153988 (the
 # manifest note's seven, from its own crate before the fold), rounded up to a whole second.
+# The three `graphics` lines are from a local `cargo kani --harness graphics::verification` run.
 # `kani_shards.py` balances three shards by these; a harness without a line counts as 0.
 audio_output::verification::a_format_is_accepted_exactly_by_the_rule_and_reads_back 1
 audio_output::verification::a_reply_is_refused_or_read_back_exactly 2
@@ -73,6 +74,9 @@ grant::verification::a_verb_key_fits_its_array_and_spells_its_words 13
 grant::verification::a_verb_never_widens_a_manifest 21
 grant::verification::a_verb_table_is_refused_for_exactly_the_first_rule_it_breaks 14
 grant::verification::an_option_set_is_its_letters_or_nothing 215
+graphics::verification::a_rectangle_is_inside_exactly_when_every_pixel_is 38
+graphics::verification::a_reply_is_refused_or_read_back_exactly 1
+graphics::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds 1
 interfaces_note::verification::a_decoded_interface_list_encodes_back_to_its_bytes 3
 interfaces_note::verification::a_version_is_served_when_breaking_parts_match_and_additions_do_not_exceed 1
 interfaces_note::verification::an_encoded_interface_list_decodes_back_to_itself 2

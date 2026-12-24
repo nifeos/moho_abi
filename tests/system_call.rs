@@ -244,10 +244,10 @@ fn address_space_map_into() {
 
 #[test]
 fn address_space_list() {
-    let call = system_call::address_space::list(100, 101);
+    let call = system_call::address_space::list(100, memory_address_kinds::VirtualCpuAddress::new(101));
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
     assert_eq!(call.words, [100, moho_abi::address_space::LIST, 101, 0, 0, 0]);
-    assert_eq!(call.answer(ANSWER), Ok((201, memory_address_kinds::VirtualCpuAddress::new(202), 203)));
+    assert_eq!(call.answer(ANSWER), Ok((memory_address_kinds::VirtualCpuAddress::new(201), memory_address_kinds::VirtualCpuAddress::new(202), 203)));
     assert_eq!(call.answer([REFUSED; 6]), Err(-4));
 }
 

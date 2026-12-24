@@ -1,0 +1,21 @@
+Falsifies `moho_abi::graphics::verification::a_request_is_accepted_exactly_by_the_rule_and_rebuilds`.
+
+The defect: `graphics::Request::decode` stops refusing a set second word, so a request with a bit set there is served.
+
+Expected to fail: the `outcome.is_ok() == accepted` assertion, for a request with a nonzero second word.
+
+Region: 1 src/graphics.rs Request::decode sha256:f31afb30e5b552cdf974f5e7177054f4335e4f2d52aa8bcfe069b1c441899ee7
+
+diff --git a/src/graphics.rs b/src/graphics.rs
+index c8aca73..c707fd4 100644
+--- a/src/graphics.rs
++++ b/src/graphics.rs
+@@ -520,7 +520,7 @@
+             _ => return Err(DecodeError::UnknownOperation { operation }),
+         };
+         let reserved_word_0 = word_0 & !OPERATION_BITS & !defined_word_0;
+-        if reserved_word_0 != 0 || word_1 != 0 {
++        if reserved_word_0 != 0 {
+             return Err(DecodeError::ReservedBitsSet {
+                 word_0: reserved_word_0,
+                 word_1,

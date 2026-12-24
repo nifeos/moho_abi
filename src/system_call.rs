@@ -647,11 +647,11 @@ pub mod address_space {
     ///
     /// Its own refusals: [`InvalidArgument`](crate::Error::InvalidArgument).
     #[inline]
-    pub fn list(capability: u64, cursor: u64) -> super::Call<Result<(u64, memory_address_kinds::VirtualCpuAddress, u64), i64>> {
+    pub fn list(capability: u64, cursor: memory_address_kinds::VirtualCpuAddress) -> super::Call<Result<(memory_address_kinds::VirtualCpuAddress, memory_address_kinds::VirtualCpuAddress, u64), i64>> {
         super::Call {
             number: super::super::SYSTEM_CALL_INVOKE,
-            words: [capability, super::super::address_space::LIST, cursor, 0, 0, 0],
-            answer: |words| super::refusal(words).map(|words| (words[0], memory_address_kinds::VirtualCpuAddress::new(words[1]), words[2])),
+            words: [capability, super::super::address_space::LIST, cursor.get(), 0, 0, 0],
+            answer: |words| super::refusal(words).map(|words| (memory_address_kinds::VirtualCpuAddress::new(words[0]), memory_address_kinds::VirtualCpuAddress::new(words[1]), words[2])),
         }
     }
 
