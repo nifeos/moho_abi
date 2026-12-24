@@ -199,6 +199,7 @@ documentation.
 | `universal_serial_bus_transfer` | slots, ring entries, calls and the control allow-list |
 | `audio_output` | the audio output interface's words |
 | `graphics` | the graphics interface's words: a surface's size, a rectangle to flush and the pixel's layout |
+| `compositor` | the compositor interface: the doorbell's words, the control, window list and input ring pages |
 | `jh7110_clock_and_reset` | the JH7110 clock and reset interface's words |
 | `partition_type` | the data and boot slot partition type identifiers, each a `u128` read as printed |
 | `block` | the block protocol: `Operation`, `request`, `Request::decode` and their errors |
@@ -234,13 +235,13 @@ covers. The loom models run with `RUSTFLAGS="--cfg loom" cargo test --release cl
 
 Install Kani once with `cargo install --locked kani-verifier` and `cargo kani setup` (which
 installs Kani's own nightly toolchain, so allow disk space for it), then run `cargo kani`. Plain
-`cargo kani` runs the 118 harnesses one at a time, takes about an hour on a shared 80-core host, and
+`cargo kani` runs the 121 harnesses one at a time, takes about an hour on a shared 80-core host, and
 peaks at about 6.3 gigabytes of memory. The environment page's accessor harness and the grant declarations'
 option-set harness take about six minutes each. CI splits the harnesses over three shards, keeping
 the three named in `.github/kani-harness-apart` apart so at most one shares a proof job.
 One harness runs alone with
 `cargo kani --harness layout::verification::check_image_places_exactly_what_the_image_band_holds --exact`.
-A passing run prints `Complete - 118 successfully verified harnesses, 0 failures, 118 total.` as its last line.
+A passing run prints `Complete - 121 successfully verified harnesses, 0 failures, 121 total.` as its last line.
 Before it, an `unstable feature` warning, a line `Failed Checks: This is a placeholder message` under a
 harness that expects a panic, and an `internal error: entered unreachable code` description are
 all normal. These lines repeat many times in the output, and only the final summary counts.
@@ -268,10 +269,11 @@ cargo build --lib --target x86_64-unknown-none   # and the other two targets
 The block roster's reader and writer have fuzz targets in `fuzz/`, and so do the file protocol's
 walkers over a directory listing, an attribute listing and an attribute store, and the store's
 edits. So do the interfaces note's decoder, the USB transfer words, the audio output words, the
-graphics words, the resolver's grant table over arbitrary control messages, and the manifest note's
-manifest, verb-table and subtree-grants decoders. It is a workspace of its own that `cargo test`
-never builds. They need the nightly toolchain (`rustup toolchain install nightly`) and `cargo-fuzz`
-(`cargo install cargo-fuzz`), and `fuzz/seeds/` holds the inputs they start from:
+graphics words, the compositor words, the resolver's grant table over arbitrary control messages,
+and the manifest note's manifest, verb-table and subtree-grants decoders. It is a workspace of its
+own that `cargo test` never builds. They need the nightly toolchain (`rustup toolchain install
+nightly`) and `cargo-fuzz` (`cargo install cargo-fuzz`), and `fuzz/seeds/` holds the inputs they
+start from:
 
 ```sh
 mkdir -p fuzz/corpus/block_roster_read
