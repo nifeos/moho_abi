@@ -189,7 +189,8 @@ fn each_badge_admits_exactly_its_surface() {
 }
 
 /// `request` builds a word for exactly the counts each operation takes, at both ends of each
-/// range and one past them, and `Request::decode` reads that word back.
+/// range and one past them where a `usize` holds that count, and `Request::decode` reads that word
+/// back.
 #[test]
 fn a_request_is_built_exactly_for_the_counts_its_operation_takes() {
     for (number, least, greatest) in DEFINED {
@@ -205,7 +206,15 @@ fn a_request_is_built_exactly_for_the_counts_its_operation_takes() {
                 (operation, count as usize)
             );
         }
-        let mut outside = std::vec![greatest as usize + 1];
+        let mut outside = std::vec![];
+        // No `usize` holds a count past `u32::MAX` on a 32-bit pointer, so that one outside
+        // value is skipped there.
+        if let Some(count) = greatest
+            .checked_add(1)
+            .and_then(|count| usize::try_from(count).ok())
+        {
+            outside.push(count);
+        }
         if least > 0 {
             outside.push(least as usize - 1);
         }
