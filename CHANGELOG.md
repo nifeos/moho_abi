@@ -3,6 +3,12 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## Unreleased
+
+- Build `machine_statistics` only on a target with a 64-bit pointer as well as 64-bit atomics.
+  The page's fixed address is a `u64` that must fit a pointer, so a 32-bit target with 64-bit
+  atomics refused to compile `mapped_page` (nifeos/moho_abi#114).
+
 ## 0.1.0-pre.4
 
 - Breaking: add `process::CAPABILITY_INSERT` (`0x0601`), which puts a capability into the table a

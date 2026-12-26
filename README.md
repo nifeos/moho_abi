@@ -129,8 +129,8 @@ documentation.
   pointer to the page's atomic words, and `Snapshot::read_mapped` reads the page at
   `PAGE_VIRTUAL_ADDRESS`. The words are read one at a time and are not consistent with each other.
   It keeps its own `INTERFACE_ID` (4) and `VERSION` (1.0), which cover the layout and the fixed
-  address and which the crate's `VERSION` does not cover. It exists only where the target has
-  64-bit atomics.
+  address and which the crate's `VERSION` does not cover. It needs 64-bit atomics and a
+  64-bit pointer.
 - `domain_name_resolution` is the contract between a confined name resolver, the program that
   spawns it and the clients that ask it for Internet Protocol version 4 (IPv4) addresses. The
   spawner grants each client a zone, a client attaches one page and writes a host name into it, and
@@ -207,7 +207,7 @@ documentation.
 | `current_cpu` | with 64-bit atomics only, the current-CPU page, `build_page`, `publish` and `CurrentCpuPage` |
 | `socket` | the socket protocol's words, port grants and shared frame |
 | `program_start` | how a program starts |
-| `machine_statistics` | with 64-bit atomics only, the machine statistics page: its layout and address, `build_header`, `Snapshot`, `Cpu`, `atomic_word`, `word` and their errors |
+| `machine_statistics` | with 64-bit atomics and a 64-bit pointer only, the machine statistics page: its layout and address, `build_header`, `Snapshot`, `Cpu`, `atomic_word`, `word` and their errors |
 | `domain_name_resolution` | the name resolution contract: `Grants`, `grant_messages`, the resolve and control words, `Outcome`, the page layout and the resolver's start words |
 | `capability_manifest_note` | the manifest note: `OWNER`, the four note types, `decode`, `zones`, `decode_verbs`, `decode_owner_grants`, the `moho_abi::carry!` macros and their errors |
 | `service_error` | the codes a service refuses a request with, in `-256..=-4095` apart from the kernel's `Error`, and their decoder |
