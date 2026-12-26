@@ -1,0 +1,6 @@
+# Public error names already in tag v0.1.0-pre.3. Renaming them is a semver-major API break, so
+# each is kept while an architect's ruling on the name is owed. One `<path> <name> <reason>` per
+# line.
+src/served_versions.rs NotServed already in tag v0.1.0-pre.3; renaming it is a semver-major API break, so it is kept while an architect's ruling is owed.
+src/service_error.rs Code already in tag v0.1.0-pre.3 and its module documentation marks the name provisional; renaming it is a semver-major API break, so it is kept while an architect's ruling is owed.
+src/universal_serial_bus_transfer.rs ControlRefusal already in tag v0.1.0-pre.3; renaming it is a semver-major API break, so it is kept while an architect's ruling is owed.
