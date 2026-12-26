@@ -8,6 +8,9 @@ sentence beside it.
 - Build `machine_statistics` only on a target with a 64-bit pointer as well as 64-bit atomics.
   The page's fixed address is a `u64` that must fit a pointer, so a 32-bit target with 64-bit
   atomics refused to compile `mapped_page` (nifeos/moho_abi#114).
+- Fix `audio_output::Format::write_bytes` to return `None` when a frame count's byte size does not
+  fit `usize` or exceeds `TRANSFER_BYTES`, so a 32-bit caller never sees a panic or a wrapped count
+  (nifeos/moho_abi#117).
 
 ## 0.1.0-pre.4
 

@@ -272,9 +272,9 @@ impl Format {
     /// nothing.
     #[must_use]
     pub const fn write_bytes(self, frames: u32) -> Option<usize> {
-        let bytes = frames as usize * self.frame_bytes();
-        if bytes <= TRANSFER_BYTES {
-            Some(bytes)
+        let bytes = frames as u64 * self.frame_bytes() as u64;
+        if bytes <= TRANSFER_BYTES as u64 {
+            Some(bytes as usize)
         } else {
             None
         }

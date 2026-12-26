@@ -342,7 +342,9 @@ fn a_format_reads_back_from_its_bits() {
     }
 }
 
-/// **A write's bytes fit the transfer region exactly when the format says they do.**
+/// **A write's bytes fit the transfer region exactly when the format says they do.** A frame
+/// count whose byte size does not fit a 32-bit `usize` is `None`, neither a wrapped count nor a
+/// panic.
 #[test]
 fn write_bytes_fit_the_region() {
     let mono = Format::new(Encoding::Signed16LittleEndian, 1, 48_000).unwrap();
@@ -351,6 +353,8 @@ fn write_bytes_fit_the_region() {
     assert_eq!(stereo().write_bytes(16_384), Some(65_536));
     assert_eq!(stereo().write_bytes(16_385), None);
     assert_eq!(stereo().write_bytes(0), Some(0));
+    assert_eq!(stereo().write_bytes(0x4000_0000), None);
+    assert_eq!(mono.write_bytes(0x8000_0000), None);
     assert_eq!(stereo().write_bytes(u32::MAX), None);
 }
 
