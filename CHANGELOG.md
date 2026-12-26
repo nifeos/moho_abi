@@ -3,7 +3,7 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
-## Unreleased
+## 0.1.0-pre.4
 
 - Breaking: add `process::CAPABILITY_INSERT` (`0x0601`), which puts a capability into the table a
   process's threads share, for a holder of `BIND` on the process, and answers its key.
