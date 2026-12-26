@@ -82,8 +82,9 @@ macro_rules! pinned_value {
 /// [`interfaces_note`], [`blank_disk`], [`terminal`], [`block`], [`file_system`], [`socket`],
 /// [`program_start`], [`jh7110_clock_and_reset`], `capability_manifest_note` and
 /// `domain_name_resolution` (present only with the `domain_name_resolution` feature), or `clock`,
-/// `current_cpu` or `machine_statistics` (present only on a target with 64-bit atomics), keeps its
-/// own `INTERFACE_ID` and `VERSION`, and this word does not cover it.
+/// `current_cpu` or `machine_statistics` (present only on a target with 64-bit atomics, and
+/// `machine_statistics` also only with a 64-bit pointer), keeps its own `INTERFACE_ID` and
+/// `VERSION`, and this word does not cover it.
 ///
 /// A program runs on a kernel whose breaking part equals the one it was built against and whose
 /// additions part is at least as large. The kernel hands its own word to the first program as
@@ -674,7 +675,7 @@ pub mod capability_manifest_note;
 #[cfg(feature = "domain_name_resolution")]
 pub mod domain_name_resolution;
 
-#[cfg(target_has_atomic = "64")]
+#[cfg(all(target_has_atomic = "64", target_pointer_width = "64"))]
 pub mod machine_statistics;
 
 /// **Every system call and method as a typed call**, and the bits each method defines in its
