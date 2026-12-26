@@ -101,7 +101,7 @@
 //! a program requests ("manifest" in the Android sense), and "note" separates the ELF-note encoding
 //! from `moho_abi::grant::Manifest`, the in-memory type. The owner string, the type number and the
 //! encoding are ratified separately; [`crate::carry!`] and the public functions are provisional. Version
-//! 3 is provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+//! 3 is provisional, minted 2026-10-28 (UTC).
 
 use crate::grant::{
     DirectoryGrantDeclaration, FileGrantDeclaration, IndexStoreDeclaration, InputDeclaration,
@@ -155,7 +155,7 @@ pub const DESCRIPTOR_BYTES: usize = 56;
 /// The descriptor version that carries resolver zones after version 1's fields (the module's
 /// version 2 table). The number and the layout are ratified; the name is provisional.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 pub const ZONED_VERSION: u32 = 2;
 
 /// The descriptor version that carries the service ask after the zones: version 2's layout with
@@ -164,14 +164,14 @@ pub const ZONED_VERSION: u32 = 2;
 /// changes; the service ask is the one thing only version 3 can say. This is the ask the owner
 /// grants at install; starting the service is the system's, not this crate's.
 ///
-/// Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+/// Name: provisional, minted 2026-10-28 (UTC).
 pub const SERVICED_VERSION: u32 = 3;
 
 /// The most zones a manifest may ask for: 8, the resolver's
 /// `moho_abi::domain_name_resolution::MAXIMUM_GRANTS`, since each granted zone is its own badge and
 /// a program asking for more could never be granted them all at once.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 pub const MAXIMUM_ZONES: usize = crate::domain_name_resolution::MAXIMUM_GRANTS;
 
 /// The longest zone, in bytes of dotted text: 253, a host name's limit and the resolver's
@@ -662,7 +662,7 @@ pub const fn zoned_descriptor_size_bytes(zones: &[&str]) -> usize {
 /// It panics, a compile error in a constant, on everything [`zones`] refuses, and on no zones at
 /// all: a manifest that asks for none is [`encode`]'s version 1.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 pub const fn encode_zoned<const LEN: usize>(m: &Manifest, zones: &[&str]) -> [u8; LEN] {
     assert!(
         !zones.is_empty() && zones.len() <= MAXIMUM_ZONES,
@@ -749,7 +749,7 @@ fn check_zones(d: &[u8]) -> Result<&[u8], Error> {
 /// refusal's offset is the count byte, the length byte of the zone that breaks, or the service
 /// byte; a descriptor that ends before its service byte is cut short, as any other.
 ///
-/// Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+/// Name: provisional, minted 2026-10-28 (UTC).
 fn check_serviced(d: &[u8]) -> Result<&[u8], Error> {
     let count = *d.get(DESCRIPTOR_BYTES).ok_or(Error::WrongLength)? as usize;
     if count > MAXIMUM_ZONES {
@@ -804,7 +804,7 @@ pub fn asks_service(d: &[u8]) -> Result<bool, Error> {
 /// A zone is dotted text, the resolver's own spelling (`moho_abi::domain_name_resolution`): `b""` is
 /// the root zone, any name at all, which the install confirmation flags apart from the others.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 pub fn zones(d: &[u8]) -> Result<Zones<'_>, Error> {
     decode(d)?;
     match u32::from_le_bytes([d[0], d[1], d[2], d[3]]) {
@@ -834,7 +834,7 @@ fn zones_size_bytes(d: &[u8], count: usize) -> usize {
 
 /// **The zones a manifest asks for**: [`zones`]'s view, which allocates nothing.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Zones<'a> {
     records: &'a [u8],
@@ -843,7 +843,7 @@ pub struct Zones<'a> {
 impl<'a> Zones<'a> {
     /// The zones in their sorted order, each as dotted text; the root zone is empty.
     ///
-    /// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+    /// Name: provisional, minted 2026-10-19 (UTC).
     pub fn iter(&self) -> ZonesIter<'a> {
         ZonesIter { rest: self.records }
     }
@@ -858,14 +858,14 @@ impl<'a> Zones<'a> {
 
     /// Whether the manifest asks for no zone.
     ///
-    /// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+    /// Name: provisional, minted 2026-10-19 (UTC).
     pub fn is_empty(&self) -> bool {
         self.records.is_empty()
     }
 
     /// Whether one of the zones is the root zone: any name at all.
     ///
-    /// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+    /// Name: provisional, minted 2026-10-19 (UTC).
     pub fn has_root(&self) -> bool {
         self.records.first() == Some(&0)
     }
@@ -906,7 +906,7 @@ impl<'a> Iterator for ZonesIter<'a> {
 /// **A whole version 2 manifest note**, padded after its descriptor to the note's 4-byte
 /// alignment. `N` is [`zoned_note_size_bytes`] of the zones. What [`crate::carry!`]'s `zones =` form places.
 ///
-/// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+/// Name: provisional, minted 2026-10-19 (UTC).
 #[repr(C, align(4))]
 pub struct ZonedNote<const N: usize>(pub [u8; N]);
 
@@ -921,7 +921,7 @@ pub const fn zoned_note_size_bytes(zones: &[&str]) -> usize {
 impl<const N: usize> ZonedNote<N> {
     /// The note carrying `m` and the zones it asks for.
     ///
-    /// Name: provisional, minted 2026-10-19 (UTC) by milestone/892-installed-programs-hold-the-network-and-zones.
+    /// Name: provisional, minted 2026-10-19 (UTC).
     pub const fn of<const LEN: usize>(m: &Manifest, zones: &[&str]) -> Self {
         assert!(
             N == zoned_note_size_bytes(zones),
@@ -938,7 +938,7 @@ impl<const N: usize> ZonedNote<N> {
 /// alignment. `N` is [`serviced_note_size_bytes`] of the zones. What [`crate::carry!`]'s `service =` form
 /// places, with or without `zones =`.
 ///
-/// Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+/// Name: provisional, minted 2026-10-28 (UTC).
 #[repr(C, align(4))]
 pub struct ServicedNote<const N: usize>(pub [u8; N]);
 
@@ -971,7 +971,7 @@ pub const fn serviced_note_size_bytes(zones: &[&str]) -> usize {
 /// [`MAXIMUM_ZONES`] zones, zones not sorted ascending each once, or a zone the resolver would
 /// not spell.
 ///
-/// Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+/// Name: provisional, minted 2026-10-28 (UTC).
 pub const fn encode_serviced<const LEN: usize>(
     m: &Manifest,
     zones: &[&str],
@@ -1007,7 +1007,7 @@ pub const fn encode_serviced<const LEN: usize>(
 impl<const N: usize> ServicedNote<N> {
     /// The note carrying `m`, the zones it asks for, and its service ask.
     ///
-    /// Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+    /// Name: provisional, minted 2026-10-28 (UTC).
     pub const fn of<const LEN: usize>(m: &Manifest, zones: &[&str], service: bool) -> Self {
         assert!(
             N == serviced_note_size_bytes(zones),
