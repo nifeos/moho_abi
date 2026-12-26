@@ -12,7 +12,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-domain_name_stub_resolver = { version = "0.1.0-pre.4", git = "https://github.com/partsfoundry/domain_name_stub_resolver", rev = "cea54e8a05958281f0b17e2c198af90e7c2d5e17" }
+domain_name_stub_resolver = { version = "0.1.0-pre.4", git = "https://github.com/partsfoundry/domain_name_stub_resolver", tag = "v0.1.0-pre.4" }
 
 [dependencies.moho_abi]
 path = ".."
