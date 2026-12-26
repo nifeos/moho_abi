@@ -3,7 +3,7 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
-## Unreleased
+## 0.1.0-pre.4
 
 - Breaking: add `process::CAPABILITY_INSERT` (`0x0601`), which puts a capability into the table a
   process's threads share, for a holder of `BIND` on the process, and answers its key.
@@ -11,6 +11,9 @@ sentence beside it.
   not empty, `thread_control_block::CAPABILITY_INSERT` refuses with `WrongState` a thread that has
   joined a process, and `memory_region::RETYPE_OBJECT` of a `PROCESS` leaves the address space
   capability with the caller.
+- Pin `memory_address_kinds` at its release tag `v0.1.0-pre.1` and `domain_name_stub_resolver` at
+  `v0.1.0-pre.4` in place of commits. Cargo reads a `tag` and a `rev` as two sources, so a caller
+  that pins either by `rev` must name the same tag.
 
 ## 0.1.0-pre.3
 
