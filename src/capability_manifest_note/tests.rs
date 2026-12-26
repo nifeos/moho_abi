@@ -1,7 +1,7 @@
 //! **The tests of the note's grammar**: version 1's layout, the zones of version 2, the
 //! service ask of version 3, the verb record, and the note the `elf` reader finds.
 //!
-//! Name: provisional, minted 2026-10-28 (UTC) by milestone/911-scripted-installs-approval-file.
+//! Name: provisional, minted 2026-10-28 (UTC).
 
 extern crate std;
 

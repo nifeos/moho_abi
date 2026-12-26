@@ -268,7 +268,7 @@ const CONTRACT_MODULES: &[&str] = &[
     "graphics",
     "interfaces_note",
     "jh7110_clock_and_reset",
-    #[cfg(target_has_atomic = "64")]
+    #[cfg(all(target_has_atomic = "64", target_pointer_width = "64"))]
     "machine_statistics",
     "program_argument",
     "program_start",
@@ -329,7 +329,7 @@ const INTERFACE_IDS: &[(&str, u64)] = &[
         "jh7110_clock_and_reset",
         crate::jh7110_clock_and_reset::INTERFACE_ID,
     ),
-    #[cfg(target_has_atomic = "64")]
+    #[cfg(all(target_has_atomic = "64", target_pointer_width = "64"))]
     (
         "machine_statistics",
         crate::machine_statistics::INTERFACE_ID,
@@ -643,7 +643,7 @@ const MODULES: &[&str] = &[
     "interrupt",
     "jh7110_clock_and_reset",
     "layout",
-    #[cfg(target_has_atomic = "64")]
+    #[cfg(all(target_has_atomic = "64", target_pointer_width = "64"))]
     "machine_statistics",
     "memory_region",
     "notification",
@@ -673,9 +673,9 @@ const MODULES: &[&str] = &[
 ];
 
 /// [`UNBUILT_MODULES`] names only modules this target does not build, under the condition `lib.rs`
-/// declares `clock`, `current_cpu` and `machine_statistics` with (64-bit atomics), and
-/// `capability_manifest_note` and `domain_name_resolution` with (the `domain_name_resolution`
-/// feature).
+/// declares `clock` and `current_cpu` with (64-bit atomics), `machine_statistics` with (64-bit
+/// atomics and a 64-bit pointer), and `capability_manifest_note` and `domain_name_resolution`
+/// with (the `domain_name_resolution` feature).
 #[test]
 #[cfg_attr(
     miri,
@@ -700,7 +700,7 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
     assert!(
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs"))
             .unwrap()
-            .contains("#[cfg(target_has_atomic = \"64\")]\npub mod machine_statistics;"),
+            .contains("#[cfg(all(target_has_atomic = \"64\", target_pointer_width = \"64\"))]\npub mod machine_statistics;"),
         "lib.rs declares machine_statistics under another condition than these lists"
     );
     assert!(
@@ -722,10 +722,11 @@ fn an_unbuilt_module_is_not_also_counted_as_built() {
 }
 
 /// The modules whose source is in `src/` but which this target does not build, each under the
-/// same condition its declaration in `lib.rs` carries: `clock`, `current_cpu` and
-/// `machine_statistics` need 64-bit atomics, and `capability_manifest_note` and
-/// `domain_name_resolution` need the `domain_name_resolution` feature. They are left out of
-/// [`MODULES`] here, and [`every_source_file_is_counted`] accepts their files instead.
+/// same condition its declaration in `lib.rs` carries: `clock` and `current_cpu` need 64-bit
+/// atomics, `machine_statistics` needs 64-bit atomics and a 64-bit pointer, and
+/// `capability_manifest_note` and `domain_name_resolution` need the `domain_name_resolution`
+/// feature. They are left out of [`MODULES`] here, and [`every_source_file_is_counted`] accepts
+/// their files instead.
 const UNBUILT_MODULES: &[&str] = &[
     #[cfg(not(feature = "domain_name_resolution"))]
     "capability_manifest_note",
@@ -735,7 +736,7 @@ const UNBUILT_MODULES: &[&str] = &[
     "current_cpu",
     #[cfg(not(feature = "domain_name_resolution"))]
     "domain_name_resolution",
-    #[cfg(not(target_has_atomic = "64"))]
+    #[cfg(not(all(target_has_atomic = "64", target_pointer_width = "64")))]
     "machine_statistics",
 ];
 
@@ -804,7 +805,7 @@ fn contract_pins(module: &str) -> &'static [(&'static str, &'static str)] {
         "graphics" => crate::graphics::tests::PINS,
         "interfaces_note" => crate::interfaces_note::tests::PINS,
         "jh7110_clock_and_reset" => crate::jh7110_clock_and_reset::tests::PINS,
-        #[cfg(target_has_atomic = "64")]
+        #[cfg(all(target_has_atomic = "64", target_pointer_width = "64"))]
         "machine_statistics" => crate::machine_statistics::tests::PINS,
         "program_argument" => crate::program_argument::tests::PINS,
         "program_start" => crate::program_start::tests::PINS,
@@ -938,17 +939,16 @@ fn every_public_number_is_pinned() {
     // The clock's 24 numbers, the current-CPU page's 5, the machine statistics page's 19, the
     // name resolution contract's 40 and the manifest note's 23 are read only where those modules
     // are built.
-    let floor = if cfg!(feature = "domain_name_resolution") {
-        if cfg!(target_has_atomic = "64") {
-            387
-        } else {
-            339
-        }
-    } else if cfg!(target_has_atomic = "64") {
-        324
-    } else {
-        276
-    };
+    let mut floor = 276;
+    if cfg!(feature = "domain_name_resolution") {
+        floor += 40 + 23;
+    }
+    if cfg!(target_has_atomic = "64") {
+        floor += 24 + 5;
+    }
+    if cfg!(all(target_has_atomic = "64", target_pointer_width = "64")) {
+        floor += 19;
+    }
     assert!(counted >= floor, "the scan found only {counted} numbers");
     assert!(
         unpinned.is_empty(),

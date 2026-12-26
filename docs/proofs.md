@@ -358,10 +358,10 @@ contract's grant table:
   control messages of free words, with the text validation and the zone parse stubbed, and proves
   that no run panics, that a badge holds a grant only after a message said `Granted`, that a
   re-grant withdraws the old zone at its first piece, that a badge's window never moves while it
-  holds a grant, and that a message leaves every other badge as it was;
+  holds a grant, and that a message leaves every other badge the run has named as it was;
 - `the_one_message_zone_parses_or_is_refused` takes one message that carries a whole zone of up to
-  eight bytes, its parse stubbed the same way, and proves that it is a grant or a refusal and that
-  `check` answers `NoGrant` for every badge with no grant.
+  eight bytes, its parse stubbed the same way, and proves that a grant puts the message's badge in
+  force, and that after any other answer `check` answers `NoGrant` for that badge.
 
 No proof covers the network or what the resolver does with an answer: the harnesses stop at the
 grant table. `domain_name_stub_resolver` proves the real name parse
