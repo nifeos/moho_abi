@@ -9,10 +9,11 @@ pub const GRANT: u64 = 1 << 2;
 /// directory's `ENUMERATE`: it lists what an object holds and acts on none of it.
 pub const ENUMERATE: u64 = 1 << 3;
 
-/// **Add a thread to a process**.
+/// **Add a thread or a capability to a process**.
 /// See [`super::process`]. A joined thread runs
-/// at an entry its builder chose, inside the process's table and space, so `BIND` is full control
-/// of the process: delegate it as carefully as `GRANT`.
+/// at an entry its builder chose, inside the process's table and space, and
+/// [`CAPABILITY_INSERT`](super::process::CAPABILITY_INSERT) adds to what that table holds, so
+/// `BIND` is full control of the process: delegate it as carefully as `GRANT`.
 pub const BIND: u64 = 1 << 4;
 
 /// **Every right defined above.** The kernel keeps a twin of this mask and

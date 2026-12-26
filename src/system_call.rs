@@ -908,6 +908,32 @@ pub mod process {
             answer: |words| super::refusal(words).map(|_| ()),
         }
     }
+
+    /// The bits [`CAPABILITY_INSERT`](crate::process::CAPABILITY_INSERT) defines in argument words 2 to 5, word 2 first. A bit outside them faults
+    /// the caller.
+    pub const CAPABILITY_INSERT_DEFINED_BITS: [u64; 4] = [u64::MAX, super::super::rights::ALL, u64::MAX, 0];
+
+    /// The values [`CAPABILITY_INSERT`](crate::process::CAPABILITY_INSERT) admits in argument words 2 to 5, word 2 first. A word with a list holds
+    /// one of its values or faults the caller; an empty list admits any value inside its bits.
+    pub const CAPABILITY_INSERT_DEFINED_VALUES: [&[u64]; 4] = [&[], &[], &[], &[]];
+
+    /// The call [`CAPABILITY_INSERT`](crate::process::CAPABILITY_INSERT) makes, and how its answer reads.
+    ///
+    /// It answers `slot` (word 0).
+    ///
+    /// A refusal is the negative word 0, an [`Error`](crate::Error) code.
+    ///
+    /// The rights it reads: [`BIND`](crate::rights::BIND).
+    ///
+    /// Its own refusals: [`NoSuchSlot`](crate::Error::NoSuchSlot), [`NotPermitted`](crate::Error::NotPermitted), [`Gone`](crate::Error::Gone), [`WrongState`](crate::Error::WrongState), [`SlotOccupied`](crate::Error::SlotOccupied), [`InvalidArgument`](crate::Error::InvalidArgument), [`TableFull`](crate::Error::TableFull).
+    #[inline]
+    pub fn capability_insert(capability: u64, capability_slot: u64, rights: u64, target: u64) -> super::Call<Result<u64, i64>> {
+        super::Call {
+            number: super::super::SYSTEM_CALL_INVOKE,
+            words: [capability, super::super::process::CAPABILITY_INSERT, capability_slot, rights, target, 0],
+            answer: |words| super::refusal(words).map(|words| words[0]),
+        }
+    }
 }
 
 /// The typed calls and defined bits of the methods [`notification`](crate::notification) numbers.

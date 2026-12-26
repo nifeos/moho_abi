@@ -447,6 +447,7 @@ fn the_middle_object_modules_are_pinned() {
         crate::page_frame::SLICE => 0x0802,
         crate::port_range::REVOKE => 0x0C01,
         crate::process::DESTROY => 0x0600,
+        crate::process::CAPABILITY_INSERT => 0x0601,
         crate::reboot::REBOOT => 0x0D00,
         crate::reboot::NO_RESET_MECHANISM => 1,
         crate::reboot::RESET_NOT_SUPPORTED => 2,

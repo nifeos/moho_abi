@@ -3,8 +3,8 @@
 # record differ. Do not edit by hand; `MOHO_ABI_REPIN=1 cargo test --lib version_table`
 # rewrites it, and a re-pin at an unchanged version also needs MOHO_ABI_REPIN_REASON.
 version: 2.0
-digest: 0x6dc73335a2427b49
-reason: Recorded at 2.0 as the crate stands after rendezvous::RECEIVE_CAPABILITY gained a sixth answer word, word 2 in x5 when the message carried no capability and x4 is 0 (nifeos/nife#4889, ruled 2026-12-14 UTC). 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
+digest: 0xc0fad0e90551e9cf
+reason: Recorded at 2.0 with process::CAPABILITY_INSERT (0x0601) added, the method that puts a capability into the table that the threads of a process share (nifeos/nife#5370, ruled 2026-12-25 UTC). 2.0 is not yet published and may change again before it is; each such change re-pins here with its reason.
 
 band HEAP = 0x40000000..0x50000000
 band IMAGE = 0x60000000..0x7f000000
@@ -86,6 +86,11 @@ call page_frame::SLICE word 0 = bits u64::MAX
 call page_frame::SLICE word 1 = bits u64::MAX
 call port_range::REVOKE answer words = 0
 call port_range::REVOKE rights = ["GRANT"]
+call process::CAPABILITY_INSERT answer words = 1
+call process::CAPABILITY_INSERT rights = ["BIND"]
+call process::CAPABILITY_INSERT word 0 = bits u64::MAX
+call process::CAPABILITY_INSERT word 1 = bits rights::ALL
+call process::CAPABILITY_INSERT word 2 = bits u64::MAX
 call process::DESTROY answer words = 0
 call process::DESTROY rights = ["WRITE"]
 call rendezvous::BADGE answer words = 1
@@ -273,6 +278,7 @@ number page_frame::MAP = 2048
 number page_frame::REVOKE = 2049
 number page_frame::SLICE = 2050
 number port_range::REVOKE = 3073
+number process::CAPABILITY_INSERT = 1537
 number process::DESTROY = 1536
 number rendezvous::BADGE = 263
 number rendezvous::CALL = 260
