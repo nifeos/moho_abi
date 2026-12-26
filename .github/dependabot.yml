@@ -31,11 +31,6 @@ updates:
       exclude:
         - "partsfoundry/*"
         - "nifeos/*"
-    # The ten pins name a commit that no release holds yet. Dependabot would move them to the head of
-    # that repository's main branch, so a person moves them to a release and removes this entry
-    # (nifeos/moho_abi#103).
-    ignore:
-      - dependency-name: "partsfoundry/crate-workflows*"
     commit-message:
       prefix: ci
     groups:
