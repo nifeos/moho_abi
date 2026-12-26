@@ -32,7 +32,3 @@ jobs:
       exclude-features: ''
       # The soak publishes nothing, so the manifest carries publish = false on purpose.
       allow-unpublished: true
-      # The crate builds on a 32-bit pointer, but two of its tests overflow there:
-      # audio_output's write_bytes_fit_the_region and terminal's
-      # a_request_is_built_exactly_for_the_counts_its_operation_takes.
-      test-32-bit: false
