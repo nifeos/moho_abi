@@ -99,3 +99,8 @@ The [README](../README.md#bugs) links to this list.
   filesystem contract. A consumer that links both pins the two together in its own tests.
 - `grant`: a `Manifest` has no default, so every declaration spells out every field. That is
   deliberate: a new field is a compile error at each program, never a silent grant.
+- `process::CAPABILITY_INSERT`: on `x86_64`, a `PortRange` capability inserted into a process lands in
+  the table and opens no port. Insert it into a thread that is its own process.
+- `process::CAPABILITY_INSERT`: the fault slot belongs to the whole process. The next `START` of any
+  member takes the rendezvous out of it, and a running member can delete it first, so a thread added
+  to a running process can start unsupervised.

@@ -801,7 +801,11 @@ pub enum Error {
     InvalidArgument = -16,
 
     /// **The object is not in a state that admits the method**: a thread not yet started or already
-    /// started, a badge already set, a notification already bound, a region still in use.
+    /// started, a badge already set, a notification already bound, a region still in use, an address
+    /// space that already has a holder. Building a process has three more:
+    /// [`thread_control_block::CONFIGURE`] joining a thread whose own table is not empty,
+    /// [`thread_control_block::CAPABILITY_INSERT`] on a thread that has joined a process, and
+    /// [`process::CAPABILITY_INSERT`] on a process no thread has joined.
     /// *(Name provisional.)*
     WrongState = -17,
 

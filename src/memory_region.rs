@@ -26,7 +26,9 @@ pub const RETYPE: u64 = 0x0701;
 /// `object_type` names what to make (see [`object_type`](super::object_type)). A region that has
 /// produced a kernel object is **pinned**: [`DESTROY`] reclaims it once the objects are torn down.
 /// `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
-/// space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
+/// space it will hold. That capability needs `WRITE` and stays with the caller, which deletes it before
+/// [`START`](super::thread_control_block::START) unless it means to keep authority over the child's memory;
+/// `WrongState` if the space already has a holder. `floor` is the lowest slot the new capability may land in, `0` for the first
 /// free one; a `std` program passes the first slot past those the runtime reserves. An unknown
 /// `object_type` faults the caller; `OutOfMemory` when the memory region is exhausted or it or a region above it is being reclaimed, `SystemTableFull` when the
 /// kernel's object registry is, and `TableFull` when the caller's capability table is.

@@ -417,7 +417,7 @@ pub mod memory_region {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`SystemTableFull`](crate::Error::SystemTableFull), [`TableFull`](crate::Error::TableFull), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`OutOfMemory`](crate::Error::OutOfMemory), [`SystemTableFull`](crate::Error::SystemTableFull), [`TableFull`](crate::Error::TableFull), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted), [`WrongState`](crate::Error::WrongState).
     #[inline]
     pub fn retype_object(capability: u64, object_type: u64, space: u64, floor: u64) -> super::Call<Result<u64, i64>> {
         super::Call {
@@ -776,7 +776,7 @@ pub mod thread_control_block {
     ///
     /// The rights it reads: [`WRITE`](crate::rights::WRITE).
     ///
-    /// Its own refusals: [`TableFull`](crate::Error::TableFull), [`SlotOccupied`](crate::Error::SlotOccupied), [`InvalidArgument`](crate::Error::InvalidArgument), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
+    /// Its own refusals: [`WrongState`](crate::Error::WrongState), [`TableFull`](crate::Error::TableFull), [`SlotOccupied`](crate::Error::SlotOccupied), [`InvalidArgument`](crate::Error::InvalidArgument), [`NoSuchSlot`](crate::Error::NoSuchSlot), [`WrongObject`](crate::Error::WrongObject), [`NotPermitted`](crate::Error::NotPermitted).
     #[inline]
     pub fn capability_insert(capability: u64, capability_slot: u64, rights: u64, target: u64) -> super::Call<Result<u64, i64>> {
         super::Call {

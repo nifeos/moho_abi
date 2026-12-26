@@ -7,14 +7,19 @@
 ///
 /// - **The capability is consumed; the space's name is not**. A space that already has a holder is refused with `WrongState`.
 /// - **A process capability with [`rights::BIND`](super::rights::BIND)** instead joins that process,
-///   unconsumed; `TableFull` when it already has as many threads as a current-CPU page admits.
+///   unconsumed; `TableFull` when it already has as many threads as a current-CPU page admits. The thread
+///   joins with an empty table: one that holds a capability is refused with `WrongState`, and nothing moves.
+///   [`process::CAPABILITY_INSERT`](super::process::CAPABILITY_INSERT) is how the process gets its capabilities.
 /// - Word 5 (the sixth) is the first thread pointer: zero or a user address, else `BadPointer`.
 pub const CONFIGURE: u64 = 0x0300;
 
 /// `invoke(capability, CAPABILITY_INSERT, capability_slot, rights, target)` -> `child_slot`. Copy the capability in
 /// the caller's `capability_slot`, narrowed to `rights`, into the child's capability table, returning the slot
-/// it landed in. The child's whole initial authority is built this way, one grant at a time,
-/// before it runs. Needs `WRITE` on the thread control block capability and `GRANT` on the inserted capability.
+/// it landed in. A thread that is its own process gets its whole initial authority this way, one grant at a
+/// time, before it runs. Needs `WRITE` on the thread control block capability and `GRANT` on the inserted capability.
+///
+/// `WrongState` once the thread has started, and for a thread that has joined a process: that process gets its
+/// capabilities through [`process::CAPABILITY_INSERT`](super::process::CAPABILITY_INSERT).
 ///
 /// `target` chooses where the capability lands: **0 places it in the first free slot** (the
 /// original behavior, so every existing caller is unchanged), and `n` places it in slot
