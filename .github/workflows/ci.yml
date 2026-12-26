@@ -32,3 +32,5 @@ jobs:
       exclude-features: ''
       # The soak publishes nothing, so the manifest carries publish = false on purpose.
       allow-unpublished: true
+      # A page address must fit a pointer, and the crate refuses to build where it does not.
+      test-32-bit: false
