@@ -3,6 +3,15 @@
 Dates are UTC. One line per release, what changed and why, so a reader of the diff has the
 sentence beside it.
 
+## Unreleased
+
+- Breaking: add `process::CAPABILITY_INSERT` (`0x0601`), which puts a capability into the table a
+  process's threads share, for a holder of `BIND` on the process, and answers its key.
+  `thread_control_block::CONFIGURE` refuses with `WrongState` to join a thread whose own table is
+  not empty, `thread_control_block::CAPABILITY_INSERT` refuses with `WrongState` a thread that has
+  joined a process, and `memory_region::RETYPE_OBJECT` of a `PROCESS` leaves the address space
+  capability with the caller.
+
 ## 0.1.0-pre.3
 
 - Add the `compositor` module, the interface between a program with a window and the compositor. Its

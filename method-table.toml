@@ -408,7 +408,7 @@ object = "memory_region"
 name = "RETYPE_OBJECT"
 number = 0x0702
 rights = ["WRITE"]
-refusals = ["OutOfMemory", "SystemTableFull", "TableFull", "NoSuchSlot", "WrongObject", "NotPermitted"]
+refusals = ["OutOfMemory", "SystemTableFull", "TableFull", "NoSuchSlot", "WrongObject", "NotPermitted", "WrongState"]
 arguments = [
     { name = "object_type", values = "object_type::RENDEZVOUS, object_type::ADDRESS_SPACE, object_type::THREAD_CONTROL_BLOCK, object_type::NOTIFICATION, object_type::TIMER, object_type::PROCESS" },
     { name = "space", bits = "u64::MAX" },
@@ -423,7 +423,9 @@ capability at the returned slot. One object per page.
 `object_type` names what to make (see [`object_type`](super::object_type)). A region that has
 produced a kernel object is **pinned**: [`DESTROY`] reclaims it once the objects are torn down.
 `space` is read only for [`object_type::PROCESS`](super::object_type::PROCESS), the slot of the
-space it will hold. `floor` is the lowest slot the new capability may land in, `0` for the first
+space it will hold. That capability needs `WRITE` and stays with the caller, which deletes it before
+[`START`](super::thread_control_block::START) unless it means to keep authority over the child's memory;
+`WrongState` if the space already has a holder. `floor` is the lowest slot the new capability may land in, `0` for the first
 free one; a `std` program passes the first slot past those the runtime reserves. An unknown
 `object_type` faults the caller; `OutOfMemory` when the memory region is exhausted or it or a region above it is being reclaimed, `SystemTableFull` when the
 kernel's object registry is, and `TableFull` when the caller's capability table is.
@@ -775,7 +777,9 @@ Semantics follow the thread system calls as built.
 
 - **The capability is consumed; the space's name is not**. A space that already has a holder is refused with `WrongState`.
 - **A process capability with [`rights::BIND`](super::rights::BIND)** instead joins that process,
-  unconsumed; `TableFull` when it already has as many threads as a current-CPU page admits.
+  unconsumed; `TableFull` when it already has as many threads as a current-CPU page admits. The thread
+  joins with an empty table: one that holds a capability is refused with `WrongState`, and nothing moves.
+  [`process::CAPABILITY_INSERT`](super::process::CAPABILITY_INSERT) is how the process gets its capabilities.
 - Word 5 (the sixth) is the first thread pointer: zero or a user address, else `BadPointer`.
 '''
 
@@ -784,7 +788,7 @@ object = "thread_control_block"
 name = "CAPABILITY_INSERT"
 number = 0x0301
 rights = ["WRITE"]
-refusals = ["TableFull", "SlotOccupied", "InvalidArgument", "NoSuchSlot", "WrongObject", "NotPermitted"]
+refusals = ["WrongState", "TableFull", "SlotOccupied", "InvalidArgument", "NoSuchSlot", "WrongObject", "NotPermitted"]
 arguments = [
     { name = "capability_slot", bits = "u64::MAX" },
     { name = "rights", bits = "rights::ALL" },
@@ -794,8 +798,11 @@ answers = ["child_slot"]
 doc = '''
 `invoke(capability, CAPABILITY_INSERT, capability_slot, rights, target)` -> `child_slot`. Copy the capability in
 the caller's `capability_slot`, narrowed to `rights`, into the child's capability table, returning the slot
-it landed in. The child's whole initial authority is built this way, one grant at a time,
-before it runs. Needs `WRITE` on the thread control block capability and `GRANT` on the inserted capability.
+it landed in. A thread that is its own process gets its whole initial authority this way, one grant at a
+time, before it runs. Needs `WRITE` on the thread control block capability and `GRANT` on the inserted capability.
+
+`WrongState` once the thread has started, and for a thread that has joined a process: that process gets its
+capabilities through [`process::CAPABILITY_INSERT`](super::process::CAPABILITY_INSERT).
 
 `target` chooses where the capability lands: **0 places it in the first free slot** (the
 original behavior, so every existing caller is unchanged), and `n` places it in slot
@@ -902,7 +909,42 @@ doc = '''
 `invoke(capability, DESTROY, _, _, _)` -> 0. **End the process and every thread in it**: the
 supervisor's kill. Needs `WRITE`. A caller that is itself a member ends with
 it and does not return, as [`SYSTEM_CALL_EXIT`](super::SYSTEM_CALL_EXIT) would. The page stays the region's
-until that region is destroyed; an ended process answers `Gone` to a join. *(Number stable.)*
+until that region is destroyed; an ended process answers `Gone` to a join and to a
+[`CAPABILITY_INSERT`]. *(Number stable.)*
+'''
+
+[[method]]
+object = "process"
+name = "CAPABILITY_INSERT"
+number = 0x0601
+rights = ["BIND"]
+refusals = ["NoSuchSlot", "NotPermitted", "Gone", "WrongState", "SlotOccupied", "InvalidArgument", "TableFull"]
+arguments = [
+    { name = "capability_slot", bits = "u64::MAX" },
+    { name = "rights", bits = "rights::ALL" },
+    { name = "target", bits = "u64::MAX" },
+]
+answers = ["slot"]
+doc = '''
+`invoke(capability, CAPABILITY_INSERT, capability_slot, rights, target)` -> `slot`. **Put a capability into
+the table the process's threads share**: a copy of the one in the caller's `capability_slot`, narrowed to
+`rights`. Needs [`rights::BIND`](super::rights::BIND) on the process and `GRANT` on the capability given.
+`WRITE` on the process does not admit it: a right to end a process is not a right to change what it holds.
+
+A builder makes the process, joins its first thread, inserts what the process is to hold, and starts the
+thread. The method also works once a member runs, and a member that holds `BIND` on its own process may call it.
+
+`target` is 0 for the first free slot, or `n` for slot `n - 1`, as in
+[`thread_control_block::CAPABILITY_INSERT`](super::thread_control_block::CAPABILITY_INSERT).
+**`slot` is the key a member must present**, slot number and generation together. It equals the slot
+number only while that slot has never been emptied, so a program may name a slot by a fixed number only if
+nothing was ever removed from it.
+
+Nothing changes on a refusal. In the order the kernel checks: `NoSuchSlot` if `capability_slot` is empty,
+`NotPermitted` without `GRANT` on what it holds, `Gone` if the process has ended or no longer exists,
+`WrongState` if no thread has joined it yet, `SlotOccupied` if the chosen slot is occupied,
+`InvalidArgument` if it is past the table, and `TableFull` if `target` is 0 and no slot is free.
+*(Name and number provisional.)*
 '''
 
 [[method]]

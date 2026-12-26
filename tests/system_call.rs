@@ -342,6 +342,15 @@ fn process_destroy() {
 }
 
 #[test]
+fn process_capability_insert() {
+    let call = system_call::process::capability_insert(100, 101, 102, 103);
+    assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);
+    assert_eq!(call.words, [100, moho_abi::process::CAPABILITY_INSERT, 101, 102, 103, 0]);
+    assert_eq!(call.answer(ANSWER), Ok(201));
+    assert_eq!(call.answer([REFUSED; 6]), Err(-4));
+}
+
+#[test]
 fn notification_signal() {
     let call = system_call::notification::signal(100, 101);
     assert_eq!(call.number, moho_abi::SYSTEM_CALL_INVOKE);

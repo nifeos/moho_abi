@@ -1,6 +1,7 @@
 /// **The spawn-slot convention**: a supervised child is spawned with its
 /// supervision rendezvous in this reserved slot, by [`crate::thread_control_block::CAPABILITY_INSERT`] with
-/// an explicit target. At `START` the kernel reads
+/// an explicit target, or by [`crate::process::CAPABILITY_INSERT`] for a thread that has joined a
+/// process. At `START` the kernel reads
 /// it: a `Rendezvous` capability makes the thread supervised, is recorded as its fault target and
 /// is cleared, so the child does not keep it. The child can then send words shaped like a death
 /// there only if it is given `WRITE` on that rendezvous another way. An empty slot means

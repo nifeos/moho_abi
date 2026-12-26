@@ -276,8 +276,9 @@ pub mod address_wait;
 ///
 /// A process is the capability table its threads share, their space, its supervision and its end.
 /// A thread joins one through [`thread_control_block::CONFIGURE`] given this capability with
-/// [`rights::BIND`]; a thread configured with an address space gets a process of its own, with no
-/// capability. *(Module, method and number provisional.)*
+/// [`rights::BIND`], and [`process::CAPABILITY_INSERT`] puts a capability into its table under the
+/// same right. A thread configured with an address space gets a process of its own, with no
+/// capability. *(Module and method names provisional.)*
 pub mod process;
 
 /// The rights bits, so userspace can name the rights to narrow a delegated capability to (the
@@ -800,7 +801,11 @@ pub enum Error {
     InvalidArgument = -16,
 
     /// **The object is not in a state that admits the method**: a thread not yet started or already
-    /// started, a badge already set, a notification already bound, a region still in use.
+    /// started, a badge already set, a notification already bound, a region still in use, an address
+    /// space that already has a holder. Building a process has three more:
+    /// [`thread_control_block::CONFIGURE`] joining a thread whose own table is not empty,
+    /// [`thread_control_block::CAPABILITY_INSERT`] on a thread that has joined a process, and
+    /// [`process::CAPABILITY_INSERT`] on a process no thread has joined.
     /// *(Name provisional.)*
     WrongState = -17,
 
@@ -816,7 +821,8 @@ pub enum Error {
     SystemTableFull = -19,
 
     /// **The slot asked for is already occupied**: an explicit target of
-    /// [`thread_control_block::CAPABILITY_INSERT`] that holds a capability. Nothing is copied.
+    /// [`thread_control_block::CAPABILITY_INSERT`] or [`process::CAPABILITY_INSERT`] that holds a
+    /// capability. Nothing is copied.
     /// *(Name provisional.)*
     SlotOccupied = -20,
 }
