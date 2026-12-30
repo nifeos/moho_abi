@@ -1,0 +1,35 @@
+name: probe-variables-read
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read organization and repository variables
+        env:
+          TOKEN: ${{ secrets.SETTINGS_TOKEN }}
+        run: |
+          set -u
+          if [ -z "${TOKEN:-}" ]; then
+            echo "SETTINGS_TOKEN is not available to this repository"
+            exit 0
+          fi
+          for endpoint in organization-variables variables; do
+            url="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/${endpoint}"
+            code=$(curl -sS -o /tmp/answer.json -w '%{http_code}' \
+              -H "Authorization: Bearer $TOKEN" \
+              -H "Accept: application/vnd.github+json" "$url")
+            echo "$endpoint: HTTP $code"
+            python3 - <<'PY'
+import json
+try:
+    data = json.load(open('/tmp/answer.json'))
+except Exception:
+    data = {}
+if isinstance(data, dict) and 'variables' in data:
+    print('names:', sorted(item.get('name') for item in data.get('variables', [])))
+elif isinstance(data, dict) and 'message' in data:
+    print('message:', data['message'])
+PY
+          done
